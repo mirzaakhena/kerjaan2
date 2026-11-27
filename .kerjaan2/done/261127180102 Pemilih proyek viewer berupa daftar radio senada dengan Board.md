@@ -26,13 +26,13 @@ Pindah proyek di viewer memakai tombol di kanan atas yang membuka daftar proyek 
 
 ## Done when
 
-- [ ] Dengan lebih dari satu papan di bawah `--root`, kanan atas viewer menampilkan tombol bernama proyek aktif, bukan `<select>`; dengan satu papan saja tombol itu tidak ada, seperti sekarang.
-- [ ] Mengeklik tombol membuka daftar semua proyek dengan radio button; proyek aktif tercentang, dan memilih proyek lain membuka halaman proyek itu pada tab yang sedang terbuka (Control room, Board, atau History), tanpa membawa laci tiket, filter, atau replay.
-- [ ] Tiap baris daftar menampilkan nama proyek, letaknya bila papan itu lebih dalam (seperti kartu di halaman depan), serta lencana 'running' dan 'need you' bila ada; daftar yang panjang bisa di-scroll di dalam dirinya sendiri, tanpa kotak cari.
-- [ ] Daftar itu tertutup bila diklik di luarnya.
-- [ ] Rupanya mengikuti token warna dan huruf viewer dalam tema terang dan gelap, dan pas di layar HP tanpa scroll mendatar.
-- [ ] Daftar proyek selalu mencari ulang papan seperti halaman depan: papan baru dari `k2 init` muncul saat daftar dibuka lagi.
-- [ ] README menyesuaikan bila menyebut pemilih proyek.
+- [x] Dengan lebih dari satu papan di bawah `--root`, kanan atas viewer menampilkan tombol bernama proyek aktif, bukan `<select>`; dengan satu papan saja tombol itu tidak ada, seperti sekarang.
+- [x] Mengeklik tombol membuka daftar semua proyek dengan radio button; proyek aktif tercentang, dan memilih proyek lain membuka halaman proyek itu pada tab yang sedang terbuka (Control room, Board, atau History), tanpa membawa laci tiket, filter, atau replay.
+- [x] Tiap baris daftar menampilkan nama proyek, letaknya bila papan itu lebih dalam (seperti kartu di halaman depan), serta lencana 'running' dan 'need you' bila ada; daftar yang panjang bisa di-scroll di dalam dirinya sendiri, tanpa kotak cari.
+- [x] Daftar itu tertutup bila diklik di luarnya.
+- [x] Rupanya mengikuti token warna dan huruf viewer dalam tema terang dan gelap, dan pas di layar HP tanpa scroll mendatar.
+- [x] Daftar proyek selalu mencari ulang papan seperti halaman depan: papan baru dari `k2 init` muncul saat daftar dibuka lagi.
+- [x] README menyesuaikan bila menyebut pemilih proyek.
 
 <!-- k2:record — written by k2 only; do not edit by hand -->
 
@@ -58,3 +58,18 @@ Pindah proyek di viewer memakai tombol di kanan atas yang membuka daftar proyek 
 - Lane standard: komponen interaktif baru (keyboard, pembaca layar, klik di luar), bukan sekadar rupa; reviewer memeriksa perilakunya
 - Menunggu 261127180101: pindah proyek bisa membawa tab (Q1), dan alamat tab itu bergantung pada tab bawaan yang diubah 261127180101; keduanya juga mengubah bilah atas yang sama di app.js
 - Lane standard tetap, meski fitur keyboard dibuang (Q3): masih komponen baru yang membawa tab ke alamat proyek lain, mencari ulang papan saat dibuka, dan menutup saat klik di luar; reviewer memeriksa perilaku itu
+- Daftar memakai position fixed yang dihitung dari tombol, bukan absolute di bawah tombol: di HP tombol bisa berada di kiri layar setelah bilah atas melipat, dan daftar absolute rata kanan akan terpotong di luar layar.
+
+## Handoff
+Pemilih proyek di bilah atas viewer kini tombol #project yang membuka daftar radio (#pick-list, role radiogroup) buatan app.js, bukan <select>. Daftar digambar ulang bersama renderTop dan menjaga posisi scroll-nya; letaknya position fixed dihitung dari tombol supaya pas di HP. Membuka daftar selalu memanggil loadProjects lagi. Memilih proyek lain membuka /p/<proyek>/ dengan ?tab= tab yang terbuka saja (bukan filter, tiket, atau replay). Klik di luar daftar, klik tombol lagi, atau klik proyek aktif menutup daftar. Tidak ada perilaku keyboard khusus (keputusan pemilik Q3). Jangan ubah name='pick-project' atau id #project tanpa menyesuaikan handler change dan click di app.js.
+
+## Review
+- 2026-11-27 standard, round 1, at 01ba77b: passed.
+  1: Chrome headless pada salinan HEAD: root 20 papan -> #project adalah BUTTON bertuliskan 'alpha', 0 select di .top; root satu papan -> #project dan select sama-sama 0.
+  2: 20 baris radio (radiogroup 'Projects'), hanya alpha tercentang. Dari toko ?q&lane&t -> /p/nested-app/; ?tab=control&q&t -> ?tab=control; ?tab=history&q&hide -> ?tab=history; tab History dipilih di halaman -> /p/beta/?tab=history. Laci tidak terbuka.
+  3: nested-app menampilkan 'client/nested-app'; toko '1 running 6 need you'; data dipalsukan memberi '2 running 3 need you'. Daftar max 360px, scrollHeight 680, wheel menggulir daftar (300) dan window tetap 0; tanpa kotak cari; scroll terjaga setelah redraw.
+  4: Klik di luar (desktop) dan tap di luar (HP 320/375) menutup daftar; klik tombol lagi dan baris proyek aktif juga menutup.
+  5: Terang dan gelap: daftar = --panel/--line/--ink, huruf --sans, tombol sama dengan .field lain; HP 320 dan 375: scrollWidth = clientWidth, daftar di dalam layar. Tangkapan layar dilihat.
+  6: Papan brand-new dibuat saat halaman terbuka; daftar dibuka lagi -> 21 baris termasuk brand-new. /api/projects 500 -> daftar terakhir tetap, tanpa banner galat.
+  7: README sebelumnya tidak menyebut pemilih; paragraf baru di bagian viewer; grep tidak menemukan sebutan select yang tertinggal.
+  note: tes baru hanya regex pada sumber app.js, bukan perilaku; tidak menghalangi karena semua butir dibuktikan di browser. Overlay laci tiket menutupi tombol pemilih (perilaku lama). Repo tidak punya skrip/CI lain selain node --test.
