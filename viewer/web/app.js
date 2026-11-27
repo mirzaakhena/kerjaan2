@@ -38,7 +38,7 @@
   const read = () => {
     const q = new URLSearchParams(location.search);
     return {
-      tab: TABS.includes(q.get('tab')) ? q.get('tab') : 'control',
+      tab: TABS.includes(q.get('tab')) ? q.get('tab') : 'board',
       q: q.get('q') || '',
       lane: q.get('lane') || '',
       hide: new Set(q.has('hide') ? q.get('hide').split(',').filter(Boolean) : ['cancel']),
@@ -50,7 +50,7 @@
   function go(change, push = true) {
     ui = { ...ui, ...change };
     const q = new URLSearchParams();
-    if (ui.tab !== 'control') q.set('tab', ui.tab);
+    if (ui.tab !== 'board') q.set('tab', ui.tab);
     if (ui.q) q.set('q', ui.q);
     if (ui.lane) q.set('lane', ui.lane);
     const hide = [...ui.hide].sort().join(',');
