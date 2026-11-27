@@ -1998,6 +1998,16 @@ test('the Control room shows the planner as a card of its own', () => {
   assert.match(code, /class="agent planner"/);
 });
 
+test('the project picker is a button opening radio rows of every board, and keeps the open tab', () => {
+  const code = fs.readFileSync(path.join(path.dirname(K2), '..', 'viewer', 'web', 'app.js'), 'utf8');
+  assert.doesNotMatch(code, /<select[^>]*id="project"/);
+  assert.match(code, /<button class="field" id="project" aria-haspopup="true"/);
+  assert.match(code, /role="radiogroup" aria-label="Projects"/);
+  assert.match(code, /type="radio" name="pick-project"/);
+  assert.match(code, /if \(on\) loadProjects\(\)/);
+  assert.match(code, /\/p\/\$\{encodeURIComponent\(e\.target\.value\)\}\/\$\{ui\.tab !== 'board' \? `\?tab=\$\{ui\.tab\}` : ''\}/);
+});
+
 test('a transcript that is missing, empty, cut, or from an earlier dispatch gives no step', () => {
   const root = workspace();
   const f = path.join(root, 't.jsonl');

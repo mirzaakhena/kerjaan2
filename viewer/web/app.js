@@ -82,8 +82,39 @@
 
   // ----- top bar -----
   let projects = [];
+  // The project picker: a button that opens a list of every board, one radio each.
+  // The list is drawn with the top bar, so it keeps its scroll across a redraw.
+  let picking = false;
+  const where = (p) => (p.path && p.path !== p.name && p.path !== '.' ? `<span class="where">${esc(p.path)}</span>` : '');
+  const pickList = () => `<div class="pick-list" id="pick-list" role="radiogroup" aria-label="Projects">${projects.map((p) => `<label class="pick-row">
+      <input type="radio" name="pick-project" value="${esc(p.name)}" ${p.name === D.project ? 'checked' : ''}>
+      <span class="pick-name">${esc(p.name)}${where(p)}</span>
+      ${p.running ? `<span class="badge good">${p.running} running</span>` : ''}${p.needs ? `<span class="badge">${p.needs} need you</span>` : ''}</label>`).join('')}</div>`;
+  function placePick() {
+    const btn = $('#project'), list = $('#pick-list');
+    if (!btn || !list) return;
+    const b = btn.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+    const w = Math.min(340, vw - 16);
+    list.style.width = `${w}px`;
+    list.style.left = `${Math.max(8, Math.min(b.right - w, vw - w - 8))}px`;
+    list.style.top = `${b.bottom + 4}px`;
+    list.style.maxHeight = `${Math.max(120, Math.min(window.innerHeight * 0.6, window.innerHeight - b.bottom - 12))}px`;
+  }
+  function setPicking(on) {
+    picking = on;
+    renderTop(); tick();
+    if (on) $('#pick-list input:checked')?.closest('.pick-row').scrollIntoView({ block: 'nearest' });
+    // Boards are searched again each time the list opens, as the home page does.
+    if (on) loadProjects().then(() => { if (picking) { renderTop(); tick(); } });
+  }
   function renderTop() {
     const top = $('#top');
+    const scrolled = $('#pick-list')?.scrollTop || 0;
+    drawTop(top);
+    const list = $('#pick-list');
+    if (list) { placePick(); list.scrollTop = scrolled; }
+  }
+  function drawTop(top) {
     if (!PROJECT) { top.innerHTML = '<h1>k2</h1><span class="readouts"><span class="live">read-only</span></span>'; return; }
     if (!D) { top.innerHTML = `<h1><a href="/">k2</a><span class="sl">/</span>${esc(PROJECT)}</h1>`; return; }
     const start = new Date(now()); start.setHours(0, 0, 0, 0);
@@ -99,7 +130,7 @@
         <span class="ro run" title="agents at work now"><span>running</span><b>${running().length + (D.live.planner ? 1 : 0)}</b></span>
         <span class="ro" title="tickets in flight that take a place, of max_parallel"><span>places</span><b>${D.places.used}<small>/${D.places.max}</small></b></span>
         <span class="ro need"><span>need you</span><b>${D.inbox.length}</b></span>
-        ${projects.length > 1 ? `<select class="field" id="project" aria-label="Project">${projects.map((p) => `<option ${p.name === D.project ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : ''}
+        ${projects.length > 1 ? `<div class="pick"><button class="field" id="project" aria-haspopup="true" aria-expanded="${picking}" title="${esc(D.project)}"><span>${esc(D.project)}</span><i class="caret" aria-hidden="true"></i></button>${picking ? pickList() : ''}</div>` : ''}
         <span class="live"><span class="dot ${connected ? 'blink' : 'off'}"></span><span id="clock"></span></span>
       </div>`;
   }
@@ -616,6 +647,10 @@
   }
 
   document.addEventListener('click', (e) => {
+    if (e.target.closest('#project')) { setPicking(!picking); return; }
+    const row = e.target.closest('.pick-row');
+    if (picking && (!row || row.querySelector('input').value === PROJECT)) setPicking(false);
+    if (row) return;
     const open = e.target.closest('[data-open]');
     if (open) { e.preventDefault(); go({ ticket: open.dataset.open, pane: open.dataset.pane || 'contract' }); openDrawer(); return; }
     if (e.target.closest('[data-close]')) { go({ ticket: null }); openDrawer(); return; }
@@ -660,7 +695,12 @@
   document.addEventListener('pointerdown', (e) => { if (e.target.id === 'r-pos' && R) R.dragging = true; });
   document.addEventListener('pointerup', () => { if (R) R.dragging = false; });
   document.addEventListener('pointercancel', () => { if (R) R.dragging = false; });
-  document.addEventListener('change', (e) => { if (e.target.id === 'project') location.href = `/p/${encodeURIComponent(e.target.value)}/`; });
+  // Another project opens on the tab now open; the drawer, the filters and a replay stay behind.
+  document.addEventListener('change', (e) => {
+    if (e.target.name !== 'pick-project' || e.target.value === PROJECT) return;
+    location.href = `/p/${encodeURIComponent(e.target.value)}/${ui.tab !== 'board' ? `?tab=${ui.tab}` : ''}`;
+  });
+  window.addEventListener('resize', () => { if (picking) placePick(); });
 
   setInterval(tick, 1000);
   if (PROJECT) {

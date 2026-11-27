@@ -57,7 +57,18 @@ a { color: var(--accent); text-decoration: none } a:hover { text-decoration: und
 .ro.run { border-color: var(--ok); background: var(--ok-bg) } .ro.run b, .ro.run span { color: var(--ok) }
 .ro.need { border-color: var(--warn-line); background: var(--warn-bg) } .ro.need b, .ro.need span { color: var(--warn-ink) }
 .ro .warn { color: var(--warn-ink) }
-.top select { padding: 4px 8px; max-width: 170px }
+.pick { position: relative }
+#project { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; max-width: 170px; font-weight: 500 }
+#project > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#project .caret { flex: none; width: 0; height: 0; border: 4px solid transparent; border-top: 5px solid var(--muted); border-bottom: 0 }
+#project[aria-expanded="true"] { border-color: var(--accent) }
+.pick-list { position: fixed; z-index: 20; overflow-y: auto; overscroll-behavior: contain; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow) }
+.pick-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 10px; border-radius: 6px; cursor: pointer }
+.pick-row:hover { background: var(--sunk) }
+.pick-row:has(input:checked) { background: var(--sunk); font-weight: 600 }
+.pick-row input { margin: 0; accent-color: var(--accent) }
+.pick-name { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; overflow-wrap: anywhere }
+.pick-name .where { font-size: 12px; font-weight: 400; color: var(--muted); overflow-wrap: anywhere }
 .live { display: inline-flex; align-items: center; gap: 6px; font: 12px var(--mono); color: var(--muted) }
 
 /* panels */

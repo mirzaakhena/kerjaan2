@@ -110,6 +110,10 @@ board as it changes. Per project:
 - **History**: what landed per day, how long it took, how often it was
   rejected or had to bring main in.
 
+With more than one board, the project's name at the top right opens a list
+of every board (with what runs and what needs you); picking one opens it on
+the same tab.
+
 A ticket opens as a drawer: its contract, its record, and its trail as a
 timeline. The tab, the filters and the open ticket are in the address, so a
 page can be bookmarked or sent.
