@@ -1004,3 +1004,16 @@ tiket itu mengganti dua hal dari bagian "Galangan" di atas:
 
 Rinciannya, beserta batasnya, ada di `docs/galangan-padanan.md` bagian "Tukang
 menjemput tiketnya" dan "Dok mengikuti `max_parallel`".
+
+## Board menjadi halaman utama viewer (tiket 261127180101)
+
+Keputusan pemilik, 27 November 2026: halaman proyek di viewer yang dibuka tanpa
+`?tab=` menampilkan Board, bukan Ruang kendali. Ini mengganti §12 soal "Ruang
+kendali (halaman utama)".
+
+- Urutan tab di bilah atas tetap Control room, Board, History.
+- Alamat Board tidak memuat `?tab=` (tab bawaan tidak ditulis); Control room
+  memakai `?tab=control`, History `?tab=history`; `?tab=board` lama tetap
+  membuka Board.
+- Control room dan History tetap ada; rencana membuangnya ditunda (tiket
+  261127174101).

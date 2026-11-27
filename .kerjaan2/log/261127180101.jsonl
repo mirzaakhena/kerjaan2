@@ -3,3 +3,12 @@
 {"t":"2026-11-27 18:04:50","event":"assumption","key":"A1","session":"d246743f-1e51-4fe2-9e11-bc80e4877387","by":"planner:a6f2fd5e2254ed194"}
 {"t":"2026-11-27 18:48:12","event":"answer","key":"Q1","session":"d246743f-1e51-4fe2-9e11-bc80e4877387"}
 {"t":"2026-11-27 18:48:50","event":"moved","to":"todo","session":"d246743f-1e51-4fe2-9e11-bc80e4877387","by":"planner:a6f2fd5e2254ed194"}
+{"t":"2026-11-27 18:49:15","event":"started","branch":"k2/261127180101-board-menjadi-tampilan-bawaan","base":"b6ddb4b","contract":"a854e88b10c3","session":"d246743f-1e51-4fe2-9e11-bc80e4877387"}
+{"t":"2026-11-27 18:49:20","event":"agent","role":"worker","agent":"a28495df407d1ac8c","step":"first:1:0:0","session":"d246743f-1e51-4fe2-9e11-bc80e4877387"}
+{"t":"2026-11-27 18:49:48","event":"check","n":1,"evidence":"Nilai bawaan tab di read() app.js kini 'board'; dibaca dari kode, belum dijalankan di peramban (k2 view ditolak untuk worker).","session":"d246743f-1e51-4fe2-9e11-bc80e4877387","by":"worker:a28495df407d1ac8c"}
+{"t":"2026-11-27 18:49:48","event":"check","n":2,"evidence":"go() hanya menghilangkan ?tab= untuk board, jadi control dan history menulis ?tab=...; read() mengembalikan tab yang sama. Dibaca dari kode.","session":"d246743f-1e51-4fe2-9e11-bc80e4877387","by":"worker:a28495df407d1ac8c"}
+{"t":"2026-11-27 18:49:48","event":"check","n":3,"evidence":"Larik TABS dan daftar tombol di bilah atas tidak diubah: Control room, Board, History.","session":"d246743f-1e51-4fe2-9e11-bc80e4877387","by":"worker:a28495df407d1ac8c"}
+{"t":"2026-11-27 18:49:49","event":"check","n":4,"evidence":"Bagian baru di akhir docs/blueprint.md; README menyebut Board sebagai halaman yang dibuka proyek.","session":"d246743f-1e51-4fe2-9e11-bc80e4877387","by":"worker:a28495df407d1ac8c"}
+{"t":"2026-11-27 18:54:16","event":"test","by":"worker:a28495df407d1ac8c","exit":0,"seconds":266,"fingerprint":"99c8d9a41155f5b9729fadc7a6ea7125cb576b79","command":"node --test tests/*.test.mjs","session":"d246743f-1e51-4fe2-9e11-bc80e4877387"}
+{"t":"2026-11-27 18:54:16","event":"submitted","commit":"d42cf95","lane":"light","to":"review","passed":true,"files":3,"fingerprint":"99c8d9a41155f5b9729fadc7a6ea7125cb576b79","session":"d246743f-1e51-4fe2-9e11-bc80e4877387","by":"worker:a28495df407d1ac8c"}
+{"t":"2026-11-27 18:54:39","event":"landed","branch":"k2/261127180101-board-menjadi-tampilan-bawaan","files":["README.md","docs/blueprint.md","viewer/web/app.js"],"session":"d246743f-1e51-4fe2-9e11-bc80e4877387"}

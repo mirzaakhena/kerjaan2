@@ -103,10 +103,10 @@ Read-only pages for every board in the folder this repo sits in (or under
 `--root`): a new board shows without a restart, and the pages follow the
 board as it changes. Per project:
 
-- **Control room**: what waits for you (questions, held merges, manual
+- **Board** (the page a project opens on): the six columns, with a badge for each thing that waits for you.
+- **Control room** (`?tab=control`): what waits for you (questions, held merges, manual
   checks, new assumptions, anything stuck), every agent at work with its
   current step and test run, the merge queue, and what starts next.
-- **Board**: the six columns, with a badge for each thing that waits for you.
 - **History**: what landed per day, how long it took, how often it was
   rejected or had to bring main in.
 

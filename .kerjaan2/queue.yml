@@ -1,4 +1,3 @@
 goal: Board menjadi tampilan bawaan viewer, lalu pindah proyek lewat daftar radio buatan viewer
 order:
-  - 261127180101   # Board menjadi tampilan bawaan viewer
   - 261127180102   # Pemilih proyek viewer berupa daftar radio senada dengan Board

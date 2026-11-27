@@ -19,10 +19,10 @@ Membuka halaman proyek di viewer tanpa memilih tab langsung menampilkan Board.
 
 ## Done when
 
-- [ ] `/p/<proyek>/` tanpa `?tab=` menampilkan Board, dan tab Board tampil terpilih.
-- [ ] Alamat dengan `?tab=control` membuka Control room dan `?tab=history` membuka History, seperti sebelumnya; berpindah tab menulis alamat yang, bila dibuka ulang, kembali ke tab yang sama.
-- [ ] Urutan tab di bilah atas tetap Control room, Board, History.
-- [ ] docs/blueprint.md mendapat bagian baru yang mencatat bahwa Board menggantikan Ruang kendali sebagai halaman utama (mengganti §12 soal halaman utama), dan README menyesuaikan bila menyebutnya.
+- [x] `/p/<proyek>/` tanpa `?tab=` menampilkan Board, dan tab Board tampil terpilih.
+- [x] Alamat dengan `?tab=control` membuka Control room dan `?tab=history` membuka History, seperti sebelumnya; berpindah tab menulis alamat yang, bila dibuka ulang, kembali ke tab yang sama.
+- [x] Urutan tab di bilah atas tetap Control room, Board, History.
+- [x] docs/blueprint.md mendapat bagian baru yang mencatat bahwa Board menggantikan Ruang kendali sebagai halaman utama (mengganti §12 soal halaman utama), dan README menyesuaikan bila menyebutnya.
 
 <!-- k2:record — written by k2 only; do not edit by hand -->
 
@@ -37,3 +37,6 @@ Membuka halaman proyek di viewer tanpa memilih tab langsung menampilkan Board.
 
 ## Decisions
 - Lane light: satu nilai bawaan tab di app.js dan teks dokumen, mudah dibatalkan
+
+## Handoff
+Tab bawaan viewer kini Board: read() di viewer/web/app.js jatuh ke 'board', dan go() hanya menghilangkan ?tab= untuk board, jadi Control room menulis ?tab=control. Urutan tab tidak berubah. ?tab=board lama tetap membuka Board. Blueprint mendapat bagian baru yang mengganti §12 soal halaman utama; README disesuaikan. Jangan kembalikan bawaan ke control tanpa mengubah kedua tempat itu.
