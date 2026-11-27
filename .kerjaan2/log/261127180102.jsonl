@@ -24,3 +24,5 @@
 {"t":"2026-11-27 19:05:09","event":"agent","role":"reviewer","agent":"ab3a58f20471f42c9","step":"review:1:0:0","session":"d246743f-1e51-4fe2-9e11-bc80e4877387"}
 {"t":"2026-11-27 19:09:26","event":"verdict","result":"pass","round":1,"commit":"01ba77b","session":"d246743f-1e51-4fe2-9e11-bc80e4877387","by":"reviewer:ab3a58f20471f42c9"}
 {"t":"2026-11-27 19:09:42","event":"landed","branch":"k2/261127180102-pemilih-proyek-viewer-berupa","files":["README.md","tests/viewer.test.mjs","viewer/web/app.js","viewer/web/style.css"],"session":"d246743f-1e51-4fe2-9e11-bc80e4877387"}
+{"t":"2026-11-27 20:02:45","event":"assumption-confirmed","key":"A1","session":"d246743f-1e51-4fe2-9e11-bc80e4877387"}
+{"t":"2026-11-27 20:02:45","event":"assumption-confirmed","key":"A2","session":"d246743f-1e51-4fe2-9e11-bc80e4877387"}

@@ -31,9 +31,10 @@ Membuka halaman proyek di viewer tanpa memilih tab langsung menampilkan Board.
   → Tetap: Control, Board, History (Recommended) (owner, 2026-11-27)
 
 ## Assumptions
-- A1 [unseen] Alamat Board tidak memuat ?tab= (tab bawaan tidak ditulis, seperti Control room sekarang); Control room menulis ?tab=control; alamat lama dengan ?tab=board tetap membuka Board.
+- A1 [confirmed] Alamat Board tidak memuat ?tab= (tab bawaan tidak ditulis, seperti Control room sekarang); Control room menulis ?tab=control; alamat lama dengan ?tab=board tetap membuka Board.
   Why: go() di app.js sudah menghilangkan tab bawaan dari alamat; aturan itu cukup diikutkan ke bawaan baru
   If wrong: Tulis ?tab=board juga di go()
+  Confirmed by owner, 2026-11-27
 
 ## Decisions
 - Lane light: satu nilai bawaan tab di app.js dan teks dokumen, mudah dibatalkan

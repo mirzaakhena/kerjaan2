@@ -47,12 +47,14 @@ Pindah proyek di viewer memakai tombol di kanan atas yang membuka daftar proyek 
   → Nama + letak + lencana (Recommended) (owner, 2026-11-27)
 
 ## Assumptions
-- A1 [unseen] Saat daftar dibuka, isinya langsung digambar dari daftar terakhir lalu diganti hasil /api/projects yang baru; bila permintaan itu gagal, daftar terakhir tetap tampil tanpa pesan galat.
+- A1 [confirmed] Saat daftar dibuka, isinya langsung digambar dari daftar terakhir lalu diganti hasil /api/projects yang baru; bila permintaan itu gagal, daftar terakhir tetap tampil tanpa pesan galat.
   Why: loadProjects di app.js sudah begitu di halaman proyek: galat daftar proyek hanya ditampilkan di halaman depan
   If wrong: Tampilkan baris galat kecil di dalam daftar
-- A2 [unseen] Halaman depan / (tanpa proyek) dan halaman Shipyard tetap tanpa pemilih proyek; tombol nama proyek yang panjang dipotong dengan elipsis (lebar paling banyak sama dengan select sekarang, 170px), nama lengkapnya di daftar dan di title.
+  Confirmed by owner, 2026-11-27
+- A2 [confirmed] Halaman depan / (tanpa proyek) dan halaman Shipyard tetap tanpa pemilih proyek; tombol nama proyek yang panjang dipotong dengan elipsis (lebar paling banyak sama dengan select sekarang, 170px), nama lengkapnya di daftar dan di title.
   Why: Sekarang #project hanya ada di bilah atas halaman proyek, dan .top select dibatasi 170px di style.css
   If wrong: Pasang pemilih di halaman lain, atau ubah batas lebar
+  Confirmed by owner, 2026-11-27
 
 ## Decisions
 - Lane standard: komponen interaktif baru (keyboard, pembaca layar, klik di luar), bukan sekadar rupa; reviewer memeriksa perilakunya
