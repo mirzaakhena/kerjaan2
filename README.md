@@ -58,6 +58,10 @@ k2 land <id>       into main, one at a time → done; removes the worktree and t
 - **Doubt does not stop the queue.** What is cheap to undo becomes a recorded
   assumption; only a decision that cannot be undone blocks, and only its own
   ticket.
+- **Questions come one at a time, in writing.** The main session puts each
+  decision to you in prose, its recommendation and the consequences of each
+  option first, terms explained; ask back whenever something is unclear. A
+  changed answer is recorded as changed, the old one struck.
 - **Nothing that waits for you gets lost.** `k2 inbox` lists open questions,
   unseen assumptions, manual checks, held merges and suggested follow-ups,
   computed from the board every time.
