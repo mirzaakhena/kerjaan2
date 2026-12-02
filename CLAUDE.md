@@ -49,8 +49,9 @@ driven by one CLI, `k2`. A from-scratch rewrite of
   here goes through tickets. The plugin that runs is the installed copy in the
   cache, not this source: a change takes effect after `/plugin update kerjaan2`
   and a new session.
-- The owner's standing preferences: decisions are put as a multiple-choice
-  question with the recommendation first; nothing is claimed as working that
+- The owner's standing preferences: decisions are put in writing, one
+  question at a time, with the recommendation and its reason first, terms
+  explained and each option's consequences named; nothing is claimed as working that
   was not run; after a larger change an independent reviewer subagent checks
   it, and its report is relayed as it is before anything is fixed.
 - The trial project is `/Users/mirza/Workspace/k2-akunting` (a small

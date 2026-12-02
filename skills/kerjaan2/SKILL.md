@@ -31,7 +31,7 @@ Whenever work is in flight or the owner says "work the queue":
 | `STUCK` | The agent has held its step too long. Ask it where it stands (SendMessage); if its report already came or it does not answer, `k2 release <id> <role>`, then `k2 next` |
 | `LAND <id>` | `k2 land <id>`. It merges into main, moves the ticket to `done`, removes the worktree and the branch. Whatever it answers instead (`WAITING`, `INTEGRATE`, `BACK`, `HELD`), run `k2 next`: it knows what follows |
 | `FIX` | Yours to repair now: a ticket in `todo` that is not ready (fill the gap, or `k2 move <id> backlog`), or a ticket file that cannot be read |
-| `OWNER` | Something only the owner decides. **Never open a question while an agent is working or a ticket can still move**: a dialog nobody answers would stall the whole queue. Keep going; put the `OWNER` lines to the owner when `k2 next` says `IDLE`, or at once if the owner writes to you |
+| `OWNER` | Something only the owner decides. **Never open a question while an agent is working or a ticket can still move**: a question nobody answers would stall the whole queue. Keep going; put the `OWNER` lines to the owner when `k2 next` says `IDLE`, or at once if the owner writes to you |
 | `IDLE` | Nothing is left for agents. Give the owner the summary (below), with every `OWNER` line and what `k2 inbox` holds |
 
 Several `DISPATCH` lines are dispatched together, in one message: tickets run
@@ -61,13 +61,24 @@ follow-up waiting for the owner; anything stopped or released.
 
 ## The owner
 
-Only you talk to the owner, and every decision goes through AskUserQuestion,
-your recommendation first.
+Only you talk to the owner. Every question — an `OWNER` line, the
+planner's, an inbox item, any decision — goes to them **written in prose, one
+at a time**, never as a dialog of options, unless they ask for another way:
+
+- Your recommendation and why first; then each option and what follows from
+  it. Explain any term, abbreviation or rule name they may not know, with an
+  example where it helps.
+- Several waiting: ask first what blocks work; hold what waits for a later
+  wave or ticket until it nears the queue.
+- They ask back ("why?", "show me"): answer from the code or the ticket as it
+  is now, never from memory, then put the question again.
+- Record the answer in their own words with `k2 answer`. They change it
+  later: `k2 answer` again; the old answer is struck and the change recorded.
 
 - **Questions that came up during the work** (`OWNER <id> Q1`): the worker
   did not wait. It built the option it recommended; the ticket was reviewed
-  and is held before its merge. Put the question with its options, the built
-  one first, and record the answer word for word:
+  and is held before its merge. The built option is your recommendation;
+  record the answer:
   `k2 answer <id> Q1 "<answer>" --agrees` when the owner chose what was
   built (it merges), `--differs` when not (it goes back to its worker).
 - **The inbox** (`k2 inbox`): assumptions agents made (`k2 confirm <id> A1|all`,

@@ -41,22 +41,29 @@ export function answer(argv) {
   edit(pos[0], (t, board) => {
     const q = T.findKeyed(t.record, 'questions', pos[1]);
     const a = T.makeEntry(pos.slice(2).join(' '));
-    const wasBlocking = q.status === 'blocking';
+    // The owner changed their mind: the old answer is struck, never left
+    // looking as valid as the new one to a worker reading the ticket.
+    const changed = q.status === 'answered';
+    const wasBlocking = q.status === 'blocking' || (changed && B.readLog(board, t.id).some((e) => e.event === 'question' && e.key === q.key && e.blocking));
     const flying = ['in_progress', 'review'].includes(t.status);
     if (flying && process.env.K2_ROLE === 'planner') die(`${t.id} is in flight: an answer there decides whether work that is already built merges, and that goes through the foreman.`);
     // The worker went ahead with its recommendation: was the owner's answer that one?
     if (wasBlocking && flying && !opt.agrees && !opt.differs) {
-      die(`${t.id} was built on the option the worker recommended for ${q.key}. Say which it is: --agrees (the owner chose that option; the ticket goes on to merge) or --differs (the owner chose otherwise; it goes back to its worker).`);
+      die(changed
+        ? `${t.id} ${q.key} is already answered and its work is built on that answer. Say which the new answer is: --agrees (what is built still fits it; nothing moves) or --differs (it goes back to its worker).`
+        : `${t.id} was built on the option the worker recommended for ${q.key}. Say which it is: --agrees (the owner chose that option; the ticket goes on to merge) or --differs (the owner chose otherwise; it goes back to its worker).`);
     }
+    if (changed) q.sub = q.sub.map((l) => (l.startsWith('→ ') ? `~~${l}~~ changed below` : l));
     q.status = 'answered';
-    q.sub.push(`→ ${[a.text, ...a.sub].join(' ')} (${who(opt)}, ${today()})`);
-    B.log(board, t.id, 'answer', { key: q.key, agrees: opt.agrees ? true : opt.differs ? false : undefined });
-    if (!wasBlocking || !flying) return `${t.id} ${q.key} answered.`;
+    q.sub.push(`→ ${changed ? 'changed: ' : ''}${[a.text, ...a.sub].join(' ')} (${who(opt)}, ${today()})`);
+    B.log(board, t.id, 'answer', { key: q.key, agrees: opt.agrees ? true : opt.differs ? false : undefined, changed: changed || undefined });
+    const done = changed ? `${t.id} ${q.key} answer changed; the old one is struck.${t.status === 'done' ? ' The ticket already landed: what the change asks for needs a new ticket.' : ''}` : `${t.id} ${q.key} answered.`;
+    if (!wasBlocking || !flying) return done;
     const st = B.getState(board, t.id);
     if (opt.differs) {
       if (t.status === 'review') B.moveFile(board, t, 'in_progress');
       B.setState(board, t.id, { mode: 'answered', answers: (st.answers || 0) + 1, passed: false, passedAt: null, needs: null, held: null });
-      return `${t.id} ${q.key} answered differently from what was built: it is in in_progress again. Run \`${K()} next\` to resume its worker.`;
+      return `${t.id} ${q.key} ${changed ? 'changed its answer to one that differs' : 'answered differently'} from what was built: it is in in_progress again. Run \`${K()} next\` to resume its worker.`;
     }
     const left = openBlocking(t).map((x) => x.key);
     if (st.passed && !left.length) {

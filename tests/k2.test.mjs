@@ -405,6 +405,35 @@ test('an answer that differs from what was built sends the ticket back to its wo
   assert.match(r.k('land', a).out, /LANDED/);
 });
 
+test('an answer the owner changes is recorded as changed, and the old one is struck so the worker is not misled', () => {
+  const r = repo();
+  const a = ticket(r, 'Jawaban berubah');
+  r.k('start', a);
+  r.k('agent', a, 'worker', 'wa');
+  r.k('ask', a, '--blocking', 'Format A atau B? Saran: A');
+  r.kIn(work(r, a, 'app.txt', 'A\n'), 'submit', a);
+  r.k('verdict', a, 'pass', '--note', '1: ok');
+  assert.match(r.k('answer', a, 'Q1', 'A saja', '--agrees').out, /joins the merge queue/);
+  const change = r.k('answer', a, 'Q1', 'Ternyata B');
+  assert.match(change.out, /already answered.*--agrees .* or --differs/s, 'a changed answer on built work says which way it goes');
+  assert.match(r.k('answer', a, 'Q1', 'Ternyata B', '--differs').out, /changed its answer.*in in_progress again/s);
+  assert.equal(statusOf(r, a), 'in_progress');
+  const file = fs.readFileSync(r.k('show', a, '--path').out.trim(), 'utf8');
+  assert.match(file, /Q1 \[answered\].*\n  ~~→ A saja \(owner, [^)]*\)~~ changed below\n  → changed: Ternyata B \(owner, /);
+  assert.match(r.k('brief', a, '--role', 'worker').out, /~~→ A saja.*\n.*→ changed: Ternyata B/);
+  assert.ok(r.k('history', a).out.includes('answer'), 'the change is in the log');
+});
+
+test('changing an answer outside built work needs no flag and still strikes the old one', () => {
+  const r = repo();
+  const file = r.k('new', 'Belum pasti').out.split('\n')[0];
+  const id = path.basename(file).slice(0, 12);
+  r.k('ask', id, 'Batasnya berapa?');
+  r.k('answer', id, 'Q1', 'Seratus');
+  assert.match(r.k('answer', id, 'Q1', 'Dua ratus').out, /Q1 answer changed/);
+  assert.match(fs.readFileSync(file, 'utf8'), /~~→ Seratus \(owner, [^)]*\)~~ changed below\n  → changed: Dua ratus \(owner, /);
+});
+
 test('in backlog, a question for the owner keeps the ticket out of todo until it is answered', () => {
   const r = repo();
   const file = r.k('new', 'Belum jelas').out.split('\n')[0];
@@ -660,6 +689,19 @@ test('the rules an agent reads stay under 6,000 words', () => {
   const files = ['skills/kerjaan2/SKILL.md', ...['roles', 'agents'].flatMap((d) => fs.readdirSync(path.join(root, d)).map((f) => `${d}/${f}`))];
   const words = files.reduce((n, f) => n + fs.readFileSync(path.join(root, f), 'utf8').split(/\s+/).filter(Boolean).length, 0);
   assert.ok(words <= 6000, `${words} words`);
+});
+
+test('the foreman puts every question to the owner in writing, one at a time, never as a dialog of options', () => {
+  const root = path.join(path.dirname(K2), '..');
+  const texts = ['skills/kerjaan2/SKILL.md', ...['roles', 'agents'].flatMap((d) => fs.readdirSync(path.join(root, d)).map((f) => `${d}/${f}`))]
+    .map((f) => fs.readFileSync(path.join(root, f), 'utf8'));
+  assert.ok(!texts.some((t) => /AskUserQuestion/.test(t)), 'no agent text tells it to use the choice dialog');
+  const skill = texts[0].replace(/\s+/g, ' ');
+  assert.match(skill, /written in prose, one at a time\*\*, never as a dialog of options/);
+  assert.match(skill, /recommendation and why first/);
+  assert.match(skill, /ask first what blocks work/);
+  assert.match(skill, /never from memory, then put the question again/);
+  assert.match(skill, /old answer is struck/);
 });
 
 // ----- found by the independent review of 0.9.0 -----

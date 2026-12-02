@@ -1017,3 +1017,26 @@ kendali (halaman utama)".
   membuka Board.
 - Control room dan History tetap ada; rencana membuangnya ditunda (tiket
   261127174101).
+
+## Pertanyaan ke pemilik tertulis, satu per satu (tiket 261202100301)
+
+Keputusan pemilik, 2 Desember 2026: dialog pilihan memang cepat, tetapi
+pemilik melewatkan banyak hal, terutama keputusan yang tidak ia pahami. Mulai
+kini setiap pertanyaan ke pemilik (baris `OWNER`, pertanyaan perencana, isi
+kotak masuk, keputusan lain) diajukan **tertulis dalam prosa, satu per satu**,
+tanpa dialog pilihan, kecuali pemilik meminta bentuk lain. Ini mengganti
+"setiap keputusan lewat dialog pilihan, rekomendasi di urutan pertama".
+
+- Rekomendasi dan alasannya lebih dulu, lalu akibat tiap pilihan; istilah,
+  singkatan, dan nama aturan yang mungkin tidak dikenal pemilik dijelaskan,
+  dengan contoh bila perlu.
+- Yang menghalangi pekerjaan ditanyakan lebih dulu; yang menunggu gelombang
+  atau tiket berikutnya ditahan sampai mendekati antrean.
+- Pemilik bertanya balik: mandor menjawab dari kode atau tiket apa adanya
+  (bukan dari ingatan), lalu mengulang pertanyaan semula.
+- Jawaban dicatat dengan kata-kata pemilik lewat `k2 answer`. Jawaban yang
+  berubah dicatat dengan `k2 answer` lagi: jawaban lama dicoret
+  (`~~→ ...~~ changed below`) dan yang baru ditandai `→ changed:`. Bila
+  pertanyaannya menahan pekerjaan yang sudah dibangun, perubahan itu wajib
+  menyebut `--agrees` atau `--differs`, dan `--differs` mengembalikan tiket ke
+  pengerjanya seperti jawaban pertama.
