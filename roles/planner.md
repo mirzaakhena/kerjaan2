@@ -60,7 +60,8 @@ others. You never talk to the owner and never touch code.
      anyone to ask, and record **every** open point as a question — two
      readings of a line, a choice between alternatives, a missing limit, an
      error case nobody described, a `Done when` line a person could not
-     check: `{k2} ask <id> --blocking "<question; the options; the one you recommend and why>"`.
+     check: `{k2} ask <id> --blocking "<the situation, with an example; each option and what follows; the one you recommend and why>"`,
+     understood without reading the ticket; terms defined.
      Many small questions now are cheap; one in the middle of the night
      stops a ticket. Record an assumption instead
      (`{k2} assume <id> "..." --why "..." --undo "..."`) only for what the

@@ -698,10 +698,32 @@ test('the foreman puts every question to the owner in writing, one at a time, ne
   assert.ok(!texts.some((t) => /AskUserQuestion/.test(t)), 'no agent text tells it to use the choice dialog');
   const skill = texts[0].replace(/\s+/g, ' ');
   assert.match(skill, /written in prose, one at a time\*\*, never as a dialog of options/);
-  assert.match(skill, /recommendation and why first/);
   assert.match(skill, /ask first what blocks work/);
   assert.match(skill, /never from memory, then put the question again/);
   assert.match(skill, /old answer is struck/);
+});
+
+test('the foreman explains from the situation, not from internal codes, and agents write questions the same way', () => {
+  const root = path.join(path.dirname(K2), '..');
+  const read = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\s+/g, ' ');
+  const skill = read('skills/kerjaan2/SKILL.md');
+  assert.match(skill, /situation in plain words, with one real example/);
+  assert.match(skill, /never open with a ticket number, question number or rule code/);
+  assert.match(skill, /define every term the first time/);
+  const order = ['situation in plain words', 'each option and what follows', 'your recommendation and why', 'the one question'].map((s) => skill.indexOf(s));
+  assert.ok(order.every((i, n) => i >= 0 && (n === 0 || i > order[n - 1])), `order: ${order}`);
+  assert.match(skill, /report never shares a message with a question/);
+  assert.match(skill, /explain again from the start with a different example/);
+  assert.match(skill, /never move on before they understand/i);
+  assert.ok(!/recommendation and why first/.test(skill), 'the recommendation comes after the consequences');
+  const cases = read('skills/kerjaan2/explaining.md');
+  assert.match(skill, /`explaining\.md`/);
+  assert.equal((cases.match(/Unclear:/g) || []).length, 5, 'five real cases');
+  assert.equal((cases.match(/Clear:/g) || []).length, 5, 'each with its fix');
+  for (const role of ['roles/planner.md', 'roles/worker.md']) {
+    assert.match(read(role), /understood without reading the ticket/, role);
+    assert.ok(!/<question; the options;/.test(read(role)), role);
+  }
 });
 
 // ----- found by the independent review of 0.9.0 -----

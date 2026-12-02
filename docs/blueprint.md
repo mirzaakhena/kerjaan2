@@ -1040,3 +1040,26 @@ tanpa dialog pilihan, kecuali pemilik meminta bentuk lain. Ini mengganti
   pertanyaannya menahan pekerjaan yang sudah dibangun, perubahan itu wajib
   menyebut `--agrees` atau `--differs`, dan `--differs` mengembalikan tiket ke
   pengerjanya seperti jawaban pertama.
+
+## Mandor menjelaskan mulai dari situasi (tiket 261202104501)
+
+Keputusan pemilik, 2 Desember 2026: pemilik berulang kali tidak paham
+penjelasan mandor karena dibuka dengan kode internal (nomor tiket, nomor
+pertanyaan, kode aturan), memakai istilah tanpa penjelasan, dan meminta
+setuju sebelum pemilik paham. Standar untuk setiap pertanyaan, laporan, dan
+penjelasan ke pemilik:
+
+- Urutan: situasi dalam kata biasa dengan satu contoh nyata dari kode, tiket,
+  atau tampilan; akibat tiap pilihan; rekomendasi dan alasannya; satu
+  pertanyaan. Ini mengganti "rekomendasi dan alasannya lebih dulu" dari
+  tiket 261202100301; bagian lain tiket itu tetap.
+- Benda disebut dengan namanya; nomor tiket dan kode aturan tidak pernah
+  menjadi pembuka. Istilah dijelaskan saat pertama dipakai. Satu pesan satu
+  gagasan: laporan tidak digabung dengan pertanyaan.
+- Pemilik tidak paham: jelaskan ulang dari awal dengan contoh lain (bukan
+  versi lebih pendek), tunjukkan bentuk nyatanya di kode atau tiket bila
+  diminta, lalu ulangi pertanyaan yang sama; jangan lanjut sebelum paham.
+- Lima kasus nyata beserta perbaikannya ada di
+  `skills/kerjaan2/explaining.md`, dibaca bila perlu, di luar anggaran kata.
+- Perencana dan pekerja menulis `k2 ask` dengan situasi dan contoh, akibat
+  tiap pilihan, lalu rekomendasi, agar bisa dipahami tanpa membaca tiketnya.

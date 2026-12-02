@@ -20,7 +20,9 @@ driven by one CLI, `k2`. A from-scratch rewrite of
 - `roles/*.md` — what agents are told, printed by `k2 brief`; blocks tagged
   `@@ <tag>` are chosen by lane and mode. `core/roles.mjs` — what each role
   may run.
-- `skills/kerjaan2/SKILL.md` — the foreman (main session). `agents/*.md` —
+- `skills/kerjaan2/SKILL.md` — the foreman (main session);
+  `explaining.md` beside it holds real cases of unclear explanations, read on
+  demand and outside the word budget. `agents/*.md` —
   thin wrappers. `hooks/hooks.json` + `core/cmd-hook.mjs` + `bin/k2-guard` —
   four hooks.
 - `viewer/` — `k2 view`: `server.mjs` (GET only, never writes),
@@ -50,8 +52,9 @@ driven by one CLI, `k2`. A from-scratch rewrite of
   cache, not this source: a change takes effect after `/plugin update kerjaan2`
   and a new session.
 - The owner's standing preferences: decisions are put in writing, one
-  question at a time, with the recommendation and its reason first, terms
-  explained and each option's consequences named; nothing is claimed as working that
+  question at a time, starting from the situation with a real example, terms
+  explained, each option's consequences before the recommendation and its
+  reason; nothing is claimed as working that
   was not run; after a larger change an independent reviewer subagent checks
   it, and its report is relayed as it is before anything is fixed.
 - The trial project is `/Users/mirza/Workspace/k2-akunting` (a small
