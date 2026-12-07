@@ -1060,6 +1060,10 @@ penjelasan ke pemilik:
   versi lebih pendek), tunjukkan bentuk nyatanya di kode atau tiket bila
   diminta, lalu ulangi pertanyaan yang sama; jangan lanjut sebelum paham.
 - Lima kasus nyata beserta perbaikannya ada di
-  `skills/kerjaan2/explaining.md`, dibaca bila perlu, di luar anggaran kata.
+  `skills/kerjaan2/explaining.md`, dibaca bila perlu.
+- Keputusan pemilik, 7 Desember 2026 (tiket 261202104501 Q1): anggaran teks
+  aturan naik dari 6.000 menjadi **6.250 kata**, dan `explaining.md` ikut
+  dihitung; uji anggaran menghitung setiap berkas di `skills/kerjaan2/`. Ini
+  mengganti angka 6.000 di §9; tidak ada aturan lain yang dipangkas.
 - Perencana dan pekerja menulis `k2 ask` dengan situasi dan contoh, akibat
   tiap pilihan, lalu rekomendasi, agar bisa dipahami tanpa membaca tiketnya.

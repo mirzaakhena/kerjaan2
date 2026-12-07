@@ -94,8 +94,8 @@ k2 land <id>       into main, one at a time → done; removes the worktree and t
 
 ## Keeping the rules small
 
-The text an agent reads — the skill, `roles/`, `agents/` — has a budget of
-6,000 words, held by a test. A new rule names the rule it removes or
+The text an agent reads — the skill and the file beside it, `roles/`,
+`agents/` — has a budget of 6,250 words, held by a test. A new rule names the rule it removes or
 replaces; an incident is first a reason to sharpen a rule that exists.
 
 ## The viewer

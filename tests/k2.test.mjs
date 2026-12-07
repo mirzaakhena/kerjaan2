@@ -684,11 +684,12 @@ test('the stop hook sends back a worker that ends before handing over, and lets 
   assert.match(JSON.parse(start).hookSpecificOutput.additionalContext, /1 item\(s\) wait for the owner/);
 });
 
-test('the rules an agent reads stay under 6,000 words', () => {
+test('the rules an agent reads stay under 6,250 words', () => {
   const root = path.join(path.dirname(K2), '..');
-  const files = ['skills/kerjaan2/SKILL.md', ...['roles', 'agents'].flatMap((d) => fs.readdirSync(path.join(root, d)).map((f) => `${d}/${f}`))];
+  const files = ['skills/kerjaan2', 'roles', 'agents'].flatMap((d) => fs.readdirSync(path.join(root, d)).map((f) => `${d}/${f}`));
+  assert.ok(files.includes('skills/kerjaan2/explaining.md'), 'every file beside the skill counts');
   const words = files.reduce((n, f) => n + fs.readFileSync(path.join(root, f), 'utf8').split(/\s+/).filter(Boolean).length, 0);
-  assert.ok(words <= 6000, `${words} words`);
+  assert.ok(words <= 6250, `${words} words`);
 });
 
 test('the foreman puts every question to the owner in writing, one at a time, never as a dialog of options', () => {

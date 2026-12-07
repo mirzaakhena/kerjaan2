@@ -22,7 +22,7 @@ driven by one CLI, `k2`. A from-scratch rewrite of
   may run.
 - `skills/kerjaan2/SKILL.md` — the foreman (main session);
   `explaining.md` beside it holds real cases of unclear explanations, read on
-  demand and outside the word budget. `agents/*.md` —
+  demand and counted in the word budget. `agents/*.md` —
   thin wrappers. `hooks/hooks.json` + `core/cmd-hook.mjs` + `bin/k2-guard` —
   four hooks.
 - `viewer/` — `k2 view`: `server.mjs` (GET only, never writes),
@@ -41,8 +41,9 @@ driven by one CLI, `k2`. A from-scratch rewrite of
 
 - Tests: `node --test tests/*.test.mjs` (about three minutes). For a defect,
   write the test first and see it fail.
-- The text agents read (`skills/`, `roles/`, `agents/`) has a budget of 6,000
-  words, held by a test. A new rule names the rule it removes or replaces.
+- The text agents read (`skills/`, `roles/`, `agents/`) has a budget of 6,250
+  words (the owner's decision, 2026-12-07, ticket 261202104501 Q1), held by a
+  test. A new rule names the rule it removes or replaces.
 - Code, skill, roles and CLI messages are in English; ticket prose follows
   the board's `language`. Talk to the owner in Indonesian.
 - Every release: bump `version` in `.claude-plugin/plugin.json`, one commit,
