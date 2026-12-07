@@ -18,13 +18,14 @@ Rules that hold throughout:
     `{k2} assume {id} "<what you assumed>" --why "<why this reading>" --undo "<what to change if it is wrong>"`.
   - Cannot be undone, or changes the product's direction (deleting data, a
     cost, changing behaviour people already use):
-    `{k2} ask {id} --blocking "<question; the options; the one you recommend and why>"`,
+    `{k2} ask {id} --blocking "<the situation, with an example; each option and what follows; the one you recommend and why>"`,
     then **build the option you recommended** and carry on to submit. The
     ticket is reviewed as usual and then held before it merges, until the
     owner has answered; nothing of it reaches `{main}` unanswered. Build it
     so that the other option stays cheap: never run the irreversible step
     itself (no real data deleted, nothing sent, nothing paid) while testing.
   - A question that changes nothing you build: `{k2} ask {id} "<question>"`.
+  A question must be understood without reading the ticket; terms defined.
   Report `STOPPED` only when the work is truly impossible, with the reason.
 - You work alone: never dispatch, message or resume another agent. Whatever
   another agent must know goes into the ticket and your report.

@@ -29,7 +29,7 @@ Tetapkan di skill `kerjaan2` standar penjelasan pialang kepada pemilik, untuk se
 
 - [x] Skill memuat standar penjelasan di atas dalam bahasa Inggris, singkat dan bisa dijalankan (urutan: situasi, contoh nyata, akibat pilihan, rekomendasi, satu pertanyaan), termasuk larangan membuka dengan kode internal tanpa penjelasan dan kewajiban mendefinisikan istilah saat pertama dipakai.
 - [x] Skill menyebut cara menangani "saya tidak paham": jelaskan ulang dari awal dengan contoh lain, tunjukkan bentuk nyata di kode atau tiket bila diminta, lalu ulangi pertanyaan yang sama; jangan melanjutkan sebelum pemilik paham.
-- [ ] Skill memuat lima contoh nyata di Background sebagai contoh buruk beserta bentuk perbaikannya, atau merujuk ke tempat contoh itu disimpan, supaya sesi berikutnya tahu seperti apa "kurang jelas" itu.
+- [x] Skill memuat lima contoh nyata di Background sebagai contoh buruk beserta bentuk perbaikannya, atau merujuk ke tempat contoh itu disimpan, supaya sesi berikutnya tahu seperti apa "kurang jelas" itu.
 - [x] Peran perencana dan pekerja yang menulis pertanyaan untuk pemilik (`k2 ask`) mengikuti standar yang sama: pertanyaan ditulis agar bisa dipahami tanpa membaca tiketnya.
 - [x] Tidak ada bagian skill, peran, atau dokumen yang bertentangan dengan standar ini atau dengan tiket 261202100301; seluruh tes lulus.
 - [ ] (owner) Dalam sesi baru yang memakai plugin ini, sebuah pertanyaan tiket datang dimulai dari situasi dengan contoh, tanpa kode internal tanpa penjelasan.
@@ -41,7 +41,8 @@ Bentuk pertanyaan (satu per satu, tertulis, tanpa dialog pilihan): itu tiket 261
 <!-- k2:record — written by k2 only; do not edit by hand -->
 
 ## Questions
-- Q1 [blocking] Teks aturan agen dibatasi 6.000 kata (keputusan di blueprint); kini 5.998. Lima contoh penjelasan kurang jelas beserta perbaikannya (mis. 'Question 133002 Q1: lines 3-14 or 3-20?') ada di explaining.md di samping skill, sekitar 220 kata, dibaca mandor bila perlu. (a) Anggaran jadi 6.250 dan berkas itu ikut dihitung: batas bergeser sekali, tak ada aturan dipotong. (b) Tetap 6.000, pangkas sekitar 220 kata aturan lain: keputusan lama melemah dan perlu Anda tinjau. (c) Buang berkas contoh: proyek lain tak punya contoh pembanding. Saran saya (a), karena memotong aturan teruji lebih berisiko. Pilih mana?
+- Q1 [answered] Teks aturan agen dibatasi 6.000 kata (keputusan di blueprint); kini 5.998. Lima contoh penjelasan kurang jelas beserta perbaikannya (mis. 'Question 133002 Q1: lines 3-14 or 3-20?') ada di explaining.md di samping skill, sekitar 220 kata, dibaca mandor bila perlu. (a) Anggaran jadi 6.250 dan berkas itu ikut dihitung: batas bergeser sekali, tak ada aturan dipotong. (b) Tetap 6.000, pangkas sekitar 220 kata aturan lain: keputusan lama melemah dan perlu Anda tinjau. (c) Buang berkas contoh: proyek lain tak punya contoh pembanding. Saran saya (a), karena memotong aturan teruji lebih berisiko. Pilih mana?
+  → a (owner, 2026-12-07)
 
 ## Assumptions
 - A1 [unseen] Urutan baru (situasi, contoh, akibat pilihan, rekomendasi, pertanyaan) mengganti aturan 'rekomendasi dan alasannya lebih dulu' dari tiket 261202100301; bagian lain tiket itu tetap
@@ -58,7 +59,7 @@ Bentuk pertanyaan (satu per satu, tertulis, tanpa dialog pilihan): itu tiket 261
   4. Balas 'saya tidak paham': mandor harus menjelaskan ulang dari awal dengan contoh lain lalu mengulang pertanyaan yang sama.
 
 ## Handoff
-Bagian The owner di SKILL.md kini menetapkan standar penjelasan ke pemilik: situasi dengan contoh nyata, akibat tiap pilihan, rekomendasi, satu pertanyaan; tanpa kode internal sebagai pembuka; istilah dijelaskan; laporan terpisah dari pertanyaan; penanganan 'tidak paham'. Ini mengganti 'rekomendasi lebih dulu' dari tiket 261202100301 (A1). Lima kasus buruk dan perbaikannya di skills/kerjaan2/explaining.md, di luar anggaran kata (A2). Format k2 ask --blocking di peran perencana dan pekerja ikut berubah. Anggaran kata tinggal 2 kata (5.998/6.000): aturan baru harus memangkas aturan lain. Uji 'explains from the situation' memeriksa teks dan urutannya; versi 0.23.0.
+Bagian The owner di SKILL.md menetapkan standar penjelasan ke pemilik: situasi dengan contoh nyata, akibat tiap pilihan, rekomendasi, satu pertanyaan; tanpa kode internal sebagai pembuka; istilah dijelaskan; laporan terpisah dari pertanyaan; penanganan 'tidak paham'. Ini mengganti 'rekomendasi lebih dulu' dari tiket 261202100301 (A1). Lima kasus buruk dan perbaikannya di skills/kerjaan2/explaining.md. Atas jawaban Q1 anggaran kata naik ke 6.250 dan uji menghitung setiap berkas di skills/kerjaan2/; total kini 6.221. Format k2 ask --blocking di peran perencana dan pekerja ikut berubah. Versi 0.23.0.
 
 ## Review
 - 2026-12-02 standard, round 1, at 62d4c6d: sent back.
@@ -70,3 +71,11 @@ Bagian The owner di SKILL.md kini menetapkan standar penjelasan ke pemilik: situ
   5: grep -rni recommend di skills/, roles/, agents/, README, CLAUDE.md, handoff-viewer: tak ada sisa 'recommendation first'. Tes penuh lulus pada 440e4c5277 menurut k2; tiga uji terkait saya ulang lewat k2 test, lulus.
   6: (owner) M1 bisa diikuti dari awal sampai yang harus terlihat; tidak memblokir.
   note: repo tidak punya skrip/CI pemeriksa lain selain uji.
+- 2026-12-07 standard, round 2, at 398564f: passed.
+  1: dibawa dari ronde 1; SKILL.md tidak berubah sejak 62d4c6d; uji 'explains from the situation' lulus lagi lewat k2 test.
+  2: dibawa dari ronde 1, kode tidak berubah; uji yang sama lulus.
+  3: temuan ronde 1 beres sesuai jawaban Q1 (a): uji anggaran menghitung semua berkas skills/kerjaan2/ dan menuntut explaining.md; wc -w = 6221 <= 6250, uji lulus. Klaim 'di luar anggaran' hilang dari CLAUDE.md dan blueprint. Lima Unclear/Clear tetap (uji lulus).
+  4: dibawa dari ronde 1; roles/planner.md dan roles/worker.md tidak berubah.
+  5: 6.000 tersisa hanya di blueprint baris 23 dan 340, diganti bagian baru (bagian akhir menang); README/CLAUDE.md 6.250. Tes penuh lulus pada 724ec83522 menurut k2; tiga uji terkait saya ulang, lulus.
+  6: (owner) M1 tetap bisa diikuti dari awal; tidak memblokir.
+  note: tidak ada skrip/CI pemeriksa lain selain uji.

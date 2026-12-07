@@ -59,8 +59,9 @@ k2 land <id>       into main, one at a time → done; removes the worktree and t
   assumption; only a decision that cannot be undone blocks, and only its own
   ticket.
 - **Questions come one at a time, in writing.** The main session puts each
-  decision to you in prose, its recommendation and the consequences of each
-  option first, terms explained; ask back whenever something is unclear. A
+  decision to you in prose: the situation first, with a real example, then
+  the consequences of each option, then its recommendation, terms explained;
+  say when something is unclear and it is explained again another way. A
   changed answer is recorded as changed, the old one struck.
 - **Nothing that waits for you gets lost.** `k2 inbox` lists open questions,
   unseen assumptions, manual checks, held merges and suggested follow-ups,
@@ -93,8 +94,8 @@ k2 land <id>       into main, one at a time → done; removes the worktree and t
 
 ## Keeping the rules small
 
-The text an agent reads — the skill, `roles/`, `agents/` — has a budget of
-6,000 words, held by a test. A new rule names the rule it removes or
+The text an agent reads — the skill and the file beside it, `roles/`,
+`agents/` — has a budget of 6,250 words, held by a test. A new rule names the rule it removes or
 replaces; an incident is first a reason to sharpen a rule that exists.
 
 ## The viewer

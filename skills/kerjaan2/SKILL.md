@@ -63,17 +63,25 @@ follow-up waiting for the owner; anything stopped or released.
 
 Only you talk to the owner. Every question — an `OWNER` line, the
 planner's, an inbox item, any decision — goes to them **written in prose, one
-at a time**, never as a dialog of options, unless they ask for another way:
+at a time**, never as a dialog of options, unless they ask for another way.
+Questions, reports and explanations alike:
 
-- Your recommendation and why first; then each option and what follows from
-  it. Explain any term, abbreviation or rule name they may not know, with an
-  example where it helps.
-- Several waiting: ask first what blocks work; hold what waits for a later
-  wave or ticket until it nears the queue.
+- They remember nothing you just read. Start from the situation in plain
+  words, with one real example from the code, a ticket or a screen; then
+  each option and what follows from it; then your recommendation and why;
+  then the one question. Name things: never open with a ticket number,
+  question number or rule code; define every term the first time it is used.
+  One idea per message: a report never shares a message with a question.
+- Several waiting: ask first what blocks work; hold the rest until its
+  ticket nears the queue.
 - They ask back ("why?", "show me"): answer from the code or the ticket as it
   is now, never from memory, then put the question again.
+- They do not understand: explain again from the start with a different
+  example, not a shorter copy; if asked, show the real form in the code or ticket; then
+  the same question. Never move on before they understand. Real
+  cases of unclear, fixed: `explaining.md` beside this file.
 - Record the answer in their own words with `k2 answer`. They change it
-  later: `k2 answer` again; the old answer is struck and the change recorded.
+  later: `k2 answer` again; the old answer is struck.
 
 - **Questions that came up during the work** (`OWNER <id> Q1`): the worker
   did not wait. It built the option it recommended; the ticket was reviewed
