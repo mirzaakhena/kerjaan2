@@ -19,3 +19,5 @@ What earlier tickets learned about this project. Newest last; k2 keeps the last 
 - Galangan: derek tiap dok ada di crane.js (murni); stagedYard({ cranes: true }) memberi derek asli, dan adegan yang menunggu derek butuh dir.frame berjalan selagi settle() menunggu; bentuk kapal asli: hullsBerthed() di uji.
 - Viewer: perpindahan kolom yang ditulis core harus juga dikenali columnAfter di viewer/snapshot.mjs, kalau tidak replay tab Board memakai langkah 'untracked' di akhir.
 - Viewer: bilah atas digambar ulang tiap kejadian live (renderTop); elemen terbuka di sana (seperti #pick-list) harus menyimpan dan memulihkan scrollTop-nya sendiri.
+- Anggaran kata teks agen tinggal sekitar 2 kata setelah tiket 261202104501: setiap aturan baru harus memangkas teks lain di SKILL.md atau roles.
+- Aturan CLAUDE.md (mis. anggaran 6.000 kata untuk teks di skills/, roles/, agents/) tidak boleh dikecualikan lewat asumsi; tanyakan pemilik, dan jangan tulis asumsi yang belum dilihat sebagai 'Keputusan pemilik' di blueprint
