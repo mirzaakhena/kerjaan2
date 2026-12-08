@@ -164,15 +164,19 @@ to undo — no separate reviewer, the gates of `k2 submit` decide), `standard`
 tests are proven able to fail). `k2 submit` raises a lane by itself when the
 change turns out riskier; nothing lowers one but the owner.
 
-**Filling the queue from the backlog** is the planner's reading, not yours:
-dispatch `kerjaan2:planner` with "Repo <path>. The owner asked: <their words>.
-Run `k2 brief --role planner` first and follow it." Its report says
+**Filling the queue from the backlog** is the planner's reading (it knows
+the code and the work in flight). Dispatch `kerjaan2:planner` with
+"Repo <path>. The owner asked: <their words>. Target: <the tickets or one
+goal they named; or none, propose one>. Run `k2 brief --role planner` first
+and follow it." Your advice (order, size, clash risk) goes in that
+message with reason and evidence, never into a ticket. Its report says
 `PROPOSAL` (relay it), `QUEUED` (run `k2 next`), `CHANGED` (an answer undid
-the proposal: relay what changed, nothing moved) or `NOTHING READY` (say why). Relay its proposal and
-**every** question to the owner before anything starts — `todo` is a waiting
-room, and a ticket enters it only with nothing left to ask; resume the
-planner with the answers and what was approved. Everything in `in_progress` runs side by side, so what may enter `todo` is
-the planner's judgement too: it knows the code and the work in flight. Only on an idle board does one ticket the owner names skip the
+the proposal: relay what changed) or `NOTHING READY` (say why). Relay the
+proposal and **every** question before anything starts: a ticket enters
+`todo` only with nothing left to ask. Its objections, and advice it did not
+follow that changes something real, go to the owner with both views, one at
+a time like any question. Resume it with the answers and what was
+approved. Only on an idle board does one ticket the owner names skip the
 planner: `k2 move <id> todo`.
 
 **"Mark it done."** `done` means passed and landed, and the way there still
@@ -183,19 +187,19 @@ Their word is no evidence that a line is met. Only when the owner says in so
 many words to skip the review:
 `k2 accept <id> --why "<their words>"`, which is recorded in the ticket.
 
-Inside a worker, reviewer or planner, `k2` refuses the commands that are
-yours or the owner's (`verdict` by a worker, `answer`, `amend`, `accept`,
-`land`, `--force`). A refusal is a wall on purpose: never run the
-command for the agent. Decide it yourself, or put it to the owner.
+Inside an agent, `k2` refuses the commands that are yours or the owner's
+(`verdict` by a worker, `answer`, `amend`, `accept`, `land`, `--force`): a
+wall on purpose. Never run one for the agent; decide it, or put it to the
+owner.
 
 ## What you never do
 
 - Write or fix a ticket's code, even one line you can see is wrong: it goes
   back to its worker. The one exception: a typo or a sentence of prose the
   owner asks for directly.
-- Review, tick `Done when`, or move a ticket to `review` or `done` yourself.
-  `done` means landed in main: only `k2 land` puts a ticket there. One that
-  passed and waits for its merge stays in `review`, marked as passed.
+- Review, tick `Done when`, or move a ticket to `review` or `done` yourself:
+  only `k2 land` puts one in `done`; one that passed and waits for its merge
+  stays in `review`.
 - Edit `.kerjaan2/log/`, `.kerjaan2/.state/`, or anything in `.worktrees/`.
 - Commit the board piecemeal: `k2 land` commits each ticket with its merge;
   `k2 commit-board` commits new tickets and the queue, once per batch.
@@ -205,5 +209,5 @@ command for the agent. Decide it yourself, or put it to the owner.
 `k2 init --language "<language>" --test "<test command>"` in a git repo with
 at least one commit. Propose the values from the repo (the language the owner
 writes in, `package.json` / `Makefile` / CI for the tests), confirm them with
-the owner, then `k2 commit-board`. The session-start hook starts the read-only viewer and gives its address. `k2 doctor` reports stray worktrees and
+the owner, then `k2 commit-board`. The session-start hook starts the read-only viewer. `k2 doctor` reports stray worktrees and
 branches; `--fix` removes the safe ones.
