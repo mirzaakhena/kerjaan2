@@ -1158,6 +1158,76 @@ test('the word budget fails on the one brief that grows too long, and only on it
   assert.equal(readerLoads(wide).filter((l) => l.reader === 'worker' && l.mode === 'integrate').reduce((m, l) => Math.max(m, l.words), 0), BRIEF_LIMIT);
 });
 
+// A rule several readers are told is one text, word for word (ticket
+// 261209044001): changing it in one file alone fails here.
+const SHARED_RULES = [
+  {
+    name: 'open business decision',
+    files: ['roles/worker.md', 'roles/planner.md', 'skills/kerjaan2/SKILL.md'],
+    text: "An open business decision is what users see or live through, money, the service's rules, how the owner works, not settled by the ticket, the code or a recorded decision. A technical duty (two simultaneous actions must not both succeed: a customer withdrawing an offer as the partner accepts it) or a clear answer is not one. Still one: does a withdrawn offer refund the partner's fee?",
+  },
+  {
+    name: 'a test run in the background',
+    files: ['roles/worker.md', 'roles/reviewer.md'],
+    text: 'One moved to the background: wait for its completion notice, never start it twice; its result is in `{k2} test {id} --last`. Never wait with a sleep loop, `tail -f`, or a command with nothing to read (`cat > f` with no heredoc): they never end, and are refused.',
+  },
+];
+const driftedRules = (root) => SHARED_RULES.flatMap((r) => r.files
+  .filter((f) => !fs.readFileSync(path.join(root, f), 'utf8').replace(/\s+/g, ' ').includes(r.text))
+  .map((f) => `${r.name}: ${f}`));
+
+test('a rule several readers are told is the same text in each, and changing it in one alone fails', () => {
+  const root = path.join(path.dirname(K2), '..');
+  assert.deepEqual(driftedRules(root), []);
+  for (const r of SHARED_RULES) for (const f of r.files) {
+    const copy = pluginCopy();
+    const file = path.join(copy, f);
+    const text = fs.readFileSync(file, 'utf8');
+    const edited = r === SHARED_RULES[0] ? text.replace(/partner's fee\?/, "partner's costs?") : text.replace(/never start(\s+)it twice/, 'never start$1it again');
+    assert.notEqual(edited, text, `${r.name} in ${f}`);
+    fs.writeFileSync(file, edited);
+    assert.deepEqual(driftedRules(copy), [`${r.name}: ${f}`]);
+  }
+  // Every reader actually gets it in its brief.
+  const W2 = (role, tags) => W.roleText(role, tags, {}, root).replace(/\s+/g, ' ');
+  for (const tags of [['always', 'lane:standard', 'mode:first'], ['always', 'lane:strict', 'mode:round2']])
+    assert.ok(W2('reviewer', tags).includes(SHARED_RULES[1].text), tags.join());
+  assert.ok(W2('worker', ['always', 'mode:fix']).includes(SHARED_RULES[1].text));
+  assert.ok(W2('worker', ['always', 'mode:fix']).includes(SHARED_RULES[0].text));
+  assert.ok(W2('planner', ['always']).includes(SHARED_RULES[0].text));
+});
+
+test('the worker reads that ask is only for an open business decision before the ways to settle a doubt', () => {
+  const root = path.join(path.dirname(K2), '..');
+  const worker = W.roleText('worker', ['always', 'mode:first'], {}, root).replace(/\s+/g, ' ');
+  const limit = worker.indexOf('`ask` is only for an open business decision');
+  assert.ok(limit > 0);
+  for (const way of ['Cheap to undo:', 'Cannot be undone', 'A question that changes nothing you build'])
+    assert.ok(worker.indexOf(way) > limit, way);
+  assert.ok(worker.indexOf(SHARED_RULES[0].text) > limit && worker.indexOf(SHARED_RULES[0].text) < worker.indexOf('Cheap to undo:'));
+});
+
+test('the planner brief keeps room, drops what happens after landing, and keeps every dependency rule', () => {
+  const root = path.join(path.dirname(K2), '..');
+  const planner = readerLoads(root).find((l) => l.reader === 'planner');
+  assert.ok(BRIEF_LIMIT - planner.words >= 100, `planner: ${planner.words} words`);
+  const text = W.roleText('planner', ['always'], {}, root).replace(/\s+/g, ' ');
+  assert.ok(!/a week|unanswered/.test(text), 'a manual check closing a week after landing is not the planner\'s');
+  for (const rule of [/Serial by default/, /\{k2\} set <id> blocked_by=<ids>`; it starts once those are in `\{main\}`/,
+    /\{k2\} set <id> solo=true`\. Nothing runs beside it or starts ahead of it/, /\*\*may run beside\*\* others, those in flight included, only where you can say why/,
+    /--together "<id> <id>\.\.\.: <why, one sentence>"/, /why a ticket is solo or waits/, /Pieces sharing a file or data are not split/])
+    assert.match(text, rule);
+});
+
+test('the strict reviewer names what it judged by reading, and is not told to skip a test that passed at submit', () => {
+  const root = path.join(path.dirname(K2), '..');
+  const block = (lane) => W.roleText('reviewer', [`lane:${lane}`], {}, root).replace(/\s+/g, ' ');
+  for (const lane of ['standard', 'strict'])
+    assert.match(block(lane), /"By reading" is for what truly cannot be run here, and you name each such line in your verdict/, lane);
+  assert.match(block('standard'), /is not run again/);
+  assert.ok(!/not run again|already passed/.test(block('strict')));
+});
+
 test('every agent is told: scratch files in a folder of its own, Python with -I, no script left that calls k2', () => {
   const root = path.join(path.dirname(K2), '..');
   for (const role of ['worker', 'reviewer', 'planner']) {

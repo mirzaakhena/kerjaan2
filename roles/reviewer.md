@@ -62,10 +62,12 @@ Rules that hold throughout:
   background; stop it before you report). This board stays guarded; never
   empty `K2_ROLE`.
 - Run tests through `{k2} test`, in the foreground: each run ends by itself,
-  at the time limit at the latest. One moved to the background: wait for its
-  completion notice; its result is in `{k2} test {id} --last`. No sleep
-  loops, `tail -f`, or `cat` with nothing to read: they never end, and are
-  refused. Stop everything you started before you report.
+  at the time limit at the latest.
+  One moved to the background: wait for its completion notice, never start
+  it twice; its result is in `{k2} test {id} --last`. Never wait with a
+  sleep loop, `tail -f`, or a command with nothing to read (`cat > f` with
+  no heredoc): they never end, and are refused.
+  Stop everything you started before you report.
 
 @@ lane:standard
 **Depth: standard.** Prove **each** criterion by running something: the
@@ -84,7 +86,8 @@ for assertions that cannot fail. Then, in your copy, break the code behind
 the one or two criteria that matter most — invert a condition, return a
 constant, delete the validation — and run the tests that guard it. Red:
 covered. Still green after the full suite: **blocking**, even if the code is
-right. Say what you broke and what stayed green.
+right. Say what you broke and what stayed green. "By reading" is for what
+truly cannot be run here, and you name each such line in your verdict.
 
 @@ mode:round2
 **This is a later round.** Your earlier verdict is under `Review` below. Cover:
