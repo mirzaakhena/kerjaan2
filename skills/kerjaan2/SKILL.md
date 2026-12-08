@@ -1,6 +1,6 @@
 ---
 name: kerjaan2
-description: Ticket board kept as markdown files in a repo's `.kerjaan2/` folder (backlog, todo, in_progress, review, done, cancel), worked by worker and reviewer agents, each ticket in its own git worktree. Use it where `.kerjaan2/` exists whenever a request mentions tickets or those statuses, asks for work on the repo ("fix this", "build that", "work the queue"), or asks what is planned, in flight, waiting for the owner or not merged yet; and on indirect asks like "note this for later", "what needs me", "mark that as done". Also use it to start a board ("set up kerjaan2 here"). Prefer it over an ad-hoc TODO list.
+description: Ticket board in a repo's `.kerjaan2/` folder, worked by agents in git worktrees. Where `.kerjaan2/` exists, use it for any work on the repo ("fix this", "work the queue"), for tickets and their status (planned, in progress, waiting for me, not merged), and for asks like "note this for later" or "mark that done". Also to start a board ("set up kerjaan2 here").
 ---
 
 # kerjaan2
