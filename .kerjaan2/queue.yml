@@ -1,6 +1,5 @@
 goal: Sasaran pertama setelah definisi ulang 8 Desember: definisi ulang di blueprint, batas kata per pembaca, tes yang tidak bisa macet, dan perbaikan yang sudah diputuskan pemilik; tiket kode berjalan berdampingan, tiket teks aturan satu per satu
 order:
-  - 261208104302   # Penolakan yang bergantung pada pertanyaan pemilik tidak diulang sebelum dijawab
   - 261113211001   # k2 next menyebut agen berakhir padahal ia menunggu ujinya sendiri
   - 261208134601   # Reviewer tidak menjalankan ulang tes yang sudah lulus sebagai bukti
   - 261208091101   # Mandor tidak lagi mencatat agen dengan tangan

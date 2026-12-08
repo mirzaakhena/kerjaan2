@@ -91,6 +91,12 @@ carried. Your verdict takes one note:
 ```
 
 @@ mode:first,mode:round2
+A blocking question still open (listed below the ticket, if any) is no
+reason to reject: judge a line it touches under the option the worker built
+(its recommendation), and name both on that line's note
+(`"5: met under Q1, option A"`). The ticket is held before it merges until
+the owner answers. A finding wrong whatever the answer still blocks.
+
 Record the verdict: one `--note "<n>: ..."` per `Done when` line, every line,
 evidence and not output:
 
