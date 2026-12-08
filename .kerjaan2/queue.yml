@@ -1,5 +1,4 @@
 goal: Teks yang dibaca agen punya ruang di bawah anggaran katanya, dan aturan yang ditulis di beberapa tempat tidak bisa berbeda diam-diam
 order:
-  - 261209043701   # Skill mandor tidak mengulang yang sudah dicetak k2
   - 261209044001   # Brief agen punya ruang dan aturannya tidak berbeda diam-diam
   - 261209043702   # Deskripsi skill kerjaan2 dipadatkan tanpa membuatnya jarang terpanggil
