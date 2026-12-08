@@ -1,2 +1,5 @@
-goal: Board menjadi tampilan bawaan viewer, lalu pindah proyek lewat daftar radio buatan viewer
+goal: Sasaran pertama setelah definisi ulang 8 Desember: batas kata per pembaca, tes yang tidak bisa macet, dan penolakan yang tidak diulang selama pertanyaan pemilik terbuka
 order:
+  - 261208180501   # Batas kata dihitung per pembaca, termasuk pelajaran
+  - 261202135501   # Cara standar menjalankan tes yang tidak bisa macet
+  - 261208104302   # Penolakan yang bergantung pada pertanyaan pemilik tidak diulang sebelum dijawab

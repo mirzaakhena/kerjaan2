@@ -1,1 +1,6 @@
 {"t":"2026-12-08 10:43:32","event":"created","status":"backlog","session":"fdf80935-ff6c-4740-aca5-93b5892beb9f"}
+{"t":"2026-12-08 18:54:46","event":"question","key":"Q1","blocking":true,"session":"f11f262b-dca7-4717-84e4-60f10a50b2f2","by":"planner:a27751c7cfeb31893"}
+{"t":"2026-12-08 18:54:47","event":"question","key":"Q2","blocking":true,"session":"f11f262b-dca7-4717-84e4-60f10a50b2f2","by":"planner:a27751c7cfeb31893"}
+{"t":"2026-12-08 20:03:01","event":"answer","key":"Q1","session":"f11f262b-dca7-4717-84e4-60f10a50b2f2"}
+{"t":"2026-12-08 20:04:12","event":"answer","key":"Q2","session":"f11f262b-dca7-4717-84e4-60f10a50b2f2"}
+{"t":"2026-12-08 20:05:45","event":"moved","to":"todo","session":"f11f262b-dca7-4717-84e4-60f10a50b2f2","by":"planner:a27751c7cfeb31893"}
