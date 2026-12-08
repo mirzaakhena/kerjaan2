@@ -937,6 +937,12 @@ export function brief(argv) {
       console.log(`\n## The worker's claim per item (a claim, not evidence)`);
       for (const [n, ev] of [...seen].sort((a, b) => a[0] - b[0])) console.log(`- ${n}: ${ev}`);
     }
+    const open = t.record.questions.filter((q) => q.status === 'blocking');
+    if (open.length) {
+      console.log(`\n## Blocking questions still open — judge under the option the worker built`);
+      console.log(`The ticket is held before it merges until the owner answers; an answer that differs sends it back. A line met under the built option does not block: name the question and the option on its note. A finding wrong whatever the answer still blocks.`);
+      for (const q of open) console.log(`- ${q.key}: ${q.text.replace(/\s+/g, ' ')}`);
+    }
   }
   if (mode === 'integrate') {
     const others = landedSince(board, t);

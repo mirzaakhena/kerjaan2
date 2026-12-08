@@ -24,6 +24,9 @@ Rules that hold throughout:
     owner has answered; nothing of it reaches `{main}` unanswered. Build it
     so that the other option stays cheap: never run the irreversible step
     itself (no real data deleted, nothing sent, nothing paid) while testing.
+    A `Done when` line met only under that option is ticked, its evidence
+    naming the question and the option built (`Q1, option A`): never left
+    open, never ticked as if complete without them.
   - A question that changes nothing you build: `{k2} ask {id} "<question>"`.
   A question must be understood without reading the ticket; terms defined.
   Report `STOPPED` only when the work is truly impossible, with the reason.

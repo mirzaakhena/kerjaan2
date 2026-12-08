@@ -428,6 +428,46 @@ test('a question for the owner never stops the work: it is built on the recommen
   assert.match(fs.readFileSync(r.k('show', a, '--path').out.trim(), 'utf8'), /Q1 \[answered\].*\n  → Jangan dihapus \(owner, /);
 });
 
+test('the reviewer brief lists each blocking question still open, judged under the built option; a passed ticket waits for the answer', () => {
+  const r = repo();
+  const plain = ticket(r, 'Tanpa pertanyaan');
+  r.k('start', plain);
+  r.kIn(work(r, plain, 'p.txt', 'p\n'), 'submit', plain);
+  assert.doesNotMatch(r.k('brief', plain, '--role', 'reviewer').out, /Blocking questions still open/, 'no open question, no line');
+
+  const a = ticket(r, 'Pembanding sementara');
+  r.k('start', a);
+  r.k('ask', a, '--blocking', 'Sisa dunia contoh: pindah ke tiket lanjutan (A) atau tahan tiket (B)? Saran: A');
+  r.k('ask', a, 'Nama berkas boleh diganti?');
+  r.k('ask', a, '--blocking', 'Warna tombol: biru (A) atau hijau (B)? Saran: A');
+  r.kIn(work(r, a, 'pembanding.txt', 'A\n'), 'submit', a);
+  const first = r.k('brief', a, '--role', 'reviewer').out;
+  const section = first.split('## Blocking questions still open')[1];
+  assert.ok(section, first);
+  assert.match(section, /judge under the option the worker built/);
+  assert.match(section, /does not block: name the question and the option/);
+  assert.match(section, /wrong whatever the answer still blocks/);
+  assert.match(section, /\n- Q1: Sisa dunia contoh.*Saran: A\n- Q3: Warna tombol/);
+  assert.doesNotMatch(section, /Q2/, 'a question that does not block is not listed');
+  assert.match(first, /no\s+reason to reject: judge a line it touches under the option the worker built/, 'the role says it too');
+
+  r.k('verdict', a, 'reject', '--fail', '1', '--note', 'bukan karena Q1');
+  r.kIn(work(r, a, 'pembanding.txt', 'A diperbaiki\n'), 'submit', a);
+  assert.equal(statusOf(r, a), 'review');
+  r.k('answer', a, 'Q3', 'Biru', '--agrees');
+  const round2 = r.k('brief', a, '--role', 'reviewer').out;
+  assert.match(round2, /mode: round2/);
+  assert.match(round2, /## Blocking questions still open[^#]*\n- Q1: Sisa dunia contoh/);
+  assert.doesNotMatch(round2.split('## Blocking questions still open')[1], /Q3/, 'an answered question leaves the list');
+
+  assert.match(r.k('verdict', a, 'pass', '--note', '1: terpenuhi menurut Q1, pilihan A').out, /waits for the owner's answer to Q1/);
+  assert.equal(r.k('land', a).code, 4, 'held before the merge');
+  assert.ok(!fs.existsSync(path.join(r.dir, 'pembanding.txt')), 'nothing of it is in main');
+  r.k('answer', a, 'Q1', 'A tidak masalah', '--agrees');
+  assert.match(r.k('land', a).out, /LANDED/);
+  assert.ok(fs.existsSync(path.join(r.dir, 'pembanding.txt')));
+});
+
 test('an answer that differs from what was built sends the ticket back to its worker', () => {
   const r = repo();
   const a = ticket(r, 'Dibangun dengan saran');
