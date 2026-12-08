@@ -25,13 +25,13 @@ Batas total 6.250 kata untuk teks aturan agen diganti batas per pembaca: yang di
 
 ## Done when
 
-- [ ] Uji anggaran total diganti uji per pembaca. Mandor: `skills/kerjaan2/SKILL.md` ditambah `skills/kerjaan2/explaining.md`. Worker, reviewer, planner: `agents/<peran>.md` ditambah blok `roles/<peran>.md` yang dipilih `k2 brief` untuk setiap gabungan jalur (light, standard, strict) dan mode yang bisa terjadi, dipilih dengan aturan pemilihan blok yang sama dengan `k2 brief` (bukan salinan terpisah yang bisa menyimpang).
-- [ ] Batas (jawaban Q1 dan Q2): mandor 2.500 kata; setiap brief agen 1.500 kata teks aturan; pelajaran mendapat jatah tetap 400 kata di atas 1.500 itu, tertulis di uji sebagai angka bernama dan di CLAUDE.md, dijaga oleh audit pelajaran (tiket 261208162001), bukan oleh uji ini.
-- [ ] Bila satu gabungan melewati batas, uji gagal dengan pesan yang menyebut pembaca, jalur, mode, jumlah kata, dan batasnya. Terbukti di salinan: kata tambahan pada satu blok mode membuat uji merah dan pesan menyebut gabungan itu.
-- [ ] Tidak ada lagi batas total: kata tambahan pada blok yang tidak pernah dibaca bersama blok terpanjang (mis. `mode:integrate` worker) tidak membuat uji gagal selama setiap gabungan masih di bawah batas.
-- [ ] `CLAUDE.md` (Working rules) dan `README.md` menyebut batas per pembaca menggantikan 6.250, dan aturan 'a new rule names the rule it removes or replaces' diganti jawaban Q3: aturan yang menggantikan aturan lama wajib menghapus yang lama; aturan baru murni boleh selama pembacanya di bawah batas; blueprint mendapat catatan keputusan pemilik 8 Desember 2026 (K5 di `docs/audit-kemampuan.md`) yang menyebut apa yang diganti (angka di §9 dan catatan 7 Desember tentang 6.250).
-- [ ] Jumlah kata gabungan terpanjang setiap pembaca dan sisanya terhadap batas ditulis di Handoff, supaya tiket teks aturan berikutnya tahu ruangnya.
-- [ ] Seluruh tes lulus.
+- [x] Uji anggaran total diganti uji per pembaca. Mandor: `skills/kerjaan2/SKILL.md` ditambah `skills/kerjaan2/explaining.md`. Worker, reviewer, planner: `agents/<peran>.md` ditambah blok `roles/<peran>.md` yang dipilih `k2 brief` untuk setiap gabungan jalur (light, standard, strict) dan mode yang bisa terjadi, dipilih dengan aturan pemilihan blok yang sama dengan `k2 brief` (bukan salinan terpisah yang bisa menyimpang).
+- [x] Batas (jawaban Q1 dan Q2): mandor 2.500 kata; setiap brief agen 1.500 kata teks aturan; pelajaran mendapat jatah tetap 400 kata di atas 1.500 itu, tertulis di uji sebagai angka bernama dan di CLAUDE.md, dijaga oleh audit pelajaran (tiket 261208162001), bukan oleh uji ini.
+- [x] Bila satu gabungan melewati batas, uji gagal dengan pesan yang menyebut pembaca, jalur, mode, jumlah kata, dan batasnya. Terbukti di salinan: kata tambahan pada satu blok mode membuat uji merah dan pesan menyebut gabungan itu.
+- [x] Tidak ada lagi batas total: kata tambahan pada blok yang tidak pernah dibaca bersama blok terpanjang (mis. `mode:integrate` worker) tidak membuat uji gagal selama setiap gabungan masih di bawah batas.
+- [x] `CLAUDE.md` (Working rules) dan `README.md` menyebut batas per pembaca menggantikan 6.250, dan aturan 'a new rule names the rule it removes or replaces' diganti jawaban Q3: aturan yang menggantikan aturan lama wajib menghapus yang lama; aturan baru murni boleh selama pembacanya di bawah batas; blueprint mendapat catatan keputusan pemilik 8 Desember 2026 (K5 di `docs/audit-kemampuan.md`) yang menyebut apa yang diganti (angka di §9 dan catatan 7 Desember tentang 6.250).
+- [x] Jumlah kata gabungan terpanjang setiap pembaca dan sisanya terhadap batas ditulis di Handoff, supaya tiket teks aturan berikutnya tahu ruangnya.
+- [x] Seluruh tes lulus.
 
 ## Out of scope
 
@@ -56,3 +56,18 @@ Mengubah isi teks aturan di `skills/`, `roles/`, `agents/`; merapikan, membatasi
 - Lane standard: mengganti uji penjaga anggaran dan catatan keputusan; tidak menyentuh data atau izin
 - Urutan: pertama; tiket ini tidak menunggu apa pun. Lima belas tiket teks aturan (termasuk 261202135501 dan 261208104302) punya blocked_by ke sini karena ruang kata mereka baru ada setelah batas per pembaca masuk main
 - Menunggu 261208184401: keduanya menulis ke docs/blueprint.md, dan tiket definisi ulang ditulis lebih dulu (keputusan pemilik, 8 Desember 2026)
+- Kata dihitung dari berkas dengan placeholder {k2} dsb. belum diganti, sama seperti uji lama; brief reviewer jalur light tidak dihitung karena light tidak punya peninjau
+
+## Handoff
+Batas total 6.250 kata diganti batas per pembaca. core/cmd-work.mjs kini mengekspor BRIEF_MODES, briefTags, briefCombos dan roleText(root); k2 brief dan uji anggaran memakai fungsi yang sama, jadi mode atau jalur baru harus ditambahkan ke BRIEF_MODES (ada uji yang membandingkannya dengan mode di kode). Gabungan terpanjang dan sisanya: mandor 2.312/2.500 (sisa 188); planner 1.244/1.500 (sisa 256); worker strict resubmit 1.128/1.500 (sisa 372); reviewer standard round2 1.048/1.500 (sisa 452). Pelajaran punya jatah 400 kata di luar uji. Aturan yang menggantikan aturan lama wajib menghapus yang lama.
+
+## Review
+- 2026-12-08 standard, round 1, at 7dd14a4: passed.
+  1: di salinan, uji 'every reader stays under its word budget' lulus; briefCombos() menghasilkan 25 brief (planner, worker 3x6, reviewer standard/strict x3), blok dipilih briefTags/roleText yang juga dipakai k2 brief; mandor dihitung dari seluruh skills/kerjaan2
+  2: FOREMAN_LIMIT 2500, BRIEF_LIMIT 1500, LESSONS_ALLOWANCE 400 bernama di tests/k2.test.mjs dan tertulis di CLAUDE.md; pelajaran tidak dihitung uji
+  3: di salinan, +400 kata di blok mode:resubmit worker: uji merah, pesan 'worker, lane strict, mode resubmit: 1528 words, over the limit of 1500'; uji tetap untuk mode:fix juga lulus
+  4: di salinan, +400 kata di blok mode:integrate worker (total berkas di atas 6.250): uji hijau
+  5: dibaca: CLAUDE.md dan README menyebut batas per pembaca menggantikan 6.250 dan aturan Q3; blueprint menyebut §9, tabel baris 7, catatan 7 Desember, kebiasaan lama; grep tak menemukan sisa 'names the rule'
+  6: dihitung ulang dengan briefCombos/roleText di salinan: mandor 2312, planner 1244, worker 1128 (strict resubmit), reviewer 1048 (standard round2), cocok dengan Handoff
+  7: brief mencatat suite lulus 2026-12-08 21:21:53 pada 6896062aef; tiga uji anggaran dijalankan ulang per nama di salinan dan lulus
+  note: assert FOREMAN_LIMIT === 2500 dst. hanya memeriksa literal (angka terbukti lewat butir 3). Uji mode hanya memindai cmd-work/cmd-record; mode di berkas lain tak terdeteksi (kini tidak ada). Teks aturan tak diubah. Tak ada skrip/CI lain di repo.

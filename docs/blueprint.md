@@ -268,7 +268,7 @@ Yang terjadi saat giliran tiba:
 | main tidak berubah sejak `submit` | langsung merge | nol |
 | main berubah, gabung bersih | CLI menggabung, menjalankan uji sendiri, lalu merge | nol |
 | gabung bersih tetapi uji merah | kembali ke pengerja, mode integrasi | pengerja |
-| konflik | kembali ke pengerja, mode integrasi | pengerja + peninjau (hanya bagian konflik) |
+| konflik | kembali ke pengerja, mode integrasi | pengerja; peninjau hanya bila pengerja mengubah di luar berkas yang bentrok (A4-2, 8 Desember 2026) |
 
 **`done` berarti sudah masuk main.** Tiket yang lolos tetap di `review`
 bertanda **lolos, belum di-merge** sampai `k2 land` berhasil, juga selama
@@ -539,6 +539,8 @@ Semuanya diperbaiki di 0.10.0 atas keputusan pemilik. Yang mengubah rancangan:
   dinilai peninjau (atau yang lolos gerbang, di jalur `light`). Commit sesudah
   itu mengembalikan tiket ke pengerjanya untuk diserahkan ulang. Apa pun yang
   diubah pengerja saat membawa main masuk dilihat peninjau, di jalur mana pun.
+  (Diganti A4-2, 8 Desember 2026: penyelesaian bentrokan saja tidak lagi
+  dilihat peninjau; lihat "Keputusan agenda pendukung".)
 - **Agen yang menghilang tidak memacetkan tiket.** `k2 next` menyebutnya
   `STUCK` setelah `stuck_after_minutes`; `k2 release` membebaskan langkahnya;
   `--stopped` menyerahkan tiket kepada pemilik.
@@ -1341,8 +1343,15 @@ Semuanya pemilik, 8 Desember 2026.
   76 pemeriksaan ulang lolos). Kata pemilik: "saya suka kalau bisa
   mempercepat proses, meskipun berisiko". **Mengganti** keputusan 0.10.0 di
   bagian "Tinjauan independen atas 0.9.0" ("apa pun yang diubah pengerja saat
-  membawa main masuk dilihat peninjau, di jalur mana pun"). Tiket: tidak
-  disebut di sumber.
+  membawa main masuk dilihat peninjau, di jalur mana pun"). Tiket
+  261208175101. Arti "hanya bentrokan" (jawaban pemilik atas Q1 tiket itu,
+  8 Desember 2026): dinilai mesin per berkas; hasil worker hanya boleh
+  berbeda dari penggabungan otomatis git di berkas yang tadinya bentrok, dan
+  cabang hanya bertambah commit penggabungan main sejak commit yang lolos.
+  Perubahan lain di dalam berkas yang bentrok ikut lolos tanpa reviewer;
+  risiko itu diterima pemilik. Tanpa `test_command` reviewer tetap dikirim.
+  Setiap integrasi mencatat di `## Decisions` tiket dan di jejaknya apakah
+  reviewer dilewati dan alasannya.
 - **A4-3, galangan 3D.** Dipisah dari paket utama menjadi semacam plugin yang
   membaca data viewer yang sama; dikerjakan saat menyusun repo baru. Kata
   pemilik: galangan "adalah gimmick saja dan has nothing todo with project at
@@ -1460,3 +1469,29 @@ reviewer ikut turun tanpa disadari, jadi bawaannya dikunci.
   Agent, atau `inherit` bila tidak diberikan) pada peristiwa `agent` di jejak
   tiket, supaya `docs/audit/hitung.mjs` kelak menghitung penolakan per model.
   Tidak ada tampilan baru.
+=======
+## Anggaran kata per pembaca (tiket 261208180501)
+
+Keputusan pemilik, 8 Desember 2026 (audit K5 di `docs/audit-kemampuan.md`,
+agenda A4-5, jawaban Q1 sampai Q3 tiket ini). Yang dijaga adalah beban baca
+satu agen dalam satu langkah; jumlah seluruh berkas boleh bertambah.
+
+- **Mandor**: `skills/kerjaan2/SKILL.md` dan setiap berkas di sampingnya
+  (`explaining.md`), paling banyak **2.500 kata**.
+- **Setiap brief agen** (worker, reviewer, planner): `agents/<peran>.md`
+  ditambah blok `roles/<peran>.md` yang dipilih `k2 brief` untuk setiap
+  gabungan jalur dan mode, paling banyak **1.500 kata**. Uji memilih blok
+  dengan fungsi yang sama dengan `k2 brief`. Brief reviewer di jalur light
+  tidak dihitung karena jalur light tidak punya peninjau.
+- **Pelajaran** (`lessons.md`, dicetak untuk worker dan planner) mendapat
+  jatah tetap **400 kata** di atas 1.500 itu, dijaga oleh audit pelajaran
+  (tiket 261208162001), bukan oleh uji anggaran.
+- **Aturan yang menggantikan aturan lama wajib menghapus yang lama**; aturan
+  baru murni boleh ditambahkan selama setiap pembacanya di bawah batas.
+
+**Mengganti**: angka 6.000 kata di §9 dan di tabel awal (baris 7), catatan
+keputusan 7 Desember 2026 tentang 6.250 kata (bagian "Mandor menjelaskan
+mulai dari situasi", tiket 261202104501 Q1), dan kebiasaan "aturan baru
+menyebut aturan yang digantikannya" (bagian paket perbaikan kecil dari
+`kerjaan`).
+>>>>>>> main
