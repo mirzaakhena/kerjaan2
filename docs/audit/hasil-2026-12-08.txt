@@ -1,0 +1,114 @@
+[A1] boards=13; ticket files raw=1069, unique=915; log events raw=20082, unique=16679; first=2026-11-11 23:25:48 last=2026-12-08 08:18:30
+[A2] unique tickets per status: done=665 backlog=196 cancel=32 todo=20 in_progress=2; landed (a 'landed' event)=665
+[A3] per board (after dedup), landed: nukitu-2612031930=177 skeleto=150 nukitu=115 nukitu-old3=62 bot-squad=47 pencatat-keuangan=40 nukitu-old4=27 kerjaan2=18 k2-akunting=15 scenario-explorer-old=11 infinite-coridor=3
+[A4] event kinds: check=4152 agent=1646 assumption=1628 test=1578 assumption-confirmed=934 created=915 question=848 answer=808 submitted=776 verdict=736 moved=698 started=668 landed=665 manual=228 conflict=78 integrate=76 integrated=76 manual-ok=58 assumption-overturned=39 amended=29 released=19 retry=12 manual-failed=8 uncheck=2 void=2
+[B1] record entries by kind:status: A:confirmed=933 Q:answered=795 A:unseen=656 F:ticketed=183 M:waiting=162 M:ok=58 F:open=55 Q:blocking=45 A:overturned=39 F:declined=17 M:failed=8 Q:open=8
+[B2] lane of landed tickets: standard=423 strict=133 light=109
+[B3] "lane raised to" lines in Decisions: 12
+[B4] tickets with a "Red-proof" decision: 133; strict landed: 133
+[B5] Done when lines: total=5441 median per ticket=6; (owner) lines=285
+[B6] handoffs=667 median words=85; Decisions lines=2314; "Lane <x>:" decisions=589
+[B7] front matter: solo=true 56; touches non-empty 753; blocked_by non-empty 518; related non-empty 490; labels non-empty 180; of 915
+[B8] type: feature=490 task=344 bug=81; priority: medium=481 high=296 low=138
+[B9] tickets with Out of scope: 516; with How to reproduce: 54
+[C1] verdicts (not integration): pass=560 reject=100; by lane:result standard:pass=427 strict:pass=133 standard:reject=79 strict:reject=21
+[C2] by round:result r1:pass=471 r1:reject=88 r2:pass=80 r2:reject=9 r3:pass=6 r3:reject=3 r4:pass=3
+[C3] landed tickets that saw a reviewer=556; of them rejected at least once=87 (15.6%); rejections per rejected ticket: 1=79 2=6 3=3
+[C4-standard] standard: landed with review=423, rejected at least once=66 (15.6%)
+[C4-strict] strict: landed with review=133, rejected at least once=21 (15.8%)
+[C5] integration verdicts: pass=76; integrate events by cause: conflict=70 tests-red=6; tickets integrated=75
+[C7] rejections written in Review: standard=79 strict=21; naming a test that stayed green after the code was broken: standard=2 strict=2
+[C6] agent dispatches by step: first=699 review=667 integrate=154 fix=101 amended=25; by role: worker=901 reviewer=745
+[D1] test runs=1578 by worker=1477 land=74 submit=22 manual=5; red worker=322 land=6 manual=1
+[D2] test seconds: median=28 total hours=32.6 max=7064; runs over 30 min=4
+[D3] tickets with at least one red run=144; red runs at land (k2 land caught a red merged state)=6 of 74
+[D4] held merges (event 'held')=0; accepted by owner (event 'accepted')=0
+[E1] questions=848 by role:blocking planner:blocking=767 worker:open=63 worker:blocking=8 -:blocking=8 -:open=1 planner:open=1
+[E2] answers=808; to held work: agrees=27 differs=7; changed answers=9
+[E3] planner questions per landed ticket, per board: bot-squad=89/47 infinite-coridor=12/3 k2-akunting=0/15 kerjaan2=36/18 nukitu=29/115 nukitu-2612031930=149/177 nukitu-old3=89/62 nukitu-old4=132/27 pencatat-keuangan=10/40 scenario-explorer-old=58/11 skeleto=164/150
+[F1] assumptions=1628 by worker=1055 planner=553 -=20; confirmed=934 overturned=39 (2.4%)
+[F2] confirmations made in a minute with 5 or more confirmations on the same board=790 of 934 (84.6%)
+[F3] hours from assumption to confirmation: median=1.5
+[G1] manual checks asked=228; ok=58 failed=8; failed on: bot-squad/261112184706 infinite-coridor/261120200601 nukitu-2612031930/261124112501 nukitu-old4/261120044903 nukitu-old4/261120091701 nukitu-old4/261120100001 nukitu-old4/261120100002 skeleto/261201133005
+[G2] answers that differ from what was built: bot-squad/261112230309 nukitu/261205055401 nukitu/261205060304 nukitu-2612031930/261123171303 nukitu-2612031930/261125055401 nukitu-2612031930/261128203901 scenario-explorer-old/261120143301
+[H1] amended=29 retry=12 released=19 (stopped 6) forced moves=1 void=2 uncheck=2
+[H2] tickets created in: backlog=873 todo=42 (todo at creation = k2 quick)
+[H3] hours from start to land: median=0.28 (17 minutes); submits per landed ticket 1=573 2=77 3=12 4=3
+[O1] items for the owner per landed ticket: planner questions 1.15 + worker questions 0.11 + assumptions 2.45 + manual checks 0.34 + follow-ups 0.38 = 4.44
+[H4] event writers: worker=7808 -=5313 planner=2729 reviewer=716 land=74 submit=22 owner=12 manual=5
+[I-bot-squad] max_parallel=3 stuck_after_minutes=60 light_max_files=8 parallel_tests=false strict_paths=[] role_guard=true worktree_setup=set worktree_teardown=empty model_worker=inherit pause marks in queue.yml=0 lessons=57 (1410 words, as printed in a brief)
+[I-infinite-coridor] max_parallel=3 stuck_after_minutes=60 light_max_files=8 parallel_tests=false strict_paths=[] role_guard=true worktree_setup=set worktree_teardown=empty model_worker=inherit pause marks in queue.yml=2 lessons=10 (249 words, as printed in a brief)
+[I-k2-akunting] max_parallel=3 stuck_after_minutes=(absent) light_max_files=8 parallel_tests=false strict_paths=[] role_guard=(absent) worktree_setup=empty worktree_teardown=empty model_worker=inherit pause marks in queue.yml=0 lessons=9 (183 words, as printed in a brief)
+[I-kerjaan2] max_parallel=3 stuck_after_minutes=60 light_max_files=8 parallel_tests=false strict_paths=[] role_guard=true worktree_setup=empty worktree_teardown=empty model_worker=inherit pause marks in queue.yml=0 lessons=21 (581 words, as printed in a brief)
+[I-mirbot/bot-squad] max_parallel=3 stuck_after_minutes=60 light_max_files=8 parallel_tests=false strict_paths=[] role_guard=true worktree_setup=set worktree_teardown=empty model_worker=inherit pause marks in queue.yml=0 lessons=47 (1136 words, as printed in a brief)
+[I-nukitu] max_parallel=3 stuck_after_minutes=60 light_max_files=8 parallel_tests=false strict_paths=[] role_guard=true worktree_setup=set worktree_teardown=empty model_worker=sonnet pause marks in queue.yml=0 lessons=60 (1549 words, as printed in a brief)
+[I-nukitu-2612031930] max_parallel=2 stuck_after_minutes=60 light_max_files=8 parallel_tests=false strict_paths=[] role_guard=true worktree_setup=set worktree_teardown=empty model_worker=inherit pause marks in queue.yml=0 lessons=60 (1549 words, as printed in a brief)
+[I-nukitu-flutter-sumber] max_parallel=3 stuck_after_minutes=60 light_max_files=8 parallel_tests=false strict_paths=[] role_guard=true worktree_setup=set worktree_teardown=empty model_worker=sonnet pause marks in queue.yml=0 lessons=60 (1565 words, as printed in a brief)
+[I-nukitu-old3] max_parallel=3 stuck_after_minutes=60 light_max_files=8 parallel_tests=false strict_paths=[] role_guard=true worktree_setup=set worktree_teardown=empty model_worker=inherit pause marks in queue.yml=0 lessons=60 (1432 words, as printed in a brief)
+[I-nukitu-old4] max_parallel=3 stuck_after_minutes=60 light_max_files=8 parallel_tests=false strict_paths=[] role_guard=true worktree_setup=set worktree_teardown=empty model_worker=inherit pause marks in queue.yml=1 lessons=30 (699 words, as printed in a brief)
+[I-pencatat-keuangan] max_parallel=3 stuck_after_minutes=60 light_max_files=8 parallel_tests=false strict_paths=[] role_guard=true worktree_setup=empty worktree_teardown=empty model_worker=inherit pause marks in queue.yml=0 lessons=38 (884 words, as printed in a brief)
+[I-scenario-explorer-old] max_parallel=3 stuck_after_minutes=60 light_max_files=8 parallel_tests=false strict_paths=[] role_guard=true worktree_setup=set worktree_teardown=empty model_worker=inherit pause marks in queue.yml=0 lessons=10 (234 words, as printed in a brief)
+[I-skeleto] max_parallel=3 stuck_after_minutes=60 light_max_files=8 parallel_tests=false strict_paths=[] role_guard=true worktree_setup=set worktree_teardown=empty model_worker=sonnet pause marks in queue.yml=0 lessons=46 (1298 words, as printed in a brief)
+[I-kerjaan2-yard] lessons of the kerjaan2 board=21; about the 3D shipyard (galangan|derek|perahu|ruang pamer)=11
+[J-skills/kerjaan2/SKILL.md] words=2089
+[J-skills/kerjaan2/explaining.md] words=223
+[J-agents/worker.md] words=198
+[J-agents/reviewer.md] words=181
+[J-agents/planner.md] words=198
+[J-roles/worker.md] always=461 lane:strict=83 mode:fix=74 mode:answered=36 mode:amended=39 mode:resubmit=59 mode:first,mode:answered,mode:resubmit,mode:amended=254 mode:integrate=147 always=73
+[J-roles/reviewer.md] always=555 lane:standard=86 lane:strict=73 mode:round2=61 mode:integrate=109 mode:first,mode:round2=56 always=109
+[J-roles/planner.md] always=1046
+[J-total] words counted by the budget test=6244 of 6250; left=6
+[J-step] worker standard first=788 reviewer standard first=806 planner=1046 foreman (SKILL.md + explaining.md)=2312
+[K-core/board.mjs] lines=420
+[K-core/cli.mjs] lines=119
+[K-core/cmd-board.mjs] lines=739
+[K-core/cmd-hook.mjs] lines=220
+[K-core/cmd-record.mjs] lines=271
+[K-core/cmd-work.mjs] lines=820
+[K-core/roles.mjs] lines=66
+[K-core/run.mjs] lines=3
+[K-core/ticket.mjs] lines=215
+[K-core/util.mjs] lines=102
+[K-viewer/server.mjs] lines=245
+[K-viewer/snapshot.mjs] lines=465
+[K-viewer/transcript.mjs] lines=57
+[K-viewer/web/app.js] lines=717
+[K-viewer/web/index.html] lines=17
+[K-viewer/web/replay.js] lines=83
+[K-viewer/web/style.css] lines=233
+[K-viewer/web/trail.js] lines=44
+[K-viewer/web/space/actor.js] lines=191
+[K-viewer/web/space/cast.js] lines=222
+[K-viewer/web/space/crane.js] lines=163
+[K-viewer/web/space/demo.js] lines=156
+[K-viewer/web/space/director.js] lines=853
+[K-viewer/web/space/faces.js] lines=38
+[K-viewer/web/space/kit.js] lines=46
+[K-viewer/web/space/main.js] lines=312
+[K-viewer/web/space/plan.js] lines=297
+[K-viewer/web/space/space.css] lines=60
+[K-viewer/web/space/space.html] lines=26
+[K-viewer/web/space/world.js] lines=700
+[K-tests/k2.test.mjs] lines=1507
+[K-tests/viewer.test.mjs] lines=3410
+[K-bin/k2-guard] lines=8
+[K-hooks/hooks.json] lines=52
+[K-space] own code lines=3064; vendored bytes (three/ and kits/)=5333117; whole folder bytes=5485683
+[K-viewer-tests] tests=84; named after the shipyard (yard|space|shipyard|boat|crane|hull|dock|director|scene|draughtsman|architect|foreman|ship)=34
+[L-core/cmd-board.mjs] init=69 create=32 checkEnums=6 set=28 rename=12 move=30 show=10 ls=22 badges=11 badgeText=13 readiness=26 ready=21 queue=35 orderedTodo=9 inboxItems=24 inbox=16 modelFor=9 stepOf=14 occupying=5 stuckFor=9 dispatchLines=34 nextActions=81 next=16 status=28 bind=13 agent=12 go=9 retry=13 release=19 commitBoard=13 strayWorktrees=19 doctor=70
+[L-core/cmd-hook.mjs] input=8 boardAt=10 sessionStart=25 subagentStop=44 transcriptOf=7 sentId=5 plannerSent=14 plannerResumed=4 plannerStopped=17 agentSent=43 guard=23 hook=12
+[L-core/cmd-record.mjs] edit=15 ask=13 answer=41 holdReason=5 assume=12 settleAssumption=27 decide=8 check=18 void_=23 uncheck=9 manual=36 handoff=14 followup=19 learn=16 lessons=6
+[L-core/cmd-work.mjs] amend=19 start=73 wtEnv=15 dirt=10 fingerprint=9 treePrint=7 passedOn=6 runTests=35 test=35 globHit=17 changedFiles=5 bringMainIn=11 landedSince=14 conflictReport=14 submit=114 verdict=73 accept=23 land=158 roleText=15 brief=72 printSituation=27 printLessons=8 history=38
+[M1] subagent transcripts counted=1349; transcripts of this audit itself, left out=3
+[M-stopBlocked] messages=321 in files=122 (subagent transcripts 121)
+[M-testLockWait] messages=986 in files=323 (subagent transcripts 311)
+[M-endedWithoutHandover] messages=99 in files=17 (subagent transcripts 0)
+[M-refused] messages=62 in files=50 (subagent transcripts 48)
+[M-force] messages=5 in files=5 (subagent transcripts 2)
+[M-notYours] messages=5 in files=4 (subagent transcripts 3)
+[M-stuck] messages=52 in files=8 (subagent transcripts 0)
+[M-refused-commands] planner:confirm=22 planner:doctor=14 planner:overturn=6 worker:followup=6 reviewer:init=2 worker:new=2 worker:init=2 reviewer:answer=2 reviewer:new=1 worker:view=1 reviewer:view=1 worker:hook=1 worker:overturn=1 worker:doctor=1
+[M-resumed-agents] distinct ticket+role+agent named in those RESUME lines=44; distinct agents released (event 'released')=19
+[N-main] Bash calls of the main sessions naming each k2 command: next=2323 agent=1210 land=456 start=357 commit-board=239 inbox=188 new=149 status=111 confirm=99 move=75 answer=72 followup=61 history=33 show=32 ls=27 overturn=23 queue=23 manual=22 quick=20 view=20 ready=17 set=13 amend=13 release=11 test=10 init=9 retry=5 rename=5 doctor=4 learn=3 submit=3 go=1 accept=1 brief=1 decide=1
+[N-agent] Bash calls of subagents naming each k2 command: test=7127 brief=1860 verdict=1219 submit=1028 check=835 handoff=637 learn=615 decide=600 assume=499 show=334 ask=247 manual=206 set=165 followup=145 queue=145 ls=132 ready=123 commit-board=113 move=102 new=85 answer=56 view=40 status=26 confirm=16 doctor=14 inbox=10 rename=9 init=8 next=7 overturn=5 start=5 void=4 uncheck=3 land=3 accept=2 agent=2 history=1

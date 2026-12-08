@@ -12,6 +12,11 @@ driven by one CLI, `k2`. A from-scratch rewrite of
   earlier one. Never undo a decision recorded there without asking the owner.
 - `docs/handoff-viewer.md` — where the work stands after stage 3 (the viewer)
   and what is still open.
+- `docs/audit-kemampuan.md` — the audit of every capability against real use
+  on 13 boards (2026-12-08), ending in decisions for the owner (K1–K14). Read
+  it until those decisions are settled: a change that touches a capability it
+  covers follows the owner's decision there, or waits for it. Its numbers are
+  recomputed by `node docs/audit/hitung.mjs`.
 
 ## Layout
 

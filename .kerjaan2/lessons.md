@@ -22,3 +22,4 @@ What earlier tickets learned about this project. Newest last; k2 keeps the last 
 - Anggaran kata teks agen tinggal sekitar 2 kata setelah tiket 261202104501: setiap aturan baru harus memangkas teks lain di SKILL.md atau roles.
 - Aturan CLAUDE.md (mis. anggaran 6.000 kata untuk teks di skills/, roles/, agents/) tidak boleh dikecualikan lewat asumsi; tanyakan pemilik, dan jangan tulis asumsi yang belum dilihat sebagai 'Keputusan pemilik' di blueprint
 - Penjaga peran membaca awalan hook dari baris perintah proses leluhur: tes yang meniru shell agen harus menjaga shell itu hidup (akhiri dengan '; exit $?'); env -i di mesin ini butuh HOME agar git jalan.
+- Laporan berangka: hitung ulang setiap angka pada isi yang diserahkan (setelah main digabung), dan setiap angka harus punya label yang benar-benar dicetak skrip; angka tanpa label atau yang hanya dijumlahkan di kepala ditolak.
