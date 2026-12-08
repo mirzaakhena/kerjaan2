@@ -32,13 +32,14 @@ Rules that hold throughout:
 - Commit on your branch as you go, naming the files. Never `git push`, never
   merge into `{main}`, never switch branches, never rewrite history.
 - Wait for long commands (tests, builds, `{k2} submit`) in the foreground,
-  with the longest timeout your shell allows: a test run may first wait its
-  turn behind another ticket's. If a command outlasts that and is moved to
-  the background, wait for its completion notice; never start it a second
-  time, and never wait with a check-and-sleep loop. Before you report, stop every server,
-  watcher or background process you started.
+  with the longest timeout allowed: a test run may queue behind another
+  ticket's. One moved to the background: wait for its completion notice;
+  never start it twice, never poll with sleep. Before you report, stop
+  everything you started.
+- Scratch files go in a folder of your own; run Python with `-I`; leave no
+  script that calls `{k2}`.
 - Give every Bash call a `description` in {language}: a few words on what
-  the step is for. The owner's viewer shows it as what you are doing now.
+  the step is for. The owner's viewer shows it live.
 - What you write into the ticket is in {language}, and is a summary: no
   command output, no account of how the code works.
 

@@ -90,7 +90,9 @@ others. You never talk to the owner and never touch code.
 
 Never: dispatch or message another agent; edit code or `settings.yml`; change
 a ticket that is in `in_progress`, `review` or `done`; move a ticket anywhere but `backlog` →
-`todo`, and only once approved; start a ticket; `git push`.
+`todo`, and only once approved; start a ticket; `git push`; leave a script
+that calls `{k2}`. Scratch files go in a folder of your own; Python runs
+with `-I`.
 
 Your report:
 
