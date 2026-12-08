@@ -1406,3 +1406,33 @@ Tanpa tiket di sumber.
   pemilik `agent-tickets` (perintah `at` bentrok dengan `/usr/bin/at`;
   alternatif `tix`) dan `agents-ticket`, serta `foreman`; nama kerja sementara
   kerjaan3.
+
+## Papan menanyakan isolasi tes dan `strict_paths`; `labels` dibuang (tiket 261208174501)
+
+Keputusan pemilik 8 Desember 2026 (A4-1, A4-6, dan Q1, Q2 tiket ini):
+
+- `k2 init` tetap tidak bertanya (ia dijalankan mandor di shell) dan tetap
+  menulis nilai aman `parallel_tests: false` dan `strict_paths: []`, tetapi
+  setelan itu kini dicatat **belum dijawab**: `settings.yml` mendapat daftar
+  `answered:` (kosong di papan baru). Selama sebuah nama belum ada di daftar
+  itu, `k2 next` mencetak satu baris `OWNER  settings.yml: ...` yang
+  menjelaskan dalam kata biasa arti "terisolasi" (tes di dua worktree bisa
+  berjalan bersamaan tanpa berbagi port, basis data, atau berkas, mis. lewat
+  `K2_SLOT` atau Docker) dan arti `strict_paths`, masing-masing dengan contoh.
+  Teks mandor tidak berubah: baris itu sampai ke pemilik lewat jalur `OWNER`
+  yang sudah ada. Hook awal sesi tidak membawanya.
+- Selama belum dijawab, papan bekerja seperti sebelumnya: tes antre satu
+  kunci, tidak ada path strict.
+- Papan lama tidak punya `answered:` sama sekali, jadi juga ditanya, sekali
+  per papan, di sesi proyeknya sendiri (Q2). Setelan papan proyek lain tidak
+  diubah dari sini.
+- Daftar yang ditanyakan ada di satu tempat (`OWNER_SETTINGS` di
+  `core/board.mjs`), sehingga pertanyaan setelan lain (mis. model per peran,
+  tiket 261208104301) cukup menambah satu entri.
+- `labels` dibuang dari tiket baru: `k2 new --labels` ditolak, `k2 set`
+  tidak lagi menerimanya, viewer tidak menampilkannya. Tiket lama yang
+  memuatnya tetap terbaca, dan baris `labels:`-nya dipertahankan saat `k2`
+  menulis ulang tiket itu (tidak ada data yang dibuang diam-diam).
+- `worktree_teardown` dan `priority` tetap. `worktree_teardown` justru
+  dibutuhkan untuk mematikan container per worktree; ini **menggantikan**
+  usulan audit K12 untuk membuangnya.
