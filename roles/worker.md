@@ -32,6 +32,13 @@ Rules that hold throughout:
     naming the question and the option built (`Q1, option A`): never left
     open, never ticked as if complete without them.
   - A question that changes nothing you build: `{k2} ask {id} "<question>"`.
+  `ask` is only for an open business decision: what users see or live
+  through, money, the service's rules, how the owner works, not settled by
+  the ticket, the code or a recorded decision. A technical duty (two
+  simultaneous actions must not both succeed: a customer withdrawing an
+  offer as the partner accepts it) or an answer already clear you decide,
+  and record with `{k2} decide` or `assume`. Still asked: whether a
+  withdrawn offer refunds the partner's fee.
   A question must be understood without reading the ticket; terms defined.
   Report `STOPPED` only when the work is truly impossible, with the reason.
 - You work alone: never dispatch, message or resume another agent. Whatever
