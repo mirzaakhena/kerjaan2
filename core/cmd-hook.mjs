@@ -142,9 +142,9 @@ function plannerStopped(inp) {
   }, WAIT);
 }
 
-// The foreman is told to record each agent with `k2 agent`. This does it for
-// it the moment the agent is sent or resumed, so a forgotten step cannot put
-// a second worker into the same worktree.
+// Records each agent the moment it is sent or resumed, so the foreman never
+// has to, and no second worker is sent into the same worktree. Where it fails,
+// `k2 next` prints the same line again and asks for `k2 agent` by hand.
 function agentSent(inp) {
   const board = boardAt(inp.cwd);
   if (!board) return;
@@ -177,7 +177,7 @@ function agentSent(inp) {
   }
   if (!role || !agentId) return;
   const transcript = transcriptOf(inp, agentId);
-  // A hook has ten seconds: if the board is busy that long, the foreman's own `k2 agent` records it.
+  // A hook has ten seconds: if the board is busy that long, `k2 next` asks the foreman to record it.
   B.withLock(board, 'board', () => bind(board, t, role, agentId, transcript, inp.tool_name === 'SendMessage' ? undefined : String(ti.model || 'inherit')), { waitMs: 6000 });
 }
 
