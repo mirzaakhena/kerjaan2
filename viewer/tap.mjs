@@ -26,6 +26,7 @@ export function tapParser() {
   let seen = false; // a line only TAP writes
   let yaml = null; // { node, depth, lines }
   let plan = null;
+  let nested = false; // a test inside another: the plan of the top level counts groups, not boxes
   const summary = {};
   let bailed = null;
 
@@ -52,6 +53,7 @@ export function tapParser() {
     }
     // Until the parent's own line comes, the open Subtest lines say where a test sits.
     const above = open.filter((f) => f.depth < depth).map((f) => f.name);
+    if (depth > 0) nested = true;
     const node = { name, status, reason, ms: null, error: null, above, parent: null, group: children.length > 0 || !!frame?.deeper };
     for (const c of children) c.parent = node;
     tests.push(node);
@@ -80,6 +82,7 @@ export function tapParser() {
     if (m) {
       seen = true;
       for (const f of open) if (f.depth < depth) f.deeper = true;
+      if (depth > 0) nested = true;
       open.push({ depth, name: unescape(m[1].trim()), deeper: false });
       return;
     }
@@ -149,7 +152,8 @@ export function tapParser() {
       const count = (s) => leaves.filter((t) => t.status === s).length;
       return {
         tap: seen,
-        plan,
+        // Comparable with the boxes only when every test planned is a box.
+        plan: nested ? null : plan,
         bailed,
         summary,
         counts: { pass: count('pass'), fail: count('fail'), skip: count('skip'), todo: count('todo') },

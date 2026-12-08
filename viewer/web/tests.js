@@ -78,7 +78,7 @@
         const name = t.name ?? 'the next test, not reported yet';
         return `<button class="tbox ${t.status}${on ? ' on' : ''}" data-tbox="${key}"${newest ? ' data-newest' : ''} title="${esc(`${name} · ${STATUS[t.status]}`)}" aria-label="${esc(`${name}, ${STATUS[t.status]}`)}" aria-pressed="${on}"></button>`;
       }).join('');
-      parts.push(`<section class="tgroup"><h4>${esc(g.name || OUTSIDE)}<span class="n">${g.tests.length}</span>${g.error ? ' <span class="badge bad">group failed</span>' : ''}</h4><div class="tboxes">${cells}</div>${detail}</section>`);
+      parts.push(`<section class="tgroup"><h4>${esc(g.name || OUTSIDE)}<span class="n">${g.tests.filter((t) => t.status !== 'running').length}</span>${g.error ? ' <span class="badge bad">group failed</span>' : ''}</h4><div class="tboxes">${cells}</div>${detail}</section>`);
     });
     return parts.join('');
   }
@@ -113,7 +113,9 @@
     if (!data) return '<p class="empty">Reading the test runs…</p>';
     if (data.error) return `<p class="empty">${esc(data.error)}</p>`;
     if (!data.runs.length) return '<p class="empty">No test run on record for this ticket. A run of <code>k2 test</code>, submit or the merge shows here while it goes on.</p>';
-    const runs = data.runs.slice().sort((a, b) => (b.running ? 1 : 0) - (a.running ? 1 : 0));
+    // What runs first, then the run that began or ended last.
+    const last = (r) => Math.max(r.since || 0, r.result?.at || 0);
+    const runs = data.runs.slice().sort((a, b) => (b.running ? 1 : 0) - (a.running ? 1 : 0) || last(b) - last(a));
     return runs.map((r) => runHtml(r, { sel: state.sel, sawSince: state.saw?.[r.kind], seen: state.seen?.[r.kind], rawOpen: state.rawOpen?.[r.kind] })).join('');
   }
 

@@ -3626,6 +3626,11 @@ describe('buku besar', () => {
   assert.equal(typeof failed.ms, 'number');
   assert.equal(v.groups[1].tests[0].error, null, 'a test that passed keeps no message');
   assert.deepEqual(v.counts, { pass: 2, fail: 1, skip: 1, todo: 1 });
+  // node's plan counts the top level (one test, one describe), not the boxes: it is not set beside them.
+  assert.equal(v.plan, null);
+  const counts = testsPage().paneHtml({ runs: [{ kind: 'test', running: false, result: { at: 1, exit: 1, timedOut: false, seconds: 1 }, tail: ['x'], output: v }] }, {});
+  assert.match(counts, /<span class="dim">5 reported<\/span>/);
+  assert.doesNotMatch(counts, /planned/);
   // In pieces of 7 bytes, as a file is read while it is written.
   const p = tapParser();
   for (let i = 0; i < tap.length; i += 7) p.feed(tap.slice(i, i + 7));
@@ -3638,7 +3643,11 @@ describe('buku besar', () => {
 
 test('TAP from another runner: no Subtest lines, children before their parent, SKIP with no name; and output that is not TAP', () => {
   const v = readTap('1..3\nok 1 - satu\n    ok 1 - dalam\n    not ok 2 - rusak\n      ---\n      message: pecah\n      ...\n    1..2\nnot ok 2 - induk\nok 3 # SKIP tidak di sini\n');
-  assert.equal(v.plan, 3);
+  assert.equal(v.plan, null, 'a plan beside nested tests counts the top level only');
+  // A flat plan counts the boxes: what is still to come shows.
+  const flat = readTap('1..3\nok 1 - a\nnot ok 2 - b\n');
+  assert.equal(flat.plan, 3);
+  assert.match(testsPage().paneHtml({ runs: [{ kind: 'own', running: true, since: 1, lastOutput: 1, tail: ['x'], output: flat }] }, {}), /2 reported of 3 planned/);
   assert.deepEqual(v.groups.map((g) => [g.name, g.tests.map((t) => `${t.name}:${t.status}`)]), [['', ['satu:pass', '(unnamed):skip']], ['induk', ['dalam:pass', 'rusak:fail']]]);
   assert.equal(v.groups[1].tests[1].error, 'message: pecah');
   // A group that failed with nothing failing inside it says so on the group.
@@ -3672,6 +3681,7 @@ next();
   let html = page.paneHtml({ runs: [first] }, {});
   assert.match(html, /class="tbox pass" data-tbox="test:0:0"/);
   assert.match(html, /class="tbox running" data-tbox="test:0:1" data-newest/, 'one box stands for the test under way');
+  assert.match(html, /<h4>kas<span class="n">1<\/span>/, 'the box under way is not counted as reported');
   assert.match(html, /data-since="\d+/);
   assert.match(html, /data-quiet="\d+/);
   assert.doesNotMatch(html, /data-tfails/);
@@ -3745,9 +3755,13 @@ test('an own command and a copy elsewhere show raw output while they run, then p
   html = page.paneHtml({ runs: [out] }, {});
   assert.match(html, /timed out after 2s|timed out after 3s/);
   assert.match(html, new RegExp(`in ${copy.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
-  // And one that failed.
+  // A run of test_command, then one of an own command that failed: the one that ended last comes first.
+  assert.equal(r.k('test', id).code, 0);
+  await wait(1100);
   assert.equal(sh(r.dir, K2, ['test', id, '--', 'echo rusak; exit 3']).code, 1);
-  assert.match(page.paneHtml(await testsOf(s, 'toko', id), {}), /failed \(exit 3\)/);
+  const both = page.paneHtml(await testsOf(s, 'toko', id), {});
+  assert.match(both, /failed \(exit 3\)/);
+  assert.ok(both.indexOf('<h3>own command</h3>') < both.indexOf('<h3>test_command'), 'the own run that just ended is on top');
 });
 
 test('a run of submit, and one of the merge, are named on the tests pane; the card that runs tests opens it', async () => {
