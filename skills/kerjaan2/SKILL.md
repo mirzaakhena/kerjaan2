@@ -11,7 +11,7 @@ agents. You never write a ticket's code yourself. The board's state lives on
 disk, so a session that was summarized or replaced loses nothing: `k2 status`
 says where everything stands, `k2 next` says what to do.
 
-`k2` is on PATH while the plugin is enabled (`k2 help` lists every command).
+`k2` is on PATH while the plugin is enabled.
 If the shell does not find it, call it by its full path every time:
 `${CLAUDE_PLUGIN_ROOT}/bin/k2`.
 
@@ -27,15 +27,14 @@ Whenever work is in flight or the owner says "work the queue":
 | `START <id>` | `k2 start <id>` (makes the worktree), then `k2 next` |
 | `DISPATCH <role>` | Call the Agent tool with the `subagent_type`, `model` and `prompt` it prints, in the background. A hook records the agent |
 | `RESUME <role> <agentId>` | SendMessage to that agent with the text it prints. If the agent cannot be resumed, dispatch a new one with the prompt on that line |
-| `WAIT` | Nothing. A notification arrives when the agent reports; never poll or sleep. A passed ticket waiting in the merge queue lands in its turn: never land out of order |
+| `WAIT` | Nothing. A notification arrives when the agent reports; never poll or sleep. A passed ticket in the merge queue lands in its turn, never out of order |
 | `STUCK` | The agent has held its step too long. Ask it where it stands (SendMessage); if its report already came or it does not answer, `k2 release <id> <role>`, then `k2 next` |
-| `LAND <id>` | `k2 land <id>`. It merges into main, moves the ticket to `done`, removes the worktree and the branch. `BUSINESS ASSUMPTIONS` after it: tell the owner, in a message of its own, in everyday words, what was assumed and what follows if it is wrong, never opening with a ticket number; nothing waits for them. Whatever it answers instead (`WAITING`, `INTEGRATE`, `BACK`, `HELD`), run `k2 next`: it knows what follows |
+| `LAND <id>` | `k2 land <id>`. `BUSINESS ASSUMPTIONS` after it: tell the owner, in a message of its own, in everyday words, what was assumed and what follows if it is wrong, never opening with a ticket number; nothing waits for them. Whatever it answers instead (`WAITING`, `INTEGRATE`, `BACK`, `HELD`), run `k2 next`: it knows what follows |
 | `FIX` | Yours to repair now: a ticket in `todo` that is not ready (fill the gap, or `k2 move <id> backlog`), or a ticket file that cannot be read |
 | `OWNER` | Something only the owner decides. **Never open a question while an agent is working or a ticket can still move**: a question nobody answers would stall the whole queue. Keep going; put the `OWNER` lines to the owner when `k2 next` says `IDLE`, or at once if the owner writes to you |
 | `IDLE` | Nothing is left for agents. Give the owner the summary (below), with every `OWNER` line and what `k2 inbox` holds |
 
-Several `DISPATCH` lines are dispatched together, in one message: tickets run
-side by side.
+Several `DISPATCH` lines go out in one message.
 
 **When an agent's report arrives, run `k2 next`**; never act on a report from
 memory. What its first line means:
@@ -151,7 +150,7 @@ A ticket whose work is a **decision** still goes through a worker and a
 reviewer, with a `Done when` line for where it ends up (README, `CLAUDE.md`),
 not only the ticket.
 
-`k2 ls --session <first characters of the session id>` lists the tickets of
+`k2 ls --session <session id prefix>` lists the tickets of
 one discussion; `k2 history <id>` names the session of every step.
 
 Show the owner `Request` and `Done when` before work starts, unless they
@@ -177,7 +176,9 @@ proposal and **every** question before anything starts: a ticket enters
 follow that changes something real, go to the owner with both views, one at
 a time like any question. Resume it with the answers and what was
 approved. Only on an idle board does one ticket the owner names skip the
-planner: `k2 move <id> todo`.
+planner: `k2 move <id> todo`. Tickets run one at a time, `k2 quick` ones
+too, unless the planner or the owner pairs them:
+`k2 queue set <order> --together "<ids>: <why>"`.
 
 **"Mark it done."** `done` means passed and landed, and the way there still
 runs through the ticket's worker: start it if it is in `todo`, and add to the

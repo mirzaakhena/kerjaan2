@@ -980,6 +980,7 @@ test('a page that lost the viewer and found it again plays every scene once: non
   // the connection is gone while the board moves on, and a read fails
   handOver(r, a);
   await read({ lost: true });
+  alongside(r, b);
   assert.equal(r.k('start', b).code, 0);
   assert.deepEqual(journal, [], 'nothing reached the page');
   // connected again: everything since the point, each scene once
@@ -999,6 +1000,7 @@ test('a page that lost the viewer and found it again plays every scene once: non
   // as the board is, with no story, and plays on from there
   assert.equal(r.k('move', a, 'in_progress', '--force', '--why', 'dibuka lagi').code, 0);
   const c = plainTicket(r, 'Laporan');
+  alongside(r, c);
   assert.equal(r.k('start', c).code, 0);
   point = 'a-point-nobody-knows';
   const cold = await read();
@@ -2120,6 +2122,18 @@ function plainTicket(r, title, lane = 'standard') {
   return path.basename(file).slice(0, 12);
 }
 const wtOf = (r, id) => path.join(r.dir, '.worktrees', fs.readdirSync(path.join(r.dir, '.worktrees')).find((n) => n.startsWith(id)));
+// Serial by default (A4-1): a ticket a test starts beside others is paired
+// with every ticket in flight first, in queue.yml.
+function alongside(r, id) {
+  const flight = ['in_progress', 'review'].flatMap((d) => {
+    const dir = path.join(r.dir, '.kerjaan2', d);
+    return fs.existsSync(dir) ? fs.readdirSync(dir).map((f) => f.slice(0, 12)) : [];
+  });
+  if (!flight.length) return;
+  const order = [...r.k('queue').out.matchAll(/^\s*\d+\. (\d{12})/gm)].map((m) => m[1]);
+  const res = r.k('queue', 'set', ...order, '--together', `${[...flight, id].join(' ')}: kode terpisah di tes ini`);
+  assert.equal(res.code, 0, res.out);
+}
 // start → a commit → evidence → handoff → submit.
 function handOver(r, id) {
   assert.equal(r.k('start', id).code, 0);
@@ -2479,6 +2493,7 @@ test('worker and reviewer are told to describe each shell step, in the board\'s 
   assert.equal(r.k('start', mine).code, 0);
   assert.match(r.k('brief', mine, '--role', 'worker').out, /Give every Bash call a `description` in Bahasa Indonesia/);
   const theirs = plainTicket(r, 'Halaman daftar');
+  alongside(r, theirs);
   handOver(r, theirs);
   assert.match(r.k('brief', theirs, '--role', 'reviewer').out, /Give every Bash call a `description` in Bahasa Indonesia/);
 });
@@ -2512,6 +2527,7 @@ test('the trail since a point: nothing without a point, then only what came afte
   const b = plainTicket(r, 'Halaman daftar'); // a ticket born after the point
   assert.equal(r.k('start', a).code, 0);
   assert.equal(r.k('agent', a, 'worker', 'wa').code, 0);
+  alongside(r, b);
   assert.equal(r.k('start', b).code, 0);
   const second = await trail(s, 'toko', first.point);
   assert.equal(second.reread, false);
@@ -3340,6 +3356,7 @@ test('the history of a board: a ticket brought up to date with no reviewer (only
   const a = plainTicket(r, 'Baris dari A', 'light');
   const b = plainTicket(r, 'Baris dari B', 'light');
   for (const [id, line] of [[a, 'line A\n'], [b, 'line B\n']]) {
+    alongside(r, id);
     assert.equal(r.k('start', id).code, 0);
     const wt = wtOf(r, id);
     fs.writeFileSync(path.join(wt, 'app.txt'), line);

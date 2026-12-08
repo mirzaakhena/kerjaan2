@@ -459,13 +459,28 @@ export function ownRun(board, id, role, agent) {
 
 // ----- queue -----
 
+// queue.yml: the goal, the order of todo, and `together:` — pairs or groups
+// of tickets that may be worked side by side, each with the planner's reason
+// in one sentence. Without one, a ticket waits until the work in flight is in
+// main (serial by default; owner, 2026-12-08, A4-1). An old file without the
+// section reads as no pairs.
 export function readQueue(board) {
   const f = path.join(board.dir, 'queue.yml');
-  const q = { goal: '', order: [], pause: [] };
+  const q = { goal: '', order: [], pause: [], together: [] };
   if (!fs.existsSync(f)) return q;
+  let section = '';
   for (const line of fs.readFileSync(f, 'utf8').split('\n')) {
-    const g = line.match(/^goal:\s*(.*)$/);
-    if (g) q.goal = g[1].trim();
+    const top = line.match(/^(\w+):\s*(.*)$/);
+    if (top) {
+      section = top[1];
+      if (section === 'goal') q.goal = top[2].trim();
+      continue;
+    }
+    if (section === 'together') {
+      const e = parseTogether(line.replace(/^\s*-\s*/, ''));
+      if (e && /^\s*-/.test(line)) q.together.push(e);
+      continue;
+    }
     const m = line.match(/^\s*- (\d{12})(\s+pause)?/);
     if (m) {
       q.order.push(m[1]);
@@ -475,21 +490,40 @@ export function readQueue(board) {
   return q;
 }
 
+// "<id> <id>...: <why>" (ids apart by spaces or commas) → { ids, why }, or
+// null when it is not that shape.
+export function parseTogether(text) {
+  const m = String(text).match(/^\s*((?:\d+[\s,]+)*\d+)\s*:\s*(\S.*?)\s*$/);
+  if (!m) return null;
+  return { ids: m[1].split(/[\s,]+/).filter(Boolean), why: m[2] };
+}
+
 export function writeQueue(board, q) {
   const f = path.join(board.dir, 'queue.yml');
   const titles = new Map(listTickets(board).map((t) => [t.id, t.title]));
   const lines = [`goal: ${q.goal || ''}`.trimEnd(), 'order:'];
   for (const id of q.order) lines.push(`  - ${id}${q.pause.includes(id) ? ' pause' : ''}   # ${titles.get(id) || '?'}`);
+  if (q.together?.length) {
+    lines.push('together:');
+    for (const e of q.together) lines.push(`  - ${e.ids.join(' ')}: ${e.why}`);
+  }
   fs.writeFileSync(f, lines.join('\n') + '\n');
 }
 
-export function dropFromQueue(board, id) {
+// Out of the order. `together` too: the ticket landed or left the plan, so
+// its pairs say nothing any more (a group keeps its other members).
+export function dropFromQueue(board, id, { together = false } = {}) {
   const q = readQueue(board);
-  if (!q.order.includes(id)) return;
+  const inPairs = together && q.together.some((e) => e.ids.includes(id));
+  if (!q.order.includes(id) && !inPairs) return;
   q.order = q.order.filter((x) => x !== id);
   q.pause = q.pause.filter((x) => x !== id);
+  if (together) q.together = q.together.map((e) => ({ ...e, ids: e.ids.filter((x) => x !== id) })).filter((e) => e.ids.length > 1);
   writeQueue(board, q);
 }
+
+// The entries of `together` naming both tickets.
+export const pairsOf = (q, a, b) => q.together.filter((e) => e.ids.includes(a) && e.ids.includes(b));
 
 // ----- git facts about a ticket -----
 
