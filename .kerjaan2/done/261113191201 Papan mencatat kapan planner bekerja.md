@@ -2,7 +2,6 @@
 type: feature
 priority: medium
 lane: standard
-labels: []
 blocked_by: []
 related: [261113190704]
 touches: [core/cmd-hook.mjs, hooks/hooks.json, core/board.mjs, viewer/snapshot.mjs, tests/k2.test.mjs, tests/viewer.test.mjs]
@@ -76,12 +75,13 @@ kegiatan mandor (sesi utama).
 - Berhentinya planner hanya mengakhiri catatan bila ID agennya sama dengan yang tercatat: planner lama yang berhenti terlambat tidak mengakhiri planner baru yang menggantikannya (Q3).
 
 ## Manual checks
-- M1 [waiting] (item 8) 1. Jalankan /plugin update kerjaan2, lalu buka sesi Claude baru di repo kerjaan2.
+- M1 [unchecked] (item 8) 1. Jalankan /plugin update kerjaan2, lalu buka sesi Claude baru di repo kerjaan2.
   2. Di terminal lain jalankan k2 view dan buka tab Control room proyek ini.
   3. Di sesi, minta mandor mengisi antrean dari backlog (planner dikirim di latar belakang).
   4. Dalam beberapa detik panel Running now memperlihatkan kartu 'planner' (Planning the backlog) dengan jam berjalan dan langkah terakhirnya.
   5. Saat planner selesai melapor, kartu itu hilang.
   6. Jawab pertanyaannya sehingga mandor melanjutkannya dengan pesan: kartu muncul lagi, lalu hilang begitu ia selesai.
+  Not checked: no answer 7 days after the ticket landed; closed 2026-12-09. Not counted as passed.
 
 ## Handoff
 Papan kini mencatat planner di .kerjaan2/.state/planner.json (B.getPlanner/setPlanner di core/board.mjs): hook agent-sent menulisnya saat kerjaan2:planner dikirim dan menghidupkannya lagi saat SendMessage menuju agen itu; hook subagent-stop (matcher kini worker|planner) mengakhirinya tanpa menahan planner. viewer/snapshot.mjs membacanya sebagai live.planner (null bila selesai atau tanpa tanda hidup selama stuck_after_minutes) dan Control room menampilkan kartu planner. Jangan rusak: pencatatan worker/reviewer lewat bind, hook yang selalu diam dan keluar 0, viewer yang tidak pernah menulis, dan cabang planner di agentSent yang harus diperiksa sebelum pencarian ID tiket.

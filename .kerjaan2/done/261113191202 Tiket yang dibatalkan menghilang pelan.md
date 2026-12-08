@@ -2,7 +2,6 @@
 type: feature
 priority: medium
 lane: light
-labels: []
 blocked_by: [261113190702]
 related: [261113190702]
 touches: [viewer/web/space/director.js, viewer/web/space/demo.js, tests/viewer.test.mjs, docs/galangan-padanan.md]
@@ -49,9 +48,10 @@ tanpa cerita, seperti sekarang.
 - Lane light: satu adegan diganti dengan memudar, murah dibatalkan. Menunggu 261113190702. Dibuat planner karena keputusan 31 tidak termuat di tujuh tiket pertama.
 
 ## Manual checks
-- M1 [waiting] (item 6) 1. Buka halaman galangan dengan ?demo.
+- M1 [unchecked] (item 6) 1. Buka halaman galangan dengan ?demo.
   2. Tunggu ronde kedua perencana (sekitar 80 detik).
   3. Satu gulungan di papan pesanan memudar pelan sekitar 2 detik lalu hilang, tanpa ada yang mendatanginya. Boleh juga batalkan tiket yang sedang berlayar di papan sungguhan: kapalnya memudar di dok dan dok langsung kosong.
+  Not checked: no answer 7 days after the ticket landed; closed 2026-12-09. Not counted as passed.
 
 ## Handoff
 Pembatalan tiket di galangan kini tanpa cerita. Director.scrap tidak lagi memberi pekerjaan ke Shipwright atau Courier: objek token (gulungan atau kapal) dilepas dari tiket, put(tok,'scrap') membebaskan dok, jangkar, dan slot seketika, lalu world.fade (baru, 2 detik, material dikloning agar tak memudarkan yang lain) memudarkan dan membuangnya. Properti breaking dan kata TIMBER di komentar dihapus. Demo membatalkan satu pesanan pasti di ronde kedua. Jangan sampai put() untuk scrap menyentuh objek yang sedang memudar.

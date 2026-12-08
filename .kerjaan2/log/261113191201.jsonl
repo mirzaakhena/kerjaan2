@@ -26,3 +26,4 @@
 {"t":"2026-11-13 20:00:47","event":"landed","branch":"k2/261113191201-papan-mencatat-kapan-planner","files":["core/board.mjs","core/cmd-hook.mjs","docs/blueprint.md","hooks/hooks.json","tests/k2.test.mjs","tests/viewer.test.mjs","viewer/snapshot.mjs","viewer/web/app.js"],"session":"8d42aae9-1e0c-48fb-81a4-8830384e089e"}
 {"t":"2026-11-13 23:10:47","event":"assumption-confirmed","key":"A1","session":"8d42aae9-1e0c-48fb-81a4-8830384e089e"}
 {"t":"2026-11-13 23:11:11","event":"assumption-confirmed","key":"A2","session":"8d42aae9-1e0c-48fb-81a4-8830384e089e"}
+{"t":"2026-12-09 04:41:10","event":"manual-unchecked","key":"M1","session":"9ed92da5-0bb1-471f-966e-f34f8cc0f98d"}

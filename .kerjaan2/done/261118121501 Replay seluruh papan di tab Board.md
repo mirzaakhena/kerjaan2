@@ -2,7 +2,6 @@
 type: feature
 priority: medium
 lane: standard
-labels: []
 blocked_by: []
 related: [261113190701]
 touches: []
@@ -54,10 +53,11 @@ rentang waktu yang dipilih.
   Confirmed by owner, 2026-11-18
 
 ## Manual checks
-- M1 [waiting] (item 8) 1. Setelah /plugin update kerjaan2, jalankan k2 view di repo kerjaan2 dan buka http://127.0.0.1:4322/p/kerjaan2/?tab=board
+- M1 [unchecked] (item 8) 1. Setelah /plugin update kerjaan2, jalankan k2 view di repo kerjaan2 dan buka http://127.0.0.1:4322/p/kerjaan2/?tab=board
   2. Klik '▶ Replay' di baris alat
   3. Tonton pada 5 min/s dari papan kosong sampai akhir (sekitar setengah menit); coba juga 20 min/s dan geser bilah ke beberapa titik
   Harus terlihat: kartu muncul lalu terbang antar kolom berurutan, jeda malam dilewati singkat tanpa loncatan janggal, dan di akhir papan sama dengan papan langsung
+  Not checked: no answer 7 days after the ticket landed; closed 2026-12-09. Not counted as passed.
 
 ## Handoff
 Tab Board punya mode replay. Server memberi seluruh sejarah lewat GET /api/p/<proyek>/history (boardHistory di snapshot.mjs): tiap tiket membawa langkah kolom yang dihitung columnAfter dari jejak (created, moved, started, submitted, verdict tolak, accepted, landed, amended dan answer --differs saat review); langkah 'untracked' ditambahkan bila jejak tidak berakhir di kolom sekarang, jadi replay selalu berakhir di papan saat dibuka. viewer/web/replay.js murni (jam dua lapis, jeda sepi dipadatkan) dan diuji lewat vm. app.js: replay tidak masuk alamat, berhenti saat tab berganti, dan pembaruan papan selagi replay hanya menggambar ulang bilah atas. Bila core menambah perpindahan status baru, columnAfter harus ikut.

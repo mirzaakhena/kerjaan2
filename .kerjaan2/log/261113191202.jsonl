@@ -19,3 +19,4 @@
 {"t":"2026-11-13 22:41:27","event":"agent","role":"reviewer","agent":"a54e75a5df3feba27","step":"integrate:1:reviewer","session":"8d42aae9-1e0c-48fb-81a4-8830384e089e"}
 {"t":"2026-11-13 22:42:23","event":"verdict","result":"pass","integration":true,"commit":"d3aba9f","session":"8d42aae9-1e0c-48fb-81a4-8830384e089e","by":"reviewer:a54e75a5df3feba27"}
 {"t":"2026-11-13 22:42:32","event":"landed","branch":"k2/261113191202-tiket-yang-dibatalkan-menghilang","files":["docs/galangan-padanan.md","tests/viewer.test.mjs","viewer/web/space/demo.js","viewer/web/space/director.js","viewer/web/space/world.js"],"session":"8d42aae9-1e0c-48fb-81a4-8830384e089e"}
+{"t":"2026-12-09 04:41:10","event":"manual-unchecked","key":"M1","session":"9ed92da5-0bb1-471f-966e-f34f8cc0f98d"}
