@@ -1,0 +1,29 @@
+---
+type: task
+priority: medium
+lane: light
+labels: []
+blocked_by: []
+related: []
+touches: []
+created: 2026-12-08 09:30
+---
+
+## Background
+
+Sekarang setiap ide yang disebut pemilik langsung ditulis pialang sebagai tiket backlog dengan kontrak lengkap: latar belakang, permintaan, dan daftar Done when (median 6 butir per tiket di 13 papan, `docs/audit-kemampuan.md` [B5]). Ide yang belum matang ikut menanggung kontrak yang nanti harus ditulis ulang. Contoh: tiket 261202135501 ditulis 2 Desember, dilebarkan 7 Desember dengan laporan pialang nukitu, lalu ditulis ulang 8 Desember dengan masukan pemilik, sebelum pernah dikerjakan. Pelebaran 7 Desember juga memuat tambahan pialang sendiri (pemeriksaan otomatis lewat pengait) yang tidak diminta pemilik.
+
+Pemilik (2026-12-08), saat mengaudit kemampuan "setiap ide bisa dicatat dulu dan dikerjakan pada waktu yang tepat": "Saya setuju pilihan kedua. Memang sebaiknya tiket dibacklog jangan terlalu diperlebar urusannya karena terkadang malah jadi berlebihan implementasinya (akibat tambahan-tambahan dari agen foreman yang tidak saya sadari sendiri). Tapi saya mengecualikan hal ini jika memang ide-ide dari foreman itu layak dimasukkan."
+
+## Request
+
+Ide di backlog cukup dicatat dengan judul dan latar belakang berisi kata-kata pemilik: apa masalahnya, dari mana asalnya, dan contohnya. Permintaan dan Done when ditulis saat tiket akan dibawa ke todo. Pialang tidak memperlebar ide pemilik dengan tambahannya sendiri tanpa disadari pemilik: tambahan pialang hanya masuk bila layak, ditandai sebagai usulan pialang, dan disebut kepada pemilik.
+
+## Done when
+
+- [ ] Skill pialang menyatakan bahwa ide baru di backlog cukup berisi judul dan latar belakang dengan kata-kata pemilik; permintaan dan Done when ditulis saat tiket menuju todo.
+- [ ] Skill pialang menyatakan bahwa tambahan pialang pada ide pemilik hanya masuk bila layak, ditandai sebagai usulan pialang di tiket, dan disebut kepada pemilik saat ditambahkan.
+- [ ] Peran perencana menyatakan bahwa tiket backlog tanpa permintaan atau Done when dilengkapi sebelum masuk todo, dan isinya diajukan ke pemilik bersama usulan antrean.
+- [ ] Tiket backlog tanpa permintaan atau Done when tidak dianggap rusak oleh `k2`, dan tiket seperti itu tetap ditolak masuk todo.
+- [ ] Keluaran `k2 new` tidak lagi menyuruh mengisi semua bagian sekaligus.
+- [ ] Teks aturan tetap dalam anggaran kata; aturan yang diganti disebut di tiket. Seluruh tes lulus.
