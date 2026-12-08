@@ -260,6 +260,7 @@ export function test(argv) {
   const words = pos.slice(1);
   const custom = words.length === 1 ? words[0] : words.map(shellQuote).join(' ');
   if (opt.last) return lastRun(board, t);
+  B.markRun(board, t.id, 'test');
   if (custom || opt.dir) {
     // A reviewer's or worker's own run: a few tests, or a copy elsewhere. It
     // takes its turn like any other run and leaves no test result on the
@@ -463,6 +464,7 @@ export function submit(argv) {
   const st = B.getState(board, t.id);
   const integrating = t.status === 'review' && st.passed && st.needs === 'worker';
   if (t.status !== 'in_progress' && !integrating) die(`${t.id} is in ${t.status}; submit hands over a ticket that is in_progress`);
+  B.markRun(board, t.id, 'submit');
   const wt = B.worktreeOf(board, t.id) || die(`${t.id} has no worktree; \`${K()} start ${t.id}\` makes it again`);
 
   const dirty = dirt(board, t.id, wt);

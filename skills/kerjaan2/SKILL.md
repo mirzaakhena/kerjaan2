@@ -52,7 +52,9 @@ memory. What its first line means:
   worker cannot be resumed, answer from the other ticket's `Handoff` and diff
   yourself, saying that you did.
 - A report arrived and `next` still says `WAIT` for that same agent: it ended
-  without handing over. `k2 release <id> <role>`, then `next`.
+  without handing over. `k2 release <id> <role>`, then `next`. Not when the
+  `WAIT` says it waits for its own run, nor for a notice that it waits for
+  its background work: that is no report.
 
 **The summary at `IDLE`**, from `k2 status`, `k2 inbox` and the reports: what
 landed and in which round; what was sent back and why; what is held before
