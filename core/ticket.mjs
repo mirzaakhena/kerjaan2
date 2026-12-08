@@ -24,7 +24,7 @@ export const SECTIONS = [
   // on older boards and mean nothing any more.
   { key: 'assumptions', title: 'Assumptions', prefix: 'A', statuses: ['business', 'technical', 'overturned', 'unseen', 'confirmed'] },
   { key: 'decisions', title: 'Decisions' },
-  { key: 'manual', title: 'Manual checks', prefix: 'M', statuses: ['waiting', 'ok', 'failed'] },
+  { key: 'manual', title: 'Manual checks', prefix: 'M', statuses: ['waiting', 'ok', 'failed', 'unchecked'] },
   { key: 'handoff', title: 'Handoff', text: true },
   { key: 'review', title: 'Review' },
   { key: 'followups', title: 'Follow-ups', prefix: 'F', statuses: ['open', 'ticketed', 'declined'] },

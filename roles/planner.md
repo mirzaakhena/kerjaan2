@@ -79,8 +79,11 @@ others. You never talk to the owner and never touch code.
        service's rules (dates shown in WIB): the owner is told when it lands.
        `--technical` is how it is built (one table per entity): only the
        reviewer reads it.
-     A `Done when` line only a person can check gets the `(owner)` mark; say
-     so in your report if you added one.
+     A `Done when` line only a person can check (how it looks on a phone)
+     is put to the owner first, each as its own blocking question: few are
+     ever answered, and one left unanswered a week after landing closes as
+     not checked. Approved, it gets the `(owner)` mark; otherwise rewrite it
+     as something running the work shows, or drop it.
 3. Propose an order: groundwork first, then what holds others up, never
    deferring a ticket for its size. Say which tickets will run side by
    side, which run alone, and which wait for which.

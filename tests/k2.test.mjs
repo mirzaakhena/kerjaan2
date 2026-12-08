@@ -1982,6 +1982,64 @@ test('the inbox shows every step of a manual check, not only the first', () => {
   assert.match(r.k('inbox').out, /M1 \(item 2\) 1\. Buka berkas\n\s+2\. Baca isinya\n\s+3\. Harus terlihat: x/);
 });
 
+// A manual check unanswered a week after its ticket landed is closed as not
+// checked (owner, 2026-12-08, ticket 261208140601): Q1 seven days, Q2 the
+// old ones too.
+test('a manual check unanswered 7 days after landing is closed as not checked, and can still be settled', () => {
+  const r = repo();
+  const landedDaysAgo = (id, days) => {
+    const f = path.join(r.dir, '.kerjaan2', 'log', `${id}.jsonl`);
+    const at = new Date(Date.now() - days * 86400000);
+    const pad = (n) => String(n).padStart(2, '0');
+    const t = `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())} ${pad(at.getHours())}:${pad(at.getMinutes())}:${pad(at.getSeconds())}`;
+    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').split('\n').map((l) => (l.includes('"event":"landed"') ? l.replace(/"t":"[^"]*"/, `"t":"${t}"`) : l)).join('\n'));
+  };
+  const landWithCheck = (title) => {
+    const id = ticket(r, title, { lane: 'light', items: ['Baris baru tampil', '(owner) Enak dilihat'] });
+    r.k('start', id);
+    const wt = work(r, id, `${id}.txt`, 'x\n');
+    r.k('manual', id, '2', '1. Buka berkas 2. Harus terlihat: x');
+    assert.equal(r.kIn(wt, 'submit', id).code, 0);
+    assert.equal(r.k('land', id).code, 0);
+    return id;
+  };
+  const old = landWithCheck('Lama');
+  const young = landWithCheck('Muda');
+  landedDaysAgo(old, 8);
+  landedDaysAgo(young, 6);
+  const file = (id) => fs.readFileSync(r.k('show', id, '--path').out.trim(), 'utf8');
+  // Before anything writes it, the old check already waits for nobody.
+  assert.match(file(old), /M1 \[waiting\]/);
+  const ls = r.k('ls', 'done').out;
+  assert.doesNotMatch(ls.split('\n').find((l) => l.includes(old)), /manual/, ls);
+  assert.match(ls.split('\n').find((l) => l.includes(young)), /✋1 manual/, ls);
+  for (const cmd of ['inbox', 'status', 'next']) {
+    const out = r.k(cmd).out;
+    assert.doesNotMatch(out, new RegExp(old), `${cmd}:\n${out}`);
+  }
+  const inbox = r.k('inbox').out;
+  assert.match(inbox, /manual check \(1\)/);
+  assert.match(inbox, new RegExp(young));
+  assert.match(r.k('status').out, /1 manual check/);
+  // Written into the ticket, with its date; the item stays unticked.
+  const text = file(old);
+  assert.match(text, new RegExp(`M1 \\[unchecked\\] \\(item 2\\)[\\s\\S]*Not checked: no answer 7 days after the ticket landed; closed ${new Date().getFullYear()}-\\d\\d-\\d\\d`));
+  assert.match(text, /- \[ \] \(owner\) Enak dilihat/);
+  assert.match(file(young), /M1 \[waiting\]/);
+  assert.match(fs.readFileSync(path.join(r.dir, '.kerjaan2', 'log', `${old}.jsonl`), 'utf8'), /"event":"manual-unchecked","key":"M1"/);
+  r.k('inbox');
+  assert.equal((file(old).match(/Not checked/g) || []).length, 1, 'closed once');
+  // The owner may still answer it, with the same effect as before.
+  assert.equal(r.k('manual', old, 'ok', 'M1').code, 0);
+  assert.match(file(old), /M1 \[ok\]/);
+  assert.match(file(old), /- \[x\] \(owner\) Enak dilihat/);
+  const late = landWithCheck('Gagal belakangan');
+  landedDaysAgo(late, 30);
+  r.k('inbox');
+  assert.match(r.k('manual', late, 'failed', 'M1').out, /F1 holds it/);
+  assert.match(r.k('inbox').out, /follow-up \(1\)/);
+});
+
 test('a worker or reviewer writes only to the ticket it was sent for', () => {
   const r = repo();
   const mine = ticket(r, 'Tiket saya');
