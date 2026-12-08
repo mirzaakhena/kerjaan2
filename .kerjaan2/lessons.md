@@ -1,6 +1,6 @@
 # Lessons
 
-What earlier tickets learned about this project. Newest last; k2 keeps the last 60.
+What earlier tickets learned about this project. Newest last; a lesson leaves only through the lessons audit.
 
 - Perintah lewat k2 test -- dijalankan oleh shell: pola dengan | atau spasi harus dihindari (pakai --test-name-pattern berulang).
 - SubagentStop bisa tiba sebelum PostToolUse alat Agent bila agen dijalankan di latar depan: hook yang mencatat 'sedang bekerja' harus memeriksa status 'completed' atau berhenti yang sudah terlihat.
@@ -18,3 +18,4 @@ What earlier tickets learned about this project. Newest last; k2 keeps the last 
 - Tes yang memanggil hook session-start: cleanEnv mengarahkan K2_VIEWER_PORT ke port yang dipegang proses lain; tes yang butuh viewer sungguhan memberi port bebas sendiri dan membunuh pendengarnya (lsof) di finally.
 - Teks bebas yang ditulis k2 ke dalam kontrak tiket (Background dsb.) ditolak bila ada baris diawali # atau <!--, seperti handoff: baris itu terbaca sebagai bagian atau penanda record dan memotong tiket.
 - Tes yang menjalankan dua tiket bersamaan harus menulis pasangan dulu (pembantu together/alongside di tests/*.test.mjs): tanpa itu k2 start menolak tiket kedua.
+- Sesi claude -p yang dijalankan dari shell worker mewarisi K2_ROLE lewat baris perintah leluhur: hook session-start plugin ditolak di sesi itu, jadi uji pemicu skill hanya mengukur deskripsi.
