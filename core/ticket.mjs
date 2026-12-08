@@ -19,7 +19,10 @@ export const ENUMS = {
 // Record sections, in the order they are written.
 export const SECTIONS = [
   { key: 'questions', title: 'Questions', prefix: 'Q', statuses: ['open', 'blocking', 'answered'] },
-  { key: 'assumptions', title: 'Assumptions', prefix: 'A', statuses: ['unseen', 'confirmed', 'overturned'] },
+  // An assumption waits for nobody (owner, 2026-12-08, ticket 261208135601):
+  // its writer marks it business or technical. unseen and confirmed are read
+  // on older boards and mean nothing any more.
+  { key: 'assumptions', title: 'Assumptions', prefix: 'A', statuses: ['business', 'technical', 'overturned', 'unseen', 'confirmed'] },
   { key: 'decisions', title: 'Decisions' },
   { key: 'manual', title: 'Manual checks', prefix: 'M', statuses: ['waiting', 'ok', 'failed'] },
   { key: 'handoff', title: 'Handoff', text: true },
