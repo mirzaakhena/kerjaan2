@@ -94,9 +94,15 @@ k2 land <id>       into main, one at a time → done; removes the worktree and t
 
 ## Keeping the rules small
 
-The text an agent reads — the skill and the file beside it, `roles/`,
-`agents/` — has a budget of 6,250 words, held by a test. A new rule names the rule it removes or
-replaces; an incident is first a reason to sharpen a rule that exists.
+The budget is per reader: what one agent reads in one step, held by a test
+(the owner's decision of 8 December 2026; it replaces the total of 6,250
+words). The foreman reads the skill and the file beside it: 2,500 words.
+Every brief `k2 brief` can print — `agents/<role>.md` plus the blocks of
+`roles/<role>.md` chosen for its lane and mode — stays under 1,500 words;
+lessons get a fixed 400 words on top, held by the lessons audit. A rule that
+replaces an old one deletes the old one; a purely new rule may be added
+while its readers stay under their limit. An incident is first a reason to
+sharpen a rule that exists.
 
 ## The viewer
 

@@ -668,8 +668,32 @@ export function land(argv) {
 
 // ----- brief -----
 
-function roleText(role, tags, vars) {
-  const file = path.join(B.PLUGIN_ROOT, 'roles', `${role}.md`);
+// The blocks of roles/<role>.md a brief prints are chosen by these tags; the
+// word budget test reads every brief through the same two functions.
+export const BRIEF_MODES = {
+  worker: ['first', 'fix', 'answered', 'amended', 'resubmit', 'integrate'],
+  reviewer: ['first', 'round2', 'integrate'],
+};
+
+export function briefTags(role, mode, lane) {
+  const tags = ['always', `mode:${mode}`];
+  if (!(role === 'reviewer' && mode === 'integrate')) tags.push(`lane:${lane}`);
+  return tags;
+}
+
+// Every brief k2 can print: [role, lane, mode, tags]. A light ticket has no reviewer.
+export function briefCombos() {
+  const out = [['planner', null, null, ['always']]];
+  for (const role of ['worker', 'reviewer'])
+    for (const lane of T.ENUMS.lane) {
+      if (role === 'reviewer' && lane === 'light') continue;
+      for (const mode of BRIEF_MODES[role]) out.push([role, lane, mode, briefTags(role, mode, lane)]);
+    }
+  return out;
+}
+
+export function roleText(role, tags, vars, root = B.PLUGIN_ROOT) {
+  const file = path.join(root, 'roles', `${role}.md`);
   const out = [];
   let on = false;
   for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
@@ -729,8 +753,7 @@ export function brief(argv) {
     console.log(`Tests: ${s.test_command ? `\`${s.test_command}\` — submit runs it for you; \`${K()} test ${t.id}\` runs it alone` : 'no test_command in this project'}`);
   }
   if (s.test_command && !s.parallel_tests) console.log(`Test runs take turns across worktrees (they may share ports or data): run every test command of yours through \`${K()} test ${t.id} -- <command>\`${role === 'reviewer' ? ` (in a copy: \`${K()} test ${t.id} --dir <copy> -- <command>\`)` : ''}, never bare.`);
-  const tags = ['always', `mode:${mode}`];
-  if (!(role === 'reviewer' && mode === 'integrate')) tags.push(`lane:${t.fm.lane}`);
+  const tags = briefTags(role, mode, t.fm.lane);
   if (mode !== 'first') console.log(`If you did not work on this ticket before (you are replacing an agent that could not be resumed), nothing below is in your memory: read the ticket, its Handoff and Review, and \`git -C "${wt}" log --oneline ${s.main_branch}..HEAD\` first. Earlier work already sits in the worktree; build on it.`);
   console.log('\n' + roleText(role, tags, vars));
 
