@@ -136,6 +136,14 @@ a { color: var(--accent); text-decoration: none } a:hover { text-decoration: und
 .card .toprow { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted) }
 .card .ctitle { font-size: 14.5px; line-height: 1.3; overflow-wrap: anywhere }
 .card .row { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center }
+.card .lamps { display: flex; margin: 2px -11px -9px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; overflow: hidden }
+.card .lamp { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 5px 2px; font-size: 11px; color: var(--faint); white-space: nowrap }
+.card .lamp + .lamp { border-left: 1px solid var(--line) }
+.card .lamp i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); opacity: .6 }
+.card .lamp.on { color: var(--ink); background: var(--sunk) }
+.card .lamp.on i { opacity: 1; background: var(--review); box-shadow: 0 0 6px var(--review) }
+.card .lamp.owner.on i { background: var(--in_progress); box-shadow: 0 0 6px var(--in_progress) }
+.card .lamp.ready.on i { background: var(--ok); box-shadow: 0 0 6px var(--ok) }
 .card .state { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted) }
 .more { border: 0; background: none; color: var(--accent); padding: 6px }
 

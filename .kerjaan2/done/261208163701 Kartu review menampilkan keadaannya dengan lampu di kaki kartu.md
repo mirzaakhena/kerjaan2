@@ -28,13 +28,13 @@ Di Board, setiap kartu di kolom review punya kaki yang dibagi tiga ruas seperti 
 
 ## Done when
 
-- [ ] Setiap kartu di kolom review pada Board punya kaki tiga ruas, masing-masing berlabel pendek, urut: diperiksa, menunggu pemilik, siap masuk main; tepat satu ruas menyala.
-- [ ] Lampu "diperiksa" menyala selama tiket belum lolos (menunggu atau sedang diperiksa reviewer, termasuk pemeriksaan ulang setelah main dibawa masuk) dan selama tiket yang sudah lolos sedang dibawa mutakhir dengan main.
-- [ ] Lampu "menunggu pemilik" menyala untuk tiket yang ditahan menunggu jawaban pemilik atau dihentikan dan menunggu pemilik, seperti tiket nukitu 261207045603.
-- [ ] Lampu "siap masuk main" menyala untuk tiket lolos yang ada di antrean merge dan tidak sedang dibawa mutakhir dengan main, dan nomor antreannya tetap terbaca di kartu.
-- [ ] Lampu berpindah sendiri saat keadaan tiket berubah, tanpa memuat ulang halaman.
-- [ ] Kartu di kolom lain tidak berubah.
-- [ ] Tes viewer membuktikan lampu yang menyala untuk tiap keadaan di atas, dan seluruh tes lulus.
+- [x] Setiap kartu di kolom review pada Board punya kaki tiga ruas, masing-masing berlabel pendek, urut: diperiksa, menunggu pemilik, siap masuk main; tepat satu ruas menyala.
+- [x] Lampu "diperiksa" menyala selama tiket belum lolos (menunggu atau sedang diperiksa reviewer, termasuk pemeriksaan ulang setelah main dibawa masuk) dan selama tiket yang sudah lolos sedang dibawa mutakhir dengan main.
+- [x] Lampu "menunggu pemilik" menyala untuk tiket yang ditahan menunggu jawaban pemilik atau dihentikan dan menunggu pemilik, seperti tiket nukitu 261207045603.
+- [x] Lampu "siap masuk main" menyala untuk tiket lolos yang ada di antrean merge dan tidak sedang dibawa mutakhir dengan main, dan nomor antreannya tetap terbaca di kartu.
+- [x] Lampu berpindah sendiri saat keadaan tiket berubah, tanpa memuat ulang halaman.
+- [x] Kartu di kolom lain tidak berubah.
+- [x] Tes viewer membuktikan lampu yang menyala untuk tiap keadaan di atas, dan seluruh tes lulus.
 
 ## Out of scope
 
@@ -49,3 +49,7 @@ Kolom atau status baru; lampu di laci tiket, di Control room, atau di galangan.
 - Bentuk mengikuti sketsa pemilik (/Users/mirza/Desktop/Screenshot 2026-12-08 at 16.36.56.png): kaki kartu bersudut bulat dibagi tiga ruas. Label pendek berbahasa Inggris seperti teks viewer lain (mis. in review, waits for you, ready to land). Reviewer membandingkan tangkapan layar headless dengan sketsa itu
 - Boleh berjalan bersama 261209043702: tiket ini hanya menyentuh viewer/ dan tests/viewer.test.mjs, tiket itu skills/kerjaan2/SKILL.md dan tests/k2.test.mjs
 - Sebelum 261208151201: keduanya mengubah kartu Board di viewer/web/app.js, style.css dan tests/viewer.test.mjs, jadi berurutan; tiket ini lebih kecil dan tidak menunggu keputusan pemilik
+- 2026-12-09 may run beside 261209043702 (together in queue.yml): tiket itu hanya mengubah skills/kerjaan2/SKILL.md dan tests/k2.test.mjs, tiket ini hanya viewer/ dan tests/viewer.test.mjs
+
+## Handoff
+Snapshot viewer memberi tiap tiket review field lamp (checked, owner, ready) dari state.held/stopped/passed/needs dan mergeQueue. app.js menggambar kaki tiga ruas (fungsi lamps) di kartu Board non-replay; style.css untuk rupanya. Baris state lama (merge queue no. N, held for you) tetap. Jangan ubah urutan: held/stopped menang atas ready; needs menandai checked. Replay dan kolom lain tanpa lampu.
