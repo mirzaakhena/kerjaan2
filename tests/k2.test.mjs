@@ -1501,6 +1501,49 @@ test('an overturned assumption and a failed manual check stay in the inbox as fo
   assert.match(r.k('inbox').out, /Nothing waits/);
 });
 
+test('a defect found outside the ticket becomes a backlog ticket at once; an improvement waits in the inbox; IDLE names the defect tickets of its run', () => {
+  const r = repo();
+  const id = ticket(r, 'Faktur diskon');
+  r.k('start', id);
+  const wt = work(r, id, 'x.txt', 'x\n');
+  assert.equal(r.kIn(wt, 'submit', id).code, 0);
+  assert.match(r.k('followup', id, 'defect', 'Total salah hitung').err, /usage: followup <id> defect "<title>"/, 'a defect needs its title and the problem');
+  const said = r.k('followup', id, 'defect', 'Total salah hitung: diskon ganda', 'Dua baris diskon 10% memotong 40%.\nContoh: faktur 100 jadi 60.');
+  assert.equal(said.code, 0, said.err);
+  const born = said.out.match(/backlog ticket: (\d{12})/)[1];
+  assert.equal(r.k('followup', id, 'Pesan galat bisa lebih jelas').code, 0);
+  // the new ticket: in backlog, a bug, related to its origin, in the finder's words, with the origin sentence
+  assert.equal(statusOf(r, born), 'backlog');
+  const file = fs.readFileSync(r.k('show', born, '--path').out.trim(), 'utf8');
+  assert.match(file, /^type: bug$/m);
+  assert.match(file, new RegExp(`^related: \\[${id}\\]$`, 'm'));
+  assert.match(file, new RegExp(`## Background\\n\\nDua baris diskon 10% memotong 40%\\.\\nContoh: faktur 100 jadi 60\\.\\n\\nLahir dari tindak lanjut F1 tiket ${id}\\.\\n`));
+  assert.match(path.basename(r.k('show', born, '--path').out.trim()), /^\d{12} Total salah hitung diskon ganda\.md$/);
+  // the origin records the new ticket's number
+  const origin = fs.readFileSync(r.k('show', id, '--path').out.trim(), 'utf8');
+  assert.match(origin, new RegExp(`- F1 \\[ticketed\\] Total salah hitung diskon ganda\\n  → ${born}\\n- F2 \\[open\\] Pesan galat bisa lebih jelas`));
+  assert.equal(r.k('verdict', id, 'pass', '--note', '1: ok').code, 0);
+  assert.equal(r.k('land', id).code, 0);
+  const inbox = r.k('inbox').out;
+  assert.match(inbox, /follow-up \(1\)\n  \S+ F2 Pesan galat bisa lebih jelas/, inbox);
+  assert.doesNotMatch(inbox, /Total salah hitung/);
+  // IDLE names it, as often as it is asked, until the queue runs again
+  for (let i = 0; i < 2; i++) assert.match(r.k('next').out, new RegExp(`^IDLE[^]*Born from defects during this run[^]*\\n {9}${born} Total salah hitung diskon ganda \\(from ${id} F1\\)$`, 'm'));
+  const later = ticket(r, 'Antrean berikutnya');
+  assert.match(r.k('next').out, /^START/m);
+  r.k('move', later, 'backlog');
+  const next = r.k('next').out;
+  assert.match(next, /^IDLE/m);
+  assert.doesNotMatch(next, /Born from defects/, 'a new run starts without the last one\'s defects');
+});
+
+test('the origin sentence of a defect ticket follows the board\'s language', () => {
+  const r = repo({ settings: { language: 'English' } });
+  const id = ticket(r, 'Invoice');
+  const born = r.k('followup', id, 'defect', 'Total off', 'Two discount lines take 40%.').out.match(/backlog ticket: (\d{12})/)[1];
+  assert.match(fs.readFileSync(r.k('show', born, '--path').out.trim(), 'utf8'), new RegExp(`Two discount lines take 40%\\.\\n\\nBorn from follow-up F1 of ticket ${id}\\.\\n`));
+});
+
 test('the hooks: an agent is recorded the moment it is sent, and the matchers are anchored', () => {
   const r = repo();
   const id = ticket(r, 'Dicatat hook');
@@ -1852,6 +1895,7 @@ test('the role guard: the hook hands the caller\'s role to the command, and k2 r
   for (const script of ['"$K" land $ID', "'" + K2 + "' land $ID", 'bash -c "$K land $ID"', 'eval "$K accept $ID --why x"', 'X=$K; $X land $ID', '"$K" status >/dev/null & "$K" land $ID', '"$K" \\\n land $ID', '"$K" "land" $ID', 'node "$(dirname "$K")/../core/run.mjs" land $ID', '"$K" verdict $ID pass --note "1: ok"', '"$K" amend $ID --why x', '"$K" agent $ID reviewer palsu', '"$K" answer $ID Q1 ya --agrees', '"$K" hook agent-sent </dev/null', '"$K" manual $ID ok M1', '"$K" set $ID lane=light --force=1']) {
     assert.ok(refused('worker', script), `a worker must not get through with: ${script}`);
   }
+  assert.ok(refused('worker', '"$K" followup $ID defect "Judul" "Masalah"') && refused('worker', '"$K" followup $ID "Saran"'), 'a worker reports what it found outside its ticket; it writes no follow-up');
   assert.equal(statusOf(r, id), 'in_progress', 'none of them changed anything');
   // text that merely mentions a command or a flag is nobody's business
   assert.equal(as('worker', '"$K" decide $ID "kita membuang flag --force; lihat k2 land | nanti"').status, 0);
@@ -1863,6 +1907,8 @@ test('the role guard: the hook hands the caller\'s role to the command, and k2 r
   r.kIn(r.dir, 'agent', id, 'reviewer', 'a-1');
   assert.ok(refused('reviewer', '"$K" check $ID 1 x') && refused('reviewer', '"$K" submit $ID') && refused('reviewer', '"$K" followup $ID declined F1'));
   assert.equal(as('reviewer', '"$K" followup $ID "Jalur --force belum diuji"').status, 0);
+  assert.equal(as('reviewer', '"$K" followup $ID defect "Galat tertelan" "Galat simpan tidak dilaporkan"').status, 0, 'a reviewer files a defect; the board makes its ticket');
+  assert.ok(refused('reviewer', '"$K" new "Tiket sendiri"'), 'the reviewer still makes no ticket itself');
   assert.equal(as('reviewer', '"$K" verdict $ID pass --note "1: ok; lihat k2 land"').status, 0);
   // a planner prepares and nothing else
   const other = ticket(r, 'Untuk planner');
