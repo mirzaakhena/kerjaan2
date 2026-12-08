@@ -436,6 +436,13 @@ function dispatchLines(board, t, role, st, why) {
     }
     return [`WAIT   ${t.id} ${role} ${prev.agent} is on it (${why}). Act when its report arrives; if its report arrives and this line is still here, it ended without handing over: ${K()} release ${t.id} ${role}`];
   }
+  // Stopped, yet its own submit or test still runs: it is waiting for it in
+  // the background and reports when it ends. Waking it could run it twice.
+  const run = same && B.ownRun(board, t.id, role, prev.agent);
+  if (run) {
+    const m = Math.floor((Date.now() - run.at) / 60000);
+    return [`WAIT   ${t.id} ${role} ${prev.agent} is waiting for its own \`${K()} ${run.what}\` (running ${m}m): it reports when that ends. Do not wake or release it.`];
+  }
   if (same) why = 'it ended without handing over: finish the step and hand over';
   const prompt = `Ticket ${t.id}. Repo ${board.root}. Run \`${K()} brief ${t.id} --role ${role}\` first and follow it exactly.`;
   const bind = `       then record it: ${K()} agent ${t.id} ${role} <agentId>`;

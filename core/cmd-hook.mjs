@@ -70,9 +70,12 @@ function subagentStop(inp) {
     }
     const mine = !st.stopped && (t.status === 'in_progress' || (t.status === 'review' && st.passed && st.needs === 'worker'));
     if (!mine) return;
-    if (inp.stop_hook_active) {
-      // Told once already and it ends all the same: say so on the board, so
-      // `next` sends somebody instead of waiting for a report that is not coming.
+    // It stops to wait for its own submit or test in the background: let it,
+    // for telling it to submit would run that twice. Recorded as ended, so
+    // `next` says WAIT while the run lives and sends somebody if it fails.
+    // Told once already and it ends all the same: say so on the board, so
+    // `next` sends somebody instead of waiting for a report that is not coming.
+    if (inp.stop_hook_active || B.ownRun(board, id, 'worker', inp.agent_id)) {
       B.setState(board, id, { worker: { ...st.worker, ended: true } });
       return;
     }

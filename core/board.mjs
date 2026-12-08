@@ -385,6 +385,50 @@ export function setPlanner(board, change, { waitMs = 20000 } = {}) {
   }, { waitMs });
 }
 
+// ----- runs an agent waits for -----
+//
+// A `k2 submit` or `k2 test` lasts minutes, longer when it waits for the test
+// turn, and an agent may stop meanwhile to wait for it in the background.
+// Each such command leaves a file naming its process, its caller's role and
+// agent, for as long as it lives: that is how `next` tells an agent that
+// waits for its own run from one that ended. A run that dies unseen leaves a
+// file whose process is gone, and counts for nothing.
+const runFiles = (board, id) => {
+  const dir = path.join(board.state, 'progress');
+  try {
+    return fs.readdirSync(dir).filter((f) => f.startsWith(`${id}.run.`) && f.endsWith('.json')).map((f) => path.join(dir, f));
+  } catch {
+    return [];
+  }
+};
+
+export function markRun(board, id, what) {
+  const dir = path.join(board.state, 'progress');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const f of runFiles(board, id)) if (!pidAlive(Number(f.split('.').at(-2)))) fs.rmSync(f, { force: true });
+  const file = path.join(dir, `${id}.run.${process.pid}.json`);
+  fs.writeFileSync(file, JSON.stringify({ pid: process.pid, what, role: process.env.K2_ROLE || null, agent: process.env.K2_AGENT || null, at: Date.now() }));
+  process.on('exit', () => fs.rmSync(file, { force: true }));
+}
+
+// The live run of this ticket that this agent waits for, or null. A run with
+// no role on record (the role guard is off) may be anybody's, so it counts.
+export function ownRun(board, id, role, agent) {
+  for (const f of runFiles(board, id)) {
+    let r;
+    try {
+      r = JSON.parse(fs.readFileSync(f, 'utf8'));
+    } catch {
+      continue;
+    }
+    if (!pidAlive(r.pid)) continue;
+    if (r.role && r.role !== role) continue;
+    if (r.agent && agent && r.agent !== agent) continue;
+    return r;
+  }
+  return null;
+}
+
 // ----- queue -----
 
 export function readQueue(board) {

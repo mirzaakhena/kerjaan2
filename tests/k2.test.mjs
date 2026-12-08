@@ -802,6 +802,91 @@ test('the stop hook sends back a worker that ends before handing over, and lets 
   assert.match(JSON.parse(start).hookSpecificOutput.additionalContext, /1 item\(s\) wait for the owner/);
 });
 
+// An agent that stops to wait for its own submit or test in the background is
+// not an agent that ended (ticket 261113211001).
+const runFile = (r, id) => {
+  const dir = path.join(r.dir, '.kerjaan2', '.state', 'progress');
+  return fs.existsSync(dir) && fs.readdirSync(dir).some((f) => f.startsWith(`${id}.run.`));
+};
+const until = async (ok, what) => {
+  for (let i = 0; i < 200 && !ok(); i++) await new Promise((res) => setTimeout(res, 50));
+  assert.ok(ok(), what);
+};
+const asAgent = async (r, cwd, role, agent, args) => {
+  const { spawn } = await import('node:child_process');
+  const p = spawn(K2, args, { cwd, stdio: 'ignore', env: { ...cleanEnv(), K2_ROLE: role, K2_AGENT: agent, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
+  p.done = new Promise((res) => p.on('exit', res));
+  return p;
+};
+const lineOf = (out, id, role) => out.split('\n').find((l) => l.includes(`${id} ${role}`) && /^(WAIT|RESUME|STUCK)/.test(l)) || '';
+
+test('a worker that stops to wait for its own submit is waited for, and sent for again once that run fails or dies', async () => {
+  const r = repo({ settings: { max_parallel: 4 } });
+  const [a, b, c, d] = ['Uji panjang', 'Menunggu gilirannya', 'Prosesnya mati', 'Berhenti saja'].map((t) => ticket(r, t, { lane: 'light' }));
+  for (const id of [a, b, c, d]) r.k('start', id);
+  const stop = (agent) => sh(r.dir, K2, ['hook', 'subagent-stop'], JSON.stringify({ cwd: r.dir, agent_id: agent, agent_type: 'kerjaan2:worker' })).out;
+  // A run that holds the test turn, so the submits below wait in line.
+  const holder = await asAgent(r, r.dir, 'worker', 'wa', ['test', a, '--', 'sleep', '60']);
+  await until(() => fs.existsSync(path.join(r.dir, '.kerjaan2', '.state', 'test.lock', 'child')), 'the long run holds the test turn');
+
+  // d: stopped with nothing running, told to finish, then ended: RESUME as before.
+  r.k('agent', d, 'worker', 'wd');
+  work(r, d, 'd.txt', 'd\n');
+  assert.match(stop('wd'), /"decision":"block"/);
+  sh(r.dir, K2, ['hook', 'subagent-stop'], JSON.stringify({ cwd: r.dir, agent_id: 'wd', agent_type: 'kerjaan2:worker', stop_hook_active: true }));
+  assert.match(lineOf(r.k('next').out, d, 'worker'), /^RESUME .* wd — it ended without handing over/);
+
+  // b and c: each submits, waits for the turn, and its agent stops meanwhile.
+  r.k('agent', b, 'worker', 'wb');
+  r.k('agent', c, 'worker', 'wc');
+  const wtB = work(r, b, 'b.txt', 'BROKEN\n');
+  const wtC = work(r, c, 'c.txt', 'c\n');
+  const subB = await asAgent(r, wtB, 'worker', 'wb', ['submit', b]);
+  const subC = await asAgent(r, wtC, 'worker', 'wc', ['submit', c]);
+  await until(() => runFile(r, b) && runFile(r, c), 'both submits are under way');
+  assert.equal(stop('wb').trim(), '', 'not told to submit again while its submit runs');
+  assert.equal(stop('wc').trim(), '');
+  let next = r.k('next').out;
+  assert.match(lineOf(next, b, 'worker'), /^WAIT .* wb is waiting for its own `\S*k2 submit`/, next);
+  assert.match(lineOf(next, c, 'worker'), /^WAIT .* wc is waiting for its own `\S*k2 submit`/, next);
+  assert.match(lineOf(next, d, 'worker'), /^RESUME/, 'a run of another ticket does not keep d waiting');
+
+  // c's submit dies: the foreman is told to act.
+  subC.kill('SIGKILL');
+  await subC.done;
+  await new Promise((res) => setTimeout(res, 200));
+  next = r.k('next').out;
+  assert.match(lineOf(next, c, 'worker'), /^RESUME .* wc — it ended without handing over/, next);
+  assert.match(lineOf(next, b, 'worker'), /^WAIT .* wb is waiting/);
+
+  // b's submit gets its turn and fails its tests: the foreman is told to act.
+  holder.kill('SIGKILL');
+  await holder.done;
+  await subB.done;
+  assert.equal(statusOf(r, b), 'in_progress');
+  assert.match(lineOf(r.k('next').out, b, 'worker'), /^RESUME .* wb — it ended without handing over/);
+});
+
+test('a reviewer released while its own test runs is waited for, and sent for again once the run ends', async () => {
+  const r = repo();
+  const id = ticket(r, 'Ditinjau pelan');
+  r.k('start', id);
+  r.k('agent', id, 'worker', 'w');
+  work(r, id, 'x.txt', 'x\n');
+  assert.equal(r.k('submit', id).code, 0);
+  r.k('agent', id, 'reviewer', 'rv-1');
+  const run = await asAgent(r, r.dir, 'reviewer', 'rv-1', ['test', id, '--', 'sleep', '60']);
+  await until(() => runFile(r, id), 'the reviewer run is under way');
+  r.k('release', id, 'reviewer');
+  let next = r.k('next').out;
+  assert.match(lineOf(next, id, 'reviewer'), /^WAIT .* rv-1 is waiting for its own `\S*k2 test`/, next);
+  run.kill('SIGKILL');
+  await run.done;
+  await new Promise((res) => setTimeout(res, 200));
+  next = r.k('next').out;
+  assert.match(lineOf(next, id, 'reviewer'), /^RESUME .* rv-1/, next);
+});
+
 // The word budget is per reader: what one agent reads in one step (owner,
 // 2026-12-08, audit K5). It replaced the total of 6,250 words.
 const FOREMAN_LIMIT = 2500; // skills/kerjaan2/: SKILL.md and every file beside it
