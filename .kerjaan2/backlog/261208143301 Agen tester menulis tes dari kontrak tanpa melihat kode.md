@@ -17,4 +17,6 @@ Pemilik (2026-12-08): "Apakah dengan diawal foreman menilai atau bahkan bertanya
 
 Usulan pialang (belum diputuskan): kontrak tegas berlaku per tiket, bukan per proyek; bahkan di proyek Skeleto banyak tiket tanpa use case (tampilan, teks, dokumen). Maka setelan proyek hanya menyalakan kemampuan ini (bawaan mati), dan planner menandai per tiket, dengan alasan, tiket mana yang kontraknya cukup tegas untuk tester, seperti ia menentukan lajur. Sebelum membangun apa pun, jalankan percobaan murah yang diusulkan sesi kerjaan2-fa: satu use case berisiko, agen hanya diberi kontraknya, lalu hitung pertanyaan yang muncul dan bandingkan tesnya dengan kode yang sudah ada. Bangun hanya bila percobaan menunjukkan nilai.
 
+Pemilik juga bertanya (2026-12-08): "kalau misal kita terapkan 4 agen sebagai aturan standard ... Apakah hal ini akan lebih memboroskan token? sepertinya sih iya ya?" Pemilik juga ingin cara kerja viewer tes langsung (tiket viewer tes) diterapkan pada tester. Percobaan sebaiknya mengukur token juga.
+
 Permintaan dan Done when ditulis saat tiket ini menuju todo (keputusan pemilik untuk butir 2, 8 Desember 2026).
