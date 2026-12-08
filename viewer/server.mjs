@@ -8,10 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { createHash, randomBytes } from 'node:crypto';
 import { die, parseArgs, run } from '../core/util.mjs';
 import { scanProjects, isBoard, MAX_DEPTH, openProject, boardSignature, boardState, liveState, ticketDetail, projectCard, trailSince, samePoint, boardHistory } from './snapshot.mjs';
+import { DEFAULT_PORT } from '../core/autoview.mjs';
 
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), 'web');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.glb': 'model/gltf-binary' };
-const DEFAULT_PORT = 4322;
 // How far back a page may ask the trail from; a point older than this, or one
 // this server does not know, is answered with no history and `reread`.
 const TRAIL_REACH = 10 * 60 * 1000;
@@ -171,6 +171,8 @@ export function startServer({ root, port = DEFAULT_PORT, lan = false, depth = 1,
       if (parts[0] === 'assets') return asset(res, parts.slice(1).join('/'));
       if (parts[0] === 'api') {
         if (parts[1] === 'projects' && parts.length === 2) return json(res, { root, lan, depth, projects: scan().map(projectCard) });
+        // Who answers here: how a session finds the viewer it may have started (core/autoview.mjs).
+        if (parts[1] === 'viewer' && parts.length === 2) return json(res, { viewer: 'kerjaan2', pid: process.pid, root, depth, boards: scan().map((p) => p.path) });
         if (parts[1] === 'p' && parts[2]) {
           const p = project(parts[2]);
           if (!p) return json(res, { error: `no board named "${parts[2]}" under ${root}` }, 404);

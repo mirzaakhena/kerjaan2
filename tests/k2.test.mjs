@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import net from 'node:net';
 import { fileURLToPath } from 'node:url';
 import * as T from '../core/ticket.mjs';
 import { boardMark } from '../core/roles.mjs';
@@ -13,14 +14,21 @@ import * as W from '../core/cmd-work.mjs';
 
 const K2 = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'k2');
 
+// The session-start hook starts a viewer when its port is free. A test never
+// starts one on the real port: every hook here meets a port that another
+// program holds, unless a test gives it a free one of its own.
+const holder = spawn(process.execPath, ['-e', "const s=require('http').createServer((q,r)=>r.end('not a viewer')).listen(0,'127.0.0.1',()=>console.log(s.address().port));process.stdin.on('end',()=>process.exit());process.stdin.resume()"], { stdio: ['pipe', 'pipe', 'inherit'] });
+const OTHER_PORT = await new Promise((r) => holder.stdout.once('data', (d) => r(Number(String(d).trim()))));
+after(() => holder.kill());
+
 const cleanEnv = () => {
-  const e = { ...process.env };
+  const e = { ...process.env, K2_VIEWER_PORT: String(OTHER_PORT) };
   for (const k of ['K2_ROLE', 'K2_AGENT', 'K2_HOME']) delete e[k];
   return e;
 };
 
-function sh(cwd, cmd, args, input) {
-  const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', input, env: { ...cleanEnv(), GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
+function sh(cwd, cmd, args, input, env = {}) {
+  const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', input, env: { ...cleanEnv(), ...env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
   return { code: r.status, out: (r.stdout || '') + (r.stderr || '') };
 }
 
@@ -28,8 +36,8 @@ function sh(cwd, cmd, args, input) {
 const made = [];
 after(() => { for (const d of made) fs.rmSync(d, { recursive: true, force: true }); });
 
-function repo({ test: testCmd = 'node check.js', settings = {} } = {}) {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'k2-')));
+function repo({ test: testCmd = 'node check.js', settings = {}, parent = os.tmpdir() } = {}) {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(parent, 'k2-')));
   made.push(dir);
   const git = (...a) => sh(dir, 'git', a);
   git('init', '-q', '-b', 'main');
@@ -2215,4 +2223,81 @@ test('the reviewer role: a test that passed at submit is not run again nor proof
   const strict = block('lane:strict').replace(/\s+/g, ' ');
   assert.match(strict, /break the code behind the one or two criteria that matter most/);
   assert.match(strict, /run the tests that guard it/);
+});
+
+// The viewer starts itself (ticket 261208180001): one per machine, found by its port.
+const freePort = () => new Promise((r) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
+const listeners = (port) => spawnSync('lsof', ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-t'], { encoding: 'utf8' }).stdout.split('\n').filter(Boolean);
+const sessionStart = (r, port) => new Promise((resolve) => {
+  const c = spawn(K2, ['hook', 'session-start'], { cwd: r.dir, env: { ...cleanEnv(), K2_VIEWER_PORT: String(port) } });
+  let out = '';
+  c.stdout.on('data', (d) => { out += d; });
+  c.stdin.end(JSON.stringify({ cwd: r.dir }));
+  c.on('close', () => resolve(out ? JSON.parse(out).hookSpecificOutput.additionalContext : ''));
+});
+
+test('a session on a board starts the viewer once; later sessions are told where it is, or that it does not show their board', async () => {
+  const port = await freePort();
+  const r = repo();
+  let pids = [];
+  try {
+    const t0 = Date.now();
+    const first = await sessionStart(r, port);
+    assert.ok(Date.now() - t0 < 6000, 'the session is not held up');
+    assert.match(first, new RegExp(`viewer started in the background at http://127\\.0\\.0\\.1:${port}/ \\(read-only; this board`));
+    pids = listeners(port);
+    assert.equal(pids.length, 1);
+    // The same server `k2 view` is: read-only, on 127.0.0.1, the boards beside this repo.
+    const lsof = spawnSync('lsof', ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN'], { encoding: 'utf8' }).stdout;
+    assert.match(lsof, new RegExp(`127\\.0\\.0\\.1:${port} \\(LISTEN\\)`));
+    const api = await (await fetch(`http://127.0.0.1:${port}/api/viewer`)).json();
+    assert.equal(api.root, fs.realpathSync(os.tmpdir()));
+    assert.ok(api.boards.includes(path.basename(r.dir)));
+    assert.equal(api.depth, 1);
+    assert.equal((await fetch(`http://127.0.0.1:${port}/api/projects`, { method: 'POST' })).status, 405);
+    // A second session, on this board or a neighbour, starts nothing.
+    const again = await sessionStart(r, port);
+    assert.match(again, new RegExp(`viewer already running at http://127\\.0\\.0\\.1:${port}/ \\(read-only; this board`));
+    const neighbour = repo();
+    assert.match(await sessionStart(neighbour, port), /already running .*this board/);
+    // A board the viewer does not show is told so, and how to start its own.
+    const far = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'k2-far-')));
+    made.push(far);
+    const deep = repo({ parent: far });
+    const told = await sessionStart(deep, port);
+    assert.match(told, new RegExp(`already running at http://127\\.0\\.0\\.1:${port}/, but it shows the boards under .*, not this one\\..*k2 view --port <another port>`));
+    assert.deepEqual(listeners(port), pids, 'still one viewer, the first');
+    // The hook's news of the board comes with it.
+    const id = ticket(r, 'Sedang jalan');
+    r.k('start', id);
+    const both = await sessionStart(r, port);
+    assert.match(both, /work is in flight/);
+    assert.match(both, /viewer already running/);
+  } finally {
+    for (const p of listeners(port)) process.kill(Number(p));
+  }
+});
+
+test('sessions opened at the same moment start one viewer between them', async () => {
+  const port = await freePort();
+  const a = repo();
+  const b = repo();
+  try {
+    const said = await Promise.all([sessionStart(a, port), sessionStart(b, port), sessionStart(a, port)]);
+    for (const s of said) assert.match(s, new RegExp(`viewer (started in the background|already running) at http://127\\.0\\.0\\.1:${port}/ \\(read-only; this board`));
+    assert.equal(said.filter((s) => /started in the background/.test(s)).length, 1, said.join('\n'));
+    assert.equal(listeners(port).length, 1);
+  } finally {
+    for (const p of listeners(port)) process.kill(Number(p));
+  }
+});
+
+test('a port another program holds does not fail or hold up the session: it says how to start a viewer by hand', async () => {
+  const r = repo();
+  const t0 = Date.now();
+  const said = await sessionStart(r, OTHER_PORT);
+  assert.ok(Date.now() - t0 < 4000);
+  assert.match(said, new RegExp(`port ${OTHER_PORT} is used by another program, so no viewer was started\\. To start one by hand, run \`.*k2 view --port <another port>\``));
+  // Nothing in flight on the board: the viewer's line is the whole note.
+  assert.doesNotMatch(said, /in flight/);
 });
