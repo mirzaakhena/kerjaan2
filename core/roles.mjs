@@ -39,14 +39,16 @@ export function refusal(role, cmd, argv) {
 // `k2 test` itself clears the role so a project's own test suite can call k2.
 // What a child cannot change is the command line of the shell it descends
 // from, and the hook writes the role there. So k2 also reads its ancestors:
-// the outermost one carrying the hook's prefix is the agent that started it
-// all (an inner one may be a script's forgery). The prefix names the board by
-// `boardMark`, so a test suite's throwaway boards stay free.
+// the outermost one carrying the hook's prefix for this board is the agent
+// that started it all (an inner one may be a script's forgery). The prefix
+// names the board by `boardMark`, so a test suite's throwaway boards stay
+// free, and an agent of another board above (one running this repo's own
+// suite) neither frees nor binds the board k2 is asked about.
 export const boardMark = (root) => createHash('sha1').update(String(root)).digest('hex').slice(0, 12);
 
 const PREFIX = /export K2_ROLE=(worker|reviewer|planner) K2_AGENT=([A-Za-z0-9_-]+) K2_BOARD=([0-9a-f]{12})/;
 
-export function ancestorRole() {
+export function ancestorRole(board) {
   if (process.platform === 'win32') return null;
   const r = spawnSync('ps', ['-A', '-ww', '-o', 'pid=,ppid=,args='], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
   if (r.status !== 0 || !r.stdout) return null;
@@ -60,7 +62,7 @@ export function ancestorRole() {
   for (let pid = process.ppid; pid > 1 && procs.has(pid) && !seen.has(pid); pid = procs.get(pid).ppid) {
     seen.add(pid);
     const m = procs.get(pid).args.match(PREFIX);
-    if (m) found = { role: m[1], agent: m[2], board: m[3] };
+    if (m && m[3] === board) found = { role: m[1], agent: m[2], board: m[3] };
   }
   return found;
 }

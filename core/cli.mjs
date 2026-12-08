@@ -78,12 +78,12 @@ export function main(argv) {
     // A process an agent started is that agent's, whatever its environment
     // says now (`ancestorRole`): the role is put back before anything runs.
     if (cmd !== 'hook') {
-      const mark = ancestorRole();
       let root = null;
       try {
-        if (mark) root = B.openBoard().root;
+        root = B.openBoard().root;
       } catch {}
-      if (mark && root && boardMark(root) === mark.board) {
+      const mark = root && ancestorRole(boardMark(root));
+      if (mark) {
         process.env.K2_ROLE = mark.role;
         process.env.K2_AGENT = mark.agent;
       }
