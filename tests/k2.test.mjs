@@ -2023,3 +2023,17 @@ test('the hook records the model an agent was sent with in the ticket log, for t
   r.k('agent', id, 'reviewer', 'rv1');
   assert.equal(events().at(-1).model, undefined, 'k2 agent by hand records none');
 });
+
+test('the reviewer role: a test that passed at submit is not run again nor proof; strict still breaks code and runs the test', () => {
+  const root = path.join(path.dirname(K2), '..');
+  const text = fs.readFileSync(path.join(root, 'roles', 'reviewer.md'), 'utf8');
+  const block = (tag) => text.split(`\n@@ ${tag}\n`)[1].split('\n@@ ')[0];
+  const std = block('lane:standard').replace(/\s+/g, ' ');
+  assert.match(std, /already passed at `k2 submit` on this same content is not run again and is not proof/);
+  assert.match(std, /the brief says when none did: then run it/);
+  assert.match(std, /Break the code and run the test only when a test is a criterion's one proof/);
+  assert.ok(!std.includes('a test by name'));
+  const strict = block('lane:strict').replace(/\s+/g, ' ');
+  assert.match(strict, /break the code behind the one or two criteria that matter most/);
+  assert.match(strict, /run the tests that guard it/);
+});
