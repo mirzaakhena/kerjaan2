@@ -17,6 +17,8 @@ Kasus kedua dilaporkan pialang proyek nukitu (2026-12-07, atas permintaan pemili
 
 Pemilik (2026-12-08), saat mengaudit kemampuan "pekerjaan dibagi ke banyak subagent": "perlu ada satu cara standard yang aman bagi worker untuk membuat tes background yang berjalan dan anti macet. Harus didefinisikan dulu bagaimana kriteria dari kode tes yang menyebabkan macet kemudian apa solusinya." Laporan audit (`docs/audit-kemampuan.md`, kejadian 1 dan 2) mencatat pola yang sama di banyak papan.
 
+Catatan pialang (urutan, 2026-12-08): tiket ini mengubah teks aturan agen (skill atau peran). Anggaran kata tinggal 6 (6.244 dari 6.250), dan lima belas tiket backlog juga mengubahnya: 261202105201, 261202135501, 261208074402, 261208091101, 261208093001, 261208102901, 261208104302, 261208132801, 261208134601, 261208135601, 261208140601, 261208151202, 261208153501, 261208155401, 261208162001. Jangan jalankan bersamaan dengan tiket kelompok ini; tiket pertama yang dijalankan memangkas teks dulu untuk memberi ruang.
+
 ## Request
 
 Satu cara standar dan aman bagi agen untuk menjalankan tes dan perintah panjang lain, yang tidak bisa macet. Pekerjaan dimulai dengan mendefinisikan kriteria: pola kode tes atau perintah apa saja yang membuatnya tidak pernah berakhir, dengan contoh nyata, dan solusi untuk setiap pola. Cara standar itu lalu dibangun di atas kriteria tersebut, sehingga agen tidak perlu merangkai penantiannya sendiri.

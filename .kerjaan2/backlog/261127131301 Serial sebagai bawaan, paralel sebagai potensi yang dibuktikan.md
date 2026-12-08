@@ -24,6 +24,8 @@ Yang teramati di nukitu (bahan, bukan keputusan):
 5. **Kunci tes bersama membuat paralel semu.** Dengan `parallel_tests: false`, worker dan reviewer menunggu kunci tes lebih dari 10 menit; sekali reviewer menyerah menunggu build. Keuntungan paralel berkurang, tetapi tidak terlihat di `k2 status`.
 6. **Bukti tidak bentrok tidak dicatat.** Saat dua tiket dijalankan bersamaan, tidak ada catatan mengapa itu dianggap aman.
 
+Catatan pialang (urutan, 2026-12-08): menunggu keputusan pemilik soal kerja paralel di agenda butir 4 dokumen definisi ulang (audit K1).
+
 ## Request
 
 kerjaan2 menjadikan serial sebagai bawaan: tiket berikutnya baru mulai setelah tiket sebelumnya selesai, kecuali ada alasan tercatat bahwa keduanya boleh berjalan bersamaan. Aturan ini tertulis jelas di skill foreman dan peran planner, dan aturan eksklusif khusus proyek bisa ditulis di papan sendiri.

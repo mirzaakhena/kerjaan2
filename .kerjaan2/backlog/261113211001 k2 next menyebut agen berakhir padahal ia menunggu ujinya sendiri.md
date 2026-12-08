@@ -3,7 +3,7 @@ type: bug
 priority: medium
 lane: standard
 labels: []
-blocked_by: []
+blocked_by: [261202135501]
 related: [261202135501, 261208091101]
 touches: []
 created: 2026-11-13 21:10
@@ -24,6 +24,8 @@ Ditemukan pada 2026-11-13 di papan repo ini sendiri: worker tiket 261113190707
 berhenti menunggu ujinya, `k2 next` mencetak `RESUME`, mandor tidak
 membangunkannya, dan beberapa menit kemudian worker itu melapor `SUBMITTED`
 sendiri. Worker 261113190701 dan 261113190702 berhenti dengan cara yang sama.
+
+Catatan pialang (urutan, 2026-12-08): bergantung pada 261202135501 (cara standar menjalankan tes); tiket ini memakai cara standar itu untuk tahu bahwa agen masih menunggu tesnya.
 
 ## How to reproduce
 

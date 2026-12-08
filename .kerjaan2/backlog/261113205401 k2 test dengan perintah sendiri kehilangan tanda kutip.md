@@ -4,7 +4,7 @@ priority: medium
 lane: standard
 labels: []
 blocked_by: []
-related: []
+related: [261202135501]
 touches: []
 created: 2026-11-13 20:54
 ---
@@ -17,6 +17,8 @@ pemanggil tidak ikut tersusun kembali. Akibatnya perintah yang dijalankan berbed
 
 Ditemukan pada 2026-11-13 oleh worker tiket 261113194301 di repo pencatat-keuangan. Ia mendapati
 `cd` di dalam `bash -c '...'` tidak berlaku, lalu mengakalinya dengan menaruh perintah di berkas skrip.
+
+Catatan pialang (urutan, 2026-12-08): menyentuh perintah yang sama dengan 261202135501 (`k2 test`); kerjakan sebelum tiket itu, atau gabungkan.
 
 ## How to reproduce
 1. Di repo yang punya papan kerjaan2, mulai sebuah tiket sampai worktree-nya ada, lalu buat folder `sub` di worktree itu

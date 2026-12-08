@@ -4,7 +4,7 @@ priority: medium
 lane: standard
 labels: []
 blocked_by: []
-related: []
+related: [261208140601]
 touches: []
 created: 2026-12-08 15:54
 ---
@@ -18,5 +18,7 @@ Pemilik (2026-12-08): "apakah ada prioritas level dalam saran tindak lanjut ini?
 Usulan pialang yang disetujui pemilik ("P21a -> saya setuju"): pemisahnya jenis temuan, bukan prioritas. Cacat (bug, data salah hitung, celah keamanan, tes yang tidak menjaga apa-apa) langsung menjadi tiket backlog bentuk ringkas, dengan kata-kata reviewer dan satu kalimat asal di latar belakang ("Lahir dari tindak lanjut F<n> tiket <id>"), tanpa field baru. Saran perbaikan (tidak rusak, bisa lebih baik) tetap ditawarkan lewat kotak masuk. Tiket dari cacat tetap bisa dibatalkan seperti ide lain di backlog.
 
 Keputusan terkait (pemilik, 2026-12-08, "P21b -> a"): hanya reviewer yang menulis saran tindak lanjut. Temuan worker di luar tiketnya (6 percobaan `k2 followup` oleh worker di 665 tiket, semua ditolak) ditulis di laporannya, lalu pialang memprosesnya dengan pemisahan yang sama: cacat menjadi tiket backlog bertanda asal, saran perbaikan ditawarkan lewat kotak masuk. Alasan: peran worker tetap sempit (pelaksana, bukan penilai), dan worker tidak bisa memindahkan sisa pekerjaannya sendiri ke tiket lain tanpa keputusan pemilik.
+
+Catatan pialang (urutan, 2026-12-08): tiket ini mengubah teks aturan agen (skill atau peran). Anggaran kata tinggal 6 (6.244 dari 6.250), dan lima belas tiket backlog juga mengubahnya: 261202105201, 261202135501, 261208074402, 261208091101, 261208093001, 261208102901, 261208104302, 261208132801, 261208134601, 261208135601, 261208140601, 261208151202, 261208153501, 261208155401, 261208162001. Jangan jalankan bersamaan dengan tiket kelompok ini; tiket pertama yang dijalankan memangkas teks dulu untuk memberi ruang.
 
 Permintaan dan Done when ditulis saat tiket ini menuju todo (keputusan pemilik untuk butir 2, 8 Desember 2026).

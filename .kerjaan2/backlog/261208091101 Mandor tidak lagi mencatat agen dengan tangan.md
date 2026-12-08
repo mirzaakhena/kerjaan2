@@ -15,6 +15,8 @@ Setiap kali mandor mengirim agen, ada dua catatan yang sama. Pertama, hook plugi
 
 Pemilik (2026-12-08), saat mengaudit kemampuan "pekerjaan dibagi ke banyak subagent", menyetujui kemampuan itu dipertahankan dengan pemborosan ini dipangkas: "Ya. Saya setuju. Buatkan tiket dulu saja."
 
+Catatan pialang (urutan, 2026-12-08): tiket ini mengubah teks aturan agen (skill atau peran). Anggaran kata tinggal 6 (6.244 dari 6.250), dan lima belas tiket backlog juga mengubahnya: 261202105201, 261202135501, 261208074402, 261208091101, 261208093001, 261208102901, 261208104302, 261208132801, 261208134601, 261208135601, 261208140601, 261208151202, 261208153501, 261208155401, 261208162001. Jangan jalankan bersamaan dengan tiket kelompok ini; tiket pertama yang dijalankan memangkas teks dulu untuk memberi ruang.
+
 ## Request
 
 Mandor tidak lagi disuruh mencatat agen dengan tangan setelah mengirim atau membangunkannya. Perintahnya tetap ada untuk lingkungan tanpa hook. Bila hook gagal mencatat, papan tetap menyuruh mandor bertindak, sehingga tiket tidak terlantar.

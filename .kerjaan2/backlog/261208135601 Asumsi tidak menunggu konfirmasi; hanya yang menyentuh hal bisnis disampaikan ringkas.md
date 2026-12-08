@@ -4,7 +4,7 @@ priority: medium
 lane: standard
 labels: []
 blocked_by: []
-related: []
+related: [261208132801, 261202105201]
 touches: []
 created: 2026-12-08 13:56
 ---
@@ -16,5 +16,7 @@ Audit (`docs/audit-kemampuan.md`, keputusan K7): 1.628 asumsi untuk 665 tiket (2
 Pemilik (2026-12-08): "Jujur sebenarnya saya cukup lelah untuk memahami asumsi. ... Terkadang poin-poin asumsi itu tenggelam dalam transkripmu yang cukup banyak sehingga membuat saya jadi malas duluan untuk membacanya."
 
 Usulan pialang yang disetujui pemilik ("P7 Setuju"): jalur pertanyaan tetap seperti sekarang; asumsi tetap dicatat di tiket tetapi tidak lagi menunggu konfirmasi; asumsi teknis hanya untuk reviewer dan tidak pernah sampai ke pemilik; asumsi yang menyentuh hal bisnis (yang dilihat pengguna, uang, aturan layanan) disampaikan pialang dalam kata sehari-hari, pendek, di pesan tersendiri saat tiketnya masuk main: apa yang diasumsikan dan akibatnya bagi pemilik bila salah. Pemilik cukup bertindak bila ingin membatalkan. Terkait tiket 261208132801 (hanya keputusan bisnis yang ditanyakan).
+
+Catatan pialang (urutan, 2026-12-08): tiket ini mengubah teks aturan agen (skill atau peran). Anggaran kata tinggal 6 (6.244 dari 6.250), dan lima belas tiket backlog juga mengubahnya: 261202105201, 261202135501, 261208074402, 261208091101, 261208093001, 261208102901, 261208104302, 261208132801, 261208134601, 261208135601, 261208140601, 261208151202, 261208153501, 261208155401, 261208162001. Jangan jalankan bersamaan dengan tiket kelompok ini; tiket pertama yang dijalankan memangkas teks dulu untuk memberi ruang.
 
 Permintaan dan Done when ditulis saat tiket ini menuju todo (keputusan pemilik untuk butir 2, 8 Desember 2026).

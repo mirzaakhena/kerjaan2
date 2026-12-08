@@ -23,6 +23,8 @@ Ditunda oleh pemilik (percakapan 27 November 2026): Control room dan History tet
 
 Catatan: cek manual 261113191201 M1 mengamati kartu planner di *Running now* Control room. Setelah tiket ini landed langkah-langkahnya tidak lagi berlaku dan perlu diganti atau di-void.
 
+Catatan pialang (urutan, 2026-12-08): kelompok viewer (261127174101, 261208151201, 261208163701); bentuk viewer menunggu keputusan pemilik di agenda butir 4 dokumen definisi ulang (audit K10, K11).
+
 ## Request
 
 Halaman proyek di viewer hanya Board. Control room dan History hilang. Di bilah atas Board ada lencana *Waiting for you* dengan jumlahnya, yang membuka panel berisi daftar itu, dan selama planner tercatat bekerja ada satu strip kecil di atas kolom (peran, model, lama, langkah terakhir).

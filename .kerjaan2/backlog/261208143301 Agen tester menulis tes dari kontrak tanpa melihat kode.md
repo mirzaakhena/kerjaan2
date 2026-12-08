@@ -21,4 +21,6 @@ Pemilik juga bertanya (2026-12-08): "kalau misal kita terapkan 4 agen sebagai at
 
 Pemilik (2026-12-08): "Mungkin penggunaan agent tester juga bisa menjadi bagian dari opsi tiket itu sendiri, jadi jika dirasa suatu test itu penting oleh foreman/planner, maka agent foreman/planner boleh menawarkan agent tester untuk terlibat didalamnya sebagaimana ... menawarkan light/standard/strict ... menurut saya sih tetap seperti sekarang tanpa ada fase tambahan diantara in_progress dan reviewer. Jadi agent tester ini sebenarnya bekerja paralel di fase in_progress." Dan: "ingat ya, agent tester itu hanya wacana, jangan kita langsung implementasikan." Catatan pialang: tester yang tidak boleh melihat kode butuh ruang kerja sendiri, terpisah dari worktree worker, dan tes serta kode bertemu baru saat keduanya selesai.
 
+Catatan pialang (urutan, 2026-12-08): wacana; tidak masuk todo tanpa kata pemilik. Bila percobaan disetujui, sesudah 261208151201.
+
 Permintaan dan Done when ditulis saat tiket ini menuju todo (keputusan pemilik untuk butir 2, 8 Desember 2026).

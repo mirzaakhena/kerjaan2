@@ -4,7 +4,7 @@ priority: medium
 lane: standard
 labels: []
 blocked_by: []
-related: []
+related: [261208102901, 261208151202, 261208153501]
 touches: []
 created: 2026-12-08 07:44
 ---
@@ -16,6 +16,8 @@ Perencana menyiapkan antrean dari backlog: memecah tiket, menentukan urutan, men
 Pemilik (2026-12-08, lewat pialang proyek nukitu): "terkadang foreman jauh lebih tahu daripada planner untuk persoalan urutan dan sebagainya. Pengetahuan ini hanya sebagai saran saja ... supaya hal ini bisa dibakukan". Pemilik juga khawatir perencana menjadi tidak punya pendirian. Contoh di nukitu: pialang mengusulkan irisan percobaan "ganti kata sandi", perencana memilih "rekening bank", dan pilihan perencana ternyata lebih baik.
 
 Di nukitu, pialang sempat menulis saran di bagian Background tiket. Di sana saran itu terbaca seperti fakta, dan tetap tertinggal setelah alasannya tidak berlaku lagi.
+
+Catatan pialang (urutan, 2026-12-08): tiket ini mengubah teks aturan agen (skill atau peran). Anggaran kata tinggal 6 (6.244 dari 6.250), dan lima belas tiket backlog juga mengubahnya: 261202105201, 261202135501, 261208074402, 261208091101, 261208093001, 261208102901, 261208104302, 261208132801, 261208134601, 261208135601, 261208140601, 261208151202, 261208153501, 261208155401, 261208162001. Jangan jalankan bersamaan dengan tiket kelompok ini; tiket pertama yang dijalankan memangkas teks dulu untuk memberi ruang.
 
 ## Request
 
