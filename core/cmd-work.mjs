@@ -2,6 +2,7 @@
 // needs right now), test, submit (merge main in, test, gates), verdict, land.
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { die, git, gitTry, run, now, today, parseArgs, slugify, fmtDuration } from './util.mjs';
@@ -271,6 +272,67 @@ function bringMainIn(board, t, wt) {
   return { moved: true, conflicts };
 }
 
+// After a passed ticket was brought up to date, does it still need a reviewer?
+// Not when the worker only resolved conflicts (the owner's decision A4-2,
+// 2026-12-08): the branch gained nothing but merges of main since the commit
+// that was judged, and the result differs from git's own merge of the two
+// only in files git could not merge by itself. Judged per file: any other
+// change inside a conflicting file passes unseen, by the owner's choice.
+function onlyConflictsResolved(board, t, wt, judged) {
+  const main = board.settings.main_branch;
+  const no = (why) => ({ skip: false, why });
+  if (!judged) return no('no judged commit is on record');
+  if (!board.settings.test_command) return no('there is no test_command, so nothing proved the merged state');
+  const head = git(wt, 'rev-parse', 'HEAD');
+  const theirs = git(wt, 'rev-parse', main);
+  if (gitTry(wt, 'merge-base', '--is-ancestor', judged, head).code !== 0) return no('the branch no longer holds the commit that was judged');
+  // Every commit added since the pass is a merge that brings main in.
+  for (const line of gitTry(wt, 'rev-list', '--parents', head, `^${judged}`, `^${theirs}`).out.split('\n').filter(Boolean)) {
+    const [sha, , ...others] = line.split(' ');
+    if (!others.length) return no(`commit ${sha.slice(0, 7)} is not a merge of ${main}`);
+    if (others.some((p) => gitTry(wt, 'merge-base', '--is-ancestor', p, theirs).code !== 0)) return no(`commit ${sha.slice(0, 7)} merges something other than ${main}`);
+  }
+  const base = gitTry(wt, 'merge-base', judged, theirs).out;
+  if (!base) return no(`the judged commit and ${main} share no history`);
+  const blobs = (rev) => new Map(git(wt, 'ls-tree', '-r', '--full-tree', rev).split('\n').filter(Boolean).map((l) => {
+    const tab = l.indexOf('\t');
+    return [l.slice(tab + 1), l.slice(0, tab).split(' ')[2]];
+  }));
+  const [B0, O, M, H] = [base, judged, theirs, head].map(blobs);
+  const paths = new Set([...O.keys(), ...M.keys(), ...H.keys(), ...B0.keys()]);
+  const conflicted = [];
+  const changed = [];
+  let tmp = null;
+  const blobFile = (id, name) => {
+    tmp ||= fs.mkdtempSync(path.join(os.tmpdir(), 'k2-merge-'));
+    const f = path.join(tmp, name);
+    fs.writeFileSync(f, id ? spawnSync('git', ['cat-file', 'blob', id], { cwd: wt, maxBuffer: 256 * 1024 * 1024 }).stdout : '');
+    return f;
+  };
+  try {
+    for (const p of paths) {
+      if (p === B.BOARD_DIR || p.startsWith(`${B.BOARD_DIR}/`)) continue;
+      const [b, o, m, h] = [B0, O, M, H].map((x) => x.get(p) || null);
+      // What git's own merge leaves in this file: one side's version, or a content merge.
+      let expected;
+      if (o === b) expected = m;
+      else if (m === b || o === m) expected = o;
+      else if (!o || !m) { conflicted.push(p); continue; }
+      else {
+        const r = spawnSync('git', ['merge-file', '-p', blobFile(o, 'ours'), blobFile(b, 'base'), blobFile(m, 'theirs')], { cwd: wt, maxBuffer: 256 * 1024 * 1024 });
+        if (r.status !== 0) { conflicted.push(p); continue; }
+        if (!h || !spawnSync('git', ['cat-file', 'blob', h], { cwd: wt, maxBuffer: 256 * 1024 * 1024 }).stdout.equals(r.stdout)) changed.push(p);
+        continue;
+      }
+      if (h !== expected) changed.push(p);
+    }
+  } finally {
+    if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  if (changed.length) return no(`it changes ${changed.slice(0, 5).join(', ')}${changed.length > 5 ? ` and ${changed.length - 5} more` : ''} beyond what git merged by itself`);
+  return { skip: true, why: conflicted.length ? `only the conflicts in ${conflicted.slice(0, 5).join(', ')}${conflicted.length > 5 ? ` and ${conflicted.length - 5} more` : ''} were resolved, and the tests passed on the merged state` : `nothing differs from git's own merge, and the tests passed on the merged state` };
+}
+
 // Tickets that landed after this one started, with what they changed and why.
 function landedSince(board, t, files = null) {
   const since = B.getState(board, t.id).started || '';
@@ -348,9 +410,18 @@ export function submit(argv) {
   const head = git(wt, 'rev-parse', '--short', 'HEAD');
 
   if (integrating) {
-    B.setState(board, t.id, { needs: 'reviewer', conflict: false, submitted: head });
-    B.log(board, t.id, 'integrated', { commit: head });
-    console.log(`INTEGRATED ${t.id} at ${head}; tests: ${ran}.\nA reviewer looks at what you changed to bring ${main} in, then it lands.`);
+    const seen = onlyConflictsResolved(board, t, wt, st.judged);
+    B.withLock(board, 'board', () => {
+      const fresh = B.load(B.findTicket(board, t.id));
+      fresh.record.decisions.push(T.makeEntry(`${today()} integration ${st.integrations || 1} at ${head}: ${seen.skip ? 'no reviewer' : 'a reviewer looks at it'}, by k2: ${seen.why}`));
+      B.save(fresh);
+      if (seen.skip) B.setState(board, t.id, { needs: null, conflict: false, submitted: head, judged: git(wt, 'rev-parse', 'HEAD') });
+      else B.setState(board, t.id, { needs: 'reviewer', conflict: false, submitted: head });
+      B.log(board, t.id, 'integrated', { commit: head, reviewer: !seen.skip, why: seen.why });
+    });
+    console.log(seen.skip
+      ? `INTEGRATED ${t.id} at ${head}; tests: ${ran}.\nNo reviewer: ${seen.why}. The foreman lands it.`
+      : `INTEGRATED ${t.id} at ${head}; tests: ${ran}.\nA reviewer looks at what you changed to bring ${main} in, then it lands: ${seen.why}.`);
     return;
   }
 
@@ -812,7 +883,7 @@ export function history(argv) {
       case 'verdict': return `${e.integration ? 'conflict resolution' : `round ${e.round}`} ${e.result === 'pass' ? 'passed' : 'sent back'} at ${e.commit}`;
       case 'conflict': return `conflict with main in ${(e.files || []).join(', ')}`;
       case 'integrate': return `main moved before it could land${e.conflict ? ' (conflict)' : ' (tests failed on the merged state)'}`;
-      case 'integrated': return `brought up to date at ${e.commit}`;
+      case 'integrated': return `brought up to date at ${e.commit}${e.reviewer === false ? `; no reviewer: ${e.why}` : e.why ? `; a reviewer looks at it: ${e.why}` : ''}`;
       case 'landed': return `landed in ${board.settings.main_branch} (${(e.files || []).length} file(s)); worktree and branch removed`;
       case 'held': return `held: ${e.reason}`;
       case 'check': return `item ${e.n} ticked: ${e.evidence}`;
