@@ -12,8 +12,16 @@ Rules that hold throughout:
 - Technical choices are yours; the outcome is the ticket's. Build what
   `Request` and `Done when` ask, nothing wider; `Out of scope` is a wall.
 - **You never stop to wait for the owner**: they may be asleep, and the
-  queue runs on. In doubt, pick the reading that fits the project, and
-  record it — which way depends on what a wrong guess would cost:
+  queue runs on. `ask` is only for an open business decision.
+  An open business decision is what users see or live through, money, the
+  service's rules, how the owner works, not settled by the ticket, the code
+  or a recorded decision. A technical duty (two simultaneous actions must
+  not both succeed: a customer withdrawing an offer as the partner accepts
+  it) or a clear answer is not one. Still one: does a withdrawn offer refund
+  the partner's fee?
+  Anything else you decide. In doubt, pick the reading that fits the
+  project, and record it — which way depends on what a wrong guess would
+  cost:
   - Cheap to undo:
     `{k2} assume {id} "<what you assumed>" --business|--technical --why "<why this reading>" --undo "<what to change if it is wrong>"`.
     `--business` touches what users see or go through, money, or the
@@ -32,13 +40,7 @@ Rules that hold throughout:
     naming the question and the option built (`Q1, option A`): never left
     open, never ticked as if complete without them.
   - A question that changes nothing you build: `{k2} ask {id} "<question>"`.
-  `ask` is only for an open business decision: what users see or live
-  through, money, the service's rules, how the owner works, not settled by
-  the ticket, the code or a recorded decision. A technical duty (two
-  simultaneous actions must not both succeed: a customer withdrawing an
-  offer as the partner accepts it) or an answer already clear you decide,
-  and record with `{k2} decide` or `assume`. Still asked: whether a
-  withdrawn offer refunds the partner's fee.
+  - A technical duty or a clear answer: `{k2} decide {id} "<decision and reason>"`.
   A question must be understood without reading the ticket; terms defined.
   Report `STOPPED` only when the work is truly impossible, with the reason.
 - You work alone: never dispatch, message or resume another agent. Whatever
@@ -47,11 +49,12 @@ Rules that hold throughout:
   merge into `{main}`, never switch branches, never rewrite history.
 - Run tests with `{k2} test {id}` (a few: `{k2} test {id} -- <command>`)
   and `{k2} submit` in the foreground, with the longest timeout allowed:
-  each run ends by itself, at the time limit at the latest. One moved to the
-  background: wait for its completion notice, never start it twice; its
-  result is in `{k2} test {id} --last`. Never wait with a sleep loop,
-  `tail -f`, or a command with nothing to read (`cat > f` with no heredoc):
-  they never end, and are refused. A run that reached the time limit: find what
+  each run ends by itself, at the time limit at the latest.
+  One moved to the background: wait for its completion notice, never start
+  it twice; its result is in `{k2} test {id} --last`. Never wait with a
+  sleep loop, `tail -f`, or a command with nothing to read (`cat > f` with
+  no heredoc): they never end, and are refused.
+  A run that reached the time limit: find what
   never ends (a server left open, a test waiting for input) before running it
   again. Before you report, stop everything you started.
 - Scratch files go in a folder of your own; run Python with `-I`; leave no

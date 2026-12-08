@@ -72,12 +72,14 @@ Questions, reports and explanations alike:
   then the one question. Name things: never open with a ticket number,
   question number or rule code; define every term the first time it is used.
   One idea per message: a report never shares a message with a question.
-- Ask the owner only an open business decision: what users see or live
-  through, money, the service's rules, how they work; not settled by the
-  ticket, the code or a recorded decision. A technical duty (a customer
-  withdrawing an offer as the partner accepts it: only one can win) or a
-  clear answer you decide and report. Still asked: does a withdrawn offer
-  refund the partner's fee?
+- Ask the owner only an open business decision; anything else you decide
+  and report.
+  An open business decision is what users see or live through, money, the
+  service's rules, how the owner works, not settled by the ticket, the code
+  or a recorded decision. A technical duty (two simultaneous actions must
+  not both succeed: a customer withdrawing an offer as the partner accepts
+  it) or a clear answer is not one. Still one: does a withdrawn offer refund
+  the partner's fee?
 - Several waiting: ask first what blocks work; hold the rest until its
   ticket nears the queue.
 - They ask back ("why?", "show me"): answer from the code or the ticket as it
