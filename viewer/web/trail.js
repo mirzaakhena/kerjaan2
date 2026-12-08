@@ -31,7 +31,10 @@
       return [what, join(has(e.commit) ? `at ${e.commit}` : '', has(e.failed) ? `failed: ${e.failed}` : ''), pass ? 'good' : 'bad'];
     },
     integrate: (e) => ['Main moved: bringing it in', e.conflict === undefined ? '' : e.conflict ? 'conflict with main' : 'the tests failed on the merged content'],
-    integrated: (e) => ['Main brought in', has(e.commit) ? `at ${e.commit}` : ''],
+    // reviewer false: only conflicts were resolved, so it goes on to land unseen (A4-2)
+    integrated: (e) => (e.reviewer === false
+      ? ['Main brought in: no reviewer needed', join(has(e.commit) ? `at ${e.commit}` : '', e.why), 'good']
+      : ['Main brought in', join(has(e.commit) ? `at ${e.commit}` : '', e.why)]),
     held: (e) => ['Merge held', e.reason || e.why || '', 'warn'],
     landed: (e) => ['Landed on main', Array.isArray(e.files) ? `${e.files.length} files` : '', 'good'],
     accepted: () => ['Accepted by the owner', ''],

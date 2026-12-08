@@ -268,7 +268,7 @@ Yang terjadi saat giliran tiba:
 | main tidak berubah sejak `submit` | langsung merge | nol |
 | main berubah, gabung bersih | CLI menggabung, menjalankan uji sendiri, lalu merge | nol |
 | gabung bersih tetapi uji merah | kembali ke pengerja, mode integrasi | pengerja |
-| konflik | kembali ke pengerja, mode integrasi | pengerja + peninjau (hanya bagian konflik) |
+| konflik | kembali ke pengerja, mode integrasi | pengerja; peninjau hanya bila pengerja mengubah di luar berkas yang bentrok (A4-2, 8 Desember 2026) |
 
 **`done` berarti sudah masuk main.** Tiket yang lolos tetap di `review`
 bertanda **lolos, belum di-merge** sampai `k2 land` berhasil, juga selama
@@ -538,6 +538,8 @@ Semuanya diperbaiki di 0.10.0 atas keputusan pemilik. Yang mengubah rancangan:
   dinilai peninjau (atau yang lolos gerbang, di jalur `light`). Commit sesudah
   itu mengembalikan tiket ke pengerjanya untuk diserahkan ulang. Apa pun yang
   diubah pengerja saat membawa main masuk dilihat peninjau, di jalur mana pun.
+  (Diganti A4-2, 8 Desember 2026: penyelesaian bentrokan saja tidak lagi
+  dilihat peninjau; lihat "Keputusan agenda pendukung".)
 - **Agen yang menghilang tidak memacetkan tiket.** `k2 next` menyebutnya
   `STUCK` setelah `stuck_after_minutes`; `k2 release` membebaskan langkahnya;
   `--stopped` menyerahkan tiket kepada pemilik.
@@ -1340,8 +1342,15 @@ Semuanya pemilik, 8 Desember 2026.
   76 pemeriksaan ulang lolos). Kata pemilik: "saya suka kalau bisa
   mempercepat proses, meskipun berisiko". **Mengganti** keputusan 0.10.0 di
   bagian "Tinjauan independen atas 0.9.0" ("apa pun yang diubah pengerja saat
-  membawa main masuk dilihat peninjau, di jalur mana pun"). Tiket: tidak
-  disebut di sumber.
+  membawa main masuk dilihat peninjau, di jalur mana pun"). Tiket
+  261208175101. Arti "hanya bentrokan" (jawaban pemilik atas Q1 tiket itu,
+  8 Desember 2026): dinilai mesin per berkas; hasil worker hanya boleh
+  berbeda dari penggabungan otomatis git di berkas yang tadinya bentrok, dan
+  cabang hanya bertambah commit penggabungan main sejak commit yang lolos.
+  Perubahan lain di dalam berkas yang bentrok ikut lolos tanpa reviewer;
+  risiko itu diterima pemilik. Tanpa `test_command` reviewer tetap dikirim.
+  Setiap integrasi mencatat di `## Decisions` tiket dan di jejaknya apakah
+  reviewer dilewati dan alasannya.
 - **A4-3, galangan 3D.** Dipisah dari paket utama menjadi semacam plugin yang
   membaca data viewer yang sama; dikerjakan saat menyusun repo baru. Kata
   pemilik: galangan "adalah gimmick saja dan has nothing todo with project at

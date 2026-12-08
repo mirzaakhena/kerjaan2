@@ -58,6 +58,9 @@ k2 land <id>       into main, one at a time → done; removes the worktree and t
 - **Side by side by default.** Work and review run in parallel. When main
   moved, `land` merges and tests by itself; only a real conflict goes back to
   the ticket's worker, with the handoff of every ticket that landed meanwhile.
+  When the worker only resolved the conflicting files (checked per file
+  against git's own merge) and the tests pass on the merged state, it lands
+  with no second review; any other change gets a reviewer.
 - **Doubt does not stop the queue.** What is cheap to undo becomes a recorded
   assumption; only a decision that cannot be undone blocks, and only its own
   ticket.
