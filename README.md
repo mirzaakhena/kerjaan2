@@ -31,6 +31,9 @@ A ticket is `<id> <title>.md`, the ID being its creation time
 `Background`, `Request`, `Done when`. Below a marker is the **record**, written
 only by `k2`, in a fixed shape: `Questions`, `Assumptions`, `Decisions`,
 `Manual checks`, `Handoff`, `Review`, `Follow-ups`.
+Its frontmatter holds `type`, `priority`, `lane`, `solo`, `blocked_by`,
+`related`, `touches` and `created`. `labels` was dropped, as nothing read it;
+an older ticket that has them still reads and keeps them.
 
 ## How a ticket moves
 
@@ -87,6 +90,11 @@ k2 land <id>       into main, one at a time → done; removes the worktree and t
   run, and `worktree_setup` / `worktree_teardown`, gets `K2_TICKET`,
   `K2_SLOT` (a small number unique per worktree in flight), `K2_WORKTREE` and
   `K2_MAIN_TREE` — `PORT=$((4000 + K2_SLOT))`, `app_test_$K2_SLOT`.
+- **A new board asks whether its tests are isolated.** `k2 init` writes the
+  safe `parallel_tests: false` and `strict_paths: []` and marks both as not
+  yet answered; `k2 next` puts them to you in one `OWNER` line until their
+  names are listed under `answered:` in `settings.yml`. A board made before
+  that list existed is asked the same way, once.
 - **Each ticket carries its own test data.** Data a ticket owns is named after
   it; teardown removes only that, by its exact name, never by a pattern;
   shared data is read, never written.
@@ -97,9 +105,15 @@ k2 land <id>       into main, one at a time → done; removes the worktree and t
 
 ## Keeping the rules small
 
-The text an agent reads — the skill and the file beside it, `roles/`,
-`agents/` — has a budget of 6,250 words, held by a test. A new rule names the rule it removes or
-replaces; an incident is first a reason to sharpen a rule that exists.
+The budget is per reader: what one agent reads in one step, held by a test
+(the owner's decision of 8 December 2026; it replaces the total of 6,250
+words). The foreman reads the skill and the file beside it: 2,500 words.
+Every brief `k2 brief` can print — `agents/<role>.md` plus the blocks of
+`roles/<role>.md` chosen for its lane and mode — stays under 1,500 words;
+lessons get a fixed 400 words on top, held by the lessons audit. A rule that
+replaces an old one deletes the old one; a purely new rule may be added
+while its readers stay under their limit. An incident is first a reason to
+sharpen a rule that exists.
 
 ## The viewer
 

@@ -1415,3 +1415,58 @@ Tanpa tiket di sumber.
   pemilik `agent-tickets` (perintah `at` bentrok dengan `/usr/bin/at`;
   alternatif `tix`) dan `agents-ticket`, serta `foreman`; nama kerja sementara
   kerjaan3.
+
+## Papan menanyakan isolasi tes dan `strict_paths`; `labels` dibuang (tiket 261208174501)
+
+Keputusan pemilik 8 Desember 2026 (A4-1, A4-6, dan Q1, Q2 tiket ini):
+
+- `k2 init` tetap tidak bertanya (ia dijalankan mandor di shell) dan tetap
+  menulis nilai aman `parallel_tests: false` dan `strict_paths: []`, tetapi
+  setelan itu kini dicatat **belum dijawab**: `settings.yml` mendapat daftar
+  `answered:` (kosong di papan baru). Selama sebuah nama belum ada di daftar
+  itu, `k2 next` mencetak satu baris `OWNER  settings.yml: ...` yang
+  menjelaskan dalam kata biasa arti "terisolasi" (tes di dua worktree bisa
+  berjalan bersamaan tanpa berbagi port, basis data, atau berkas, mis. lewat
+  `K2_SLOT` atau Docker) dan arti `strict_paths`, masing-masing dengan contoh.
+  Teks mandor tidak berubah: baris itu sampai ke pemilik lewat jalur `OWNER`
+  yang sudah ada. Hook awal sesi tidak membawanya.
+- Selama belum dijawab, papan bekerja seperti sebelumnya: tes antre satu
+  kunci, tidak ada path strict.
+- Papan lama tidak punya `answered:` sama sekali, jadi juga ditanya, sekali
+  per papan, di sesi proyeknya sendiri (Q2). Setelan papan proyek lain tidak
+  diubah dari sini.
+- Daftar yang ditanyakan ada di satu tempat (`OWNER_SETTINGS` di
+  `core/board.mjs`), sehingga pertanyaan setelan lain (mis. model per peran,
+  tiket 261208104301) cukup menambah satu entri.
+- `labels` dibuang dari tiket baru: `k2 new --labels` ditolak, `k2 set`
+  tidak lagi menerimanya, viewer tidak menampilkannya. Tiket lama yang
+  memuatnya tetap terbaca, dan baris `labels:`-nya dipertahankan saat `k2`
+  menulis ulang tiket itu (tidak ada data yang dibuang diam-diam).
+- `worktree_teardown` dan `priority` tetap. `worktree_teardown` justru
+  dibutuhkan untuk mematikan container per worktree; ini **menggantikan**
+  usulan audit K12 untuk membuangnya.
+
+## Anggaran kata per pembaca (tiket 261208180501)
+
+Keputusan pemilik, 8 Desember 2026 (audit K5 di `docs/audit-kemampuan.md`,
+agenda A4-5, jawaban Q1 sampai Q3 tiket ini). Yang dijaga adalah beban baca
+satu agen dalam satu langkah; jumlah seluruh berkas boleh bertambah.
+
+- **Mandor**: `skills/kerjaan2/SKILL.md` dan setiap berkas di sampingnya
+  (`explaining.md`), paling banyak **2.500 kata**.
+- **Setiap brief agen** (worker, reviewer, planner): `agents/<peran>.md`
+  ditambah blok `roles/<peran>.md` yang dipilih `k2 brief` untuk setiap
+  gabungan jalur dan mode, paling banyak **1.500 kata**. Uji memilih blok
+  dengan fungsi yang sama dengan `k2 brief`. Brief reviewer di jalur light
+  tidak dihitung karena jalur light tidak punya peninjau.
+- **Pelajaran** (`lessons.md`, dicetak untuk worker dan planner) mendapat
+  jatah tetap **400 kata** di atas 1.500 itu, dijaga oleh audit pelajaran
+  (tiket 261208162001), bukan oleh uji anggaran.
+- **Aturan yang menggantikan aturan lama wajib menghapus yang lama**; aturan
+  baru murni boleh ditambahkan selama setiap pembacanya di bawah batas.
+
+**Mengganti**: angka 6.000 kata di §9 dan di tabel awal (baris 7), catatan
+keputusan 7 Desember 2026 tentang 6.250 kata (bagian "Mandor menjelaskan
+mulai dari situasi", tiket 261202104501 Q1), dan kebiasaan "aturan baru
+menyebut aturan yang digantikannya" (bagian paket perbaikan kecil dari
+`kerjaan`).

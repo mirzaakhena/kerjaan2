@@ -3439,3 +3439,16 @@ test('the replay clock: quiet stretches are short, scrubbing shows the board of 
   assert.equal(none.length, 0);
   assert.deepEqual(columnsAt(none, none.real(0)), {});
 });
+
+test('labels are not shown; a ticket written with them still opens (owner, 2026-12-08, A4-6)', async () => {
+  const root = workspace();
+  const r = repo(root, 'lama');
+  const id = ticket(r, 'Tiket lama');
+  const file = r.k('show', id, '--path').out.trim();
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^lane: standard$/m, 'lane: standard\nlabels: [ui]'));
+  const s = await serve(root);
+  assert.equal((await get(s, '/api/p/lama/state')).body.tickets.length, 1);
+  assert.equal((await get(s, `/api/p/lama/ticket/${id}`)).body.title, 'Tiket lama');
+  const app = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'viewer', 'web', 'app.js'), 'utf8');
+  assert.doesNotMatch(app, /labels|Labels/);
+});

@@ -264,7 +264,7 @@
         <div class="scroll cards" data-keep="c-${s}">${shown.map((t) => (rs ? replayCard(t, rs.get(t.id)) : `<button class="card ${t.run ? 'running' : ''}" data-open="${t.id}">
             <span class="toprow"><span>${tid(t.id)}</span><span>${esc(t.fm.type)}${t.fm.priority !== 'medium' ? ' · ' + esc(t.fm.priority) : ''}</span></span>
             <span class="ctitle">${esc(t.title)}</span>
-            <span class="row">${lane(t.fm.lane)}${t.fm.solo === 'true' ? '<span class="tag">solo</span>' : ''}${(t.fm.labels || []).map((l) => `<span class="tag">${esc(l)}</span>`).join('')}${pills(t)}</span>
+            <span class="row">${lane(t.fm.lane)}${t.fm.solo === 'true' ? '<span class="tag">solo</span>' : ''}${pills(t)}</span>
             ${badges(t, true) ? `<span class="row">${badges(t, true)}</span>` : ''}
             ${cardState(t)}
           </button>`)).join('') || '<p class="empty">nothing here</p>'}
@@ -500,7 +500,7 @@
     return [sec('background', 'Background', t.sections.background), sec('repro', 'How to reproduce', t.sections.repro), sec('request', 'Request', t.sections.request), crit, sec('scope', 'Out of scope', t.sections.scope),
       ['details', 'Details', `<dl class="facts">
         <dt>Type</dt><dd>${esc(t.fm.type)} · ${esc(t.fm.priority)} priority${t.fm.solo === 'true' ? ' · solo' : ''}</dd>
-        <dt>Created</dt><dd>${esc(t.fm.created)}</dd><dt>Labels</dt><dd>${list(t.fm.labels)}</dd><dt>Blocked by</dt><dd>${list(t.fm.blocked_by)}</dd><dt>Related</dt><dd>${list(t.fm.related)}</dd>
+        <dt>Created</dt><dd>${esc(t.fm.created)}</dd><dt>Blocked by</dt><dd>${list(t.fm.blocked_by)}</dd><dt>Related</dt><dd>${list(t.fm.related)}</dd>
         <dt>Touches</dt><dd>${t.fm.touches?.length ? esc(t.fm.touches.join(', ')) : '–'}</dd>${t.worktree ? `<dt>Worktree</dt><dd>${esc(t.worktree)}</dd>` : ''}
       </dl>`]].filter((x) => x && x[2]);
   }

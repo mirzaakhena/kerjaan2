@@ -48,9 +48,15 @@ driven by one CLI, `k2`. A from-scratch rewrite of
 
 - Tests: `node --test tests/*.test.mjs` (about three minutes). For a defect,
   write the test first and see it fail.
-- The text agents read (`skills/`, `roles/`, `agents/`) has a budget of 6,250
-  words (the owner's decision, 2026-12-07, ticket 261202104501 Q1), held by a
-  test. A new rule names the rule it removes or replaces.
+- The text agents read has a budget per reader, what one agent reads in one
+  step (the owner's decision, 2026-12-08, audit K5, ticket 261208180501; it
+  replaces the total of 6,250 words): the foreman, `skills/kerjaan2/` with
+  every file beside the skill, 2,500 words; every brief `k2 brief` can print,
+  `agents/<role>.md` plus the blocks of `roles/<role>.md` chosen for each
+  lane and mode, 1,500 words. Lessons get a fixed 400 words on top of a
+  brief, held by the lessons audit, not by the test. A rule that replaces an
+  old one deletes the old one; a purely new rule may be added while its
+  readers stay under their limit.
 - Code, skill, roles and CLI messages are in English; ticket prose follows
   the board's `language`. Talk to the owner in Indonesian.
 - Every release: bump `version` in `.claude-plugin/plugin.json`, one commit,
