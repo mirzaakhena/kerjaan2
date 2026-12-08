@@ -385,6 +385,34 @@ export function setPlanner(board, change, { waitMs = 20000 } = {}) {
   }, { waitMs });
 }
 
+// The tickets born from a defect (`k2 followup <id> defect`) during one run of
+// the queue, for the foreman's summary at IDLE. { idle, born: [{ id, from, told }] }:
+// `next` marks them told when it prints them at IDLE, and drops the told ones
+// when the queue gets busy again; one born after that IDLE waits for the next.
+const queueRunFile = (board) => path.join(board.state, 'queue-run.json');
+
+export function getQueueRun(board) {
+  try {
+    const r = JSON.parse(fs.readFileSync(queueRunFile(board), 'utf8'));
+    return { idle: !!r.idle, born: Array.isArray(r.born) ? r.born : [] };
+  } catch {
+    return { idle: false, born: [] };
+  }
+}
+
+export function setQueueRun(board, change) {
+  return withLock(board, 'state', () => {
+    const next = change(getQueueRun(board));
+    if (!next) return null;
+    fs.mkdirSync(board.state, { recursive: true });
+    const file = queueRunFile(board);
+    const tmp = `${file}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(next, null, 1));
+    fs.renameSync(tmp, file);
+    return next;
+  }, { waitMs: 20000 });
+}
+
 // ----- runs an agent waits for -----
 //
 // A `k2 submit` or `k2 test` lasts minutes, longer when it waits for the test

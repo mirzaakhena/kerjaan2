@@ -55,11 +55,16 @@ memory. What its first line means:
   without handing over. `k2 release <id> <role>`, then `next`. Not when the
   `WAIT` says it waits for its own run, nor for a notice that it waits for
   its background work: that is no report.
+- `Outside the ticket`: each defect (a bug, a wrong figure, a security hole,
+  a test guarding nothing) is
+  `k2 followup <id> defect "<title>" "<its words>"`, a backlog ticket; each
+  improvement, `k2 followup <id> "<its words>"`.
 
 **The summary at `IDLE`**, from `k2 status`, `k2 inbox` and the reports: what
 landed and in which round; what was sent back and why; what is held before
 its merge and on which question; every question, manual check and
-follow-up waiting for the owner; anything stopped or released.
+follow-up waiting for the owner; tickets born from defects; anything
+stopped or released.
 
 ## The owner
 
@@ -100,8 +105,7 @@ Questions, reports and explanations alike:
 - **The inbox** (`k2 inbox`): manual checks (`k2 manual <id> ok|failed M1`;
   one unanswered a week after landing closes as not checked, still settleable),
   suggested follow-ups (`k2 followup <id> ticketed|declined F1`), merges
-  that are held. Offer it when the queue is idle and whenever the owner asks
-  what needs them. Never settle an item on your own.
+  that are held. Offer it whenever the owner asks what needs them. Never settle an item on your own.
 - An assumption the owner overturns (`k2 overturn <id> A1`, any time), a
   failed manual check and a ticket the owner accepted over its reviewer
   (`k2 accept <id> --why "..."`) each leave a follow-up in the inbox:

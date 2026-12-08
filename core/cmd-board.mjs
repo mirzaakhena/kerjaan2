@@ -574,10 +574,16 @@ export function next() {
     if (st.offered?.[o.role] !== o.step) B.setState(board, o.id, { offered: { ...st.offered, [o.role]: o.step } });
   }
   const ask = settingsLine(board);
+  const idle = !actions.some((a) => /^(DISPATCH|RESUME|START|LAND|WAIT|STUCK|FIX)/.test(a));
+  // A new run of the queue forgets the defect tickets the last IDLE told of.
+  if (!idle) B.setQueueRun(board, (r) => (r.idle ? { idle: false, born: r.born.filter((b) => !b.told) } : null));
   if (actions.length) {
     console.log(actions.join('\n'));
     if (ask) console.log(ask);
-    if (!actions.some((a) => /^(DISPATCH|RESUME|START|LAND|WAIT|STUCK|FIX)/.test(a))) console.log('IDLE   no agent has anything to do: everything left waits for the owner. Put the OWNER lines and the inbox to them now.');
+    if (idle) {
+      console.log('IDLE   no agent has anything to do: everything left waits for the owner. Put the OWNER lines and the inbox to them now.');
+      bornFromDefects(board);
+    }
     return;
   }
   if (ask) console.log(ask);
@@ -586,7 +592,25 @@ export function next() {
   const todo = B.listTickets(board, ['todo']).length;
   console.log(`IDLE   nothing to dispatch.${todo ? ` ${todo} in todo wait for a blocker to land.` : ''}`);
   if (items.length) console.log(`       ${items.length} item${items.length === 1 ? '' : 's'} wait for the owner: \`${K()} inbox\`, and put them to the owner.`);
+  bornFromDefects(board);
   if (backlog && !todo) console.log(`       ${backlog} ticket${backlog === 1 ? '' : 's'} in backlog: offer to fill the queue (planner).`);
+}
+
+// At IDLE: the backlog tickets the board made from defects found during this
+// run of the queue, for the foreman's summary.
+function bornFromDefects(board) {
+  const run = B.setQueueRun(board, (r) => ({ idle: true, born: r.born.map((b) => ({ ...b, told: true })) }));
+  const lines = [];
+  for (const b of run.born) {
+    let t;
+    try {
+      t = B.findTicket(board, b.id);
+    } catch {
+      continue; // gone from the board since
+    }
+    lines.push(`         ${t.id} ${t.title} (from ${b.from}${t.status === 'backlog' ? '' : `; now in ${t.status}`})`);
+  }
+  if (lines.length) console.log(`       Born from defects during this run, made backlog tickets by the board (name them in the summary):\n${lines.join('\n')}`);
 }
 
 export function status() {

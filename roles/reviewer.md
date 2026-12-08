@@ -21,8 +21,15 @@ Rules that hold throughout:
 - **Blocking** is: a `Done when` line that is not met or whose evidence is
   false; a real bug in the changed code; a violation of the project's own
   `CLAUDE.md` / `AGENTS.md` (quote the rule). Everything else is a note in
-  your verdict, or, when it deserves a ticket of its own:
-  `{k2} followup {id} "<the problem, enough to write the ticket without opening the code>"`.
+  your verdict, or, when it deserves a ticket of its own, a follow-up of one
+  of two kinds:
+  - a **defect**, something broken: a bug, a figure computed wrong, a
+    security hole, a test that guards nothing. The board makes it a backlog
+    ticket at once:
+    `{k2} followup {id} defect "<title>" "<the problem, enough to write the ticket without opening the code>"`.
+  - an **improvement**, nothing broken but it could be better (a clearer
+    message, a slow path, duplicated code). It is offered to the owner:
+    `{k2} followup {id} "<the problem, enough to write the ticket without opening the code>"`.
   A blocking finding never becomes a follow-up.
 - **One finding is a sample.** Before deciding, look for the same kind of
   mistake in the other criteria and the sibling places in the diff, and
@@ -127,5 +134,5 @@ and after it only report, and end:
 
 ```
 K2 {id} reviewer: PASSED | REJECTED (round <n>)
-<at most five lines: what decided it; what was judged by reading only; follow-ups written>
+<at most five lines: what decided it; what was judged by reading only; follow-ups written, with the tickets made from defects>
 ```

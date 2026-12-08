@@ -2,7 +2,7 @@
 // manual checks, the handoff, follow-ups, and the project's lessons.
 import fs from 'node:fs';
 import path from 'node:path';
-import { die, parseArgs, today } from './util.mjs';
+import { die, now, parseArgs, today } from './util.mjs';
 import * as B from './board.mjs';
 import * as T from './ticket.mjs';
 
@@ -240,9 +240,46 @@ export function followup(argv) {
       return `${t.id} ${f.key}: ${verb}.`;
     });
   }
+  if (verb === 'defect') return defect(pos);
   edit(pos[0], (t) => {
     const f = T.addKeyed(t.record, 'followups', 'open', pos.slice(1).join(' '));
     return `${t.id} ${f.key} recorded as a suggested follow-up.`;
+  });
+}
+
+// The sentence that tells where a ticket born from a defect came from, in the
+// board's language (ticket prose follows it).
+const originLine = (language, key, id) => (/indones/i.test(language || '')
+  ? `Lahir dari tindak lanjut ${key} tiket ${id}.`
+  : `Born from follow-up ${key} of ticket ${id}.`);
+
+// A defect (something broken) found outside the ticket is not offered: the
+// board makes it a backlog ticket at once, in the finder's words, and the
+// ticket it was found on records it as ticketed (the owner's decision, P21a,
+// Q1 of 261208155401). It can be cancelled like any other backlog idea.
+function defect(pos) {
+  const text = pos.slice(3).join(' ').trim();
+  if (!pos[2] || !text) die(`usage: followup <id> defect "<title>" "<the problem, enough to write the ticket without opening the code>"`);
+  // The words become the new ticket's Background: a line that opens a heading
+  // or a comment would end it there and pass for another section (a Done when
+  // nobody wrote, the record line), as in a handoff.
+  if (/^\s*(#|<!--)/m.test(text)) die('the problem is plain sentences: no line may begin with # or <!--, which would end the new ticket\'s Background and read as another section of it');
+  const title = B.cleanTitle(pos[2]);
+  edit(pos[0], (t, board) => {
+    const f = T.addKeyed(t.record, 'followups', 'ticketed', title);
+    const words = T.makeEntry(text, 1800);
+    const id = B.newId(board);
+    const file = path.join(board.dir, 'backlog', `${id} ${title}.md`);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const fm = { type: 'bug', priority: 'medium', lane: 'standard', blocked_by: [], related: [t.id], touches: [], created: now().slice(0, 16) };
+    const background = [words.text, ...words.sub].join('\n');
+    const contract = T.template('bug').replace('## Background\n', `## Background\n\n${background}\n\n${originLine(board.settings.language, f.key, t.id)}\n`);
+    B.save({ id, title, status: 'backlog', file, fm, contract, record: T.emptyRecord() });
+    f.sub.push(`→ ${id}`);
+    B.log(board, id, 'created', { status: 'backlog', from: `${t.id} ${f.key}` });
+    B.log(board, t.id, 'followup', { key: f.key, defect: id });
+    B.setQueueRun(board, (r) => ({ ...r, born: [...r.born, { id, from: `${t.id} ${f.key}` }] }));
+    return `${t.id} ${f.key}: a defect, so the board made it a backlog ticket: ${id} "${title}". Nothing waits in the inbox for it.`;
   });
 }
 

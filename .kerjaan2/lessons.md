@@ -16,3 +16,4 @@ What earlier tickets learned about this project. Newest last; k2 keeps the last 
 - Tes yang membunuh proses anak lalu menjalankan k2 lewat spawnSync harus menunggu sebentar dulu (await setTimeout): proses zombi belum dipanen dan masih tampak hidup bagi kunci tes.
 - Jangan jalankan k2 submit selagi k2 test tiket yang sama masih berjalan: keduanya memakai log progres yang sama, submit gagal ENOENT saat run pertama selesai; tunggu run pertama, submit memakai hasilnya.
 - Tes yang memanggil hook session-start: cleanEnv mengarahkan K2_VIEWER_PORT ke port yang dipegang proses lain; tes yang butuh viewer sungguhan memberi port bebas sendiri dan membunuh pendengarnya (lsof) di finally.
+- Teks bebas yang ditulis k2 ke dalam kontrak tiket (Background dsb.) ditolak bila ada baris diawali # atau <!--, seperti handoff: baris itu terbaca sebagai bagian atau penanda record dan memotong tiket.
