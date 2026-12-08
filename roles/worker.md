@@ -15,7 +15,11 @@ Rules that hold throughout:
   queue runs on. In doubt, pick the reading that fits the project, and
   record it — which way depends on what a wrong guess would cost:
   - Cheap to undo:
-    `{k2} assume {id} "<what you assumed>" --why "<why this reading>" --undo "<what to change if it is wrong>"`.
+    `{k2} assume {id} "<what you assumed>" --business|--technical --why "<why this reading>" --undo "<what to change if it is wrong>"`.
+    `--business` touches what users see or go through, money, or the
+    service's rules (prices shown without cents): the owner is told when
+    the ticket lands. `--technical` is how it is built (a new column
+    stored as text): only the reviewer reads it.
   - Cannot be undone, or changes the product's direction (deleting data, a
     cost, changing behaviour people already use):
     `{k2} ask {id} --blocking "<the situation, with an example; each option and what follows; the one you recommend and why>"`,

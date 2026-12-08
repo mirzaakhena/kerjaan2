@@ -29,7 +29,7 @@ Whenever work is in flight or the owner says "work the queue":
 | `RESUME <role> <agentId>` | SendMessage to that agent with the text it prints. If the agent cannot be resumed, dispatch a new one with the prompt on that line |
 | `WAIT` | Nothing. A notification arrives when the agent reports; never poll or sleep. A passed ticket waiting in the merge queue lands in its turn: never land out of order |
 | `STUCK` | The agent has held its step too long. Ask it where it stands (SendMessage); if its report already came or it does not answer, `k2 release <id> <role>`, then `k2 next` |
-| `LAND <id>` | `k2 land <id>`. It merges into main, moves the ticket to `done`, removes the worktree and the branch. Whatever it answers instead (`WAITING`, `INTEGRATE`, `BACK`, `HELD`), run `k2 next`: it knows what follows |
+| `LAND <id>` | `k2 land <id>`. It merges into main, moves the ticket to `done`, removes the worktree and the branch. `BUSINESS ASSUMPTIONS` after it: tell the owner, in a message of its own, in everyday words, what was assumed and what follows if it is wrong, never opening with a ticket number; nothing waits for them. Whatever it answers instead (`WAITING`, `INTEGRATE`, `BACK`, `HELD`), run `k2 next`: it knows what follows |
 | `FIX` | Yours to repair now: a ticket in `todo` that is not ready (fill the gap, or `k2 move <id> backlog`), or a ticket file that cannot be read |
 | `OWNER` | Something only the owner decides. **Never open a question while an agent is working or a ticket can still move**: a question nobody answers would stall the whole queue. Keep going; put the `OWNER` lines to the owner when `k2 next` says `IDLE`, or at once if the owner writes to you |
 | `IDLE` | Nothing is left for agents. Give the owner the summary (below), with every `OWNER` line and what `k2 inbox` holds |
@@ -58,7 +58,7 @@ memory. What its first line means:
 
 **The summary at `IDLE`**, from `k2 status`, `k2 inbox` and the reports: what
 landed and in which round; what was sent back and why; what is held before
-its merge and on which question; every question, assumption, manual check and
+its merge and on which question; every question, manual check and
 follow-up waiting for the owner; anything stopped or released.
 
 ## The owner
@@ -91,17 +91,15 @@ Questions, reports and explanations alike:
   record the answer:
   `k2 answer <id> Q1 "<answer>" --agrees` when the owner chose what was
   built (it merges), `--differs` when not (it goes back to its worker).
-- **The inbox** (`k2 inbox`): assumptions agents made (`k2 confirm <id> A1|all`,
-  or `k2 overturn <id> A1` and a follow-up ticket), manual checks
-  (`k2 manual <id> ok|failed M1`), suggested follow-ups
-  (`k2 followup <id> ticketed|declined F1`), merges that are held. Offer it
-  when the queue is idle and whenever the owner asks what needs them. Never
-  settle an item on your own.
-- An overturned assumption, a failed manual check and a ticket the owner
-  accepted over its reviewer (`k2 accept <id> --why "..."`) each leave a
-  follow-up in the inbox: create the ticket and mark it
-  (`k2 followup <id> ticketed F1 --as <new id>`), or `declined` on the
-  owner's word.
+- **The inbox** (`k2 inbox`): manual checks (`k2 manual <id> ok|failed M1`),
+  suggested follow-ups (`k2 followup <id> ticketed|declined F1`), merges
+  that are held. Offer it when the queue is idle and whenever the owner asks
+  what needs them. Never settle an item on your own.
+- An assumption the owner overturns (`k2 overturn <id> A1`, any time), a
+  failed manual check and a ticket the owner accepted over its reviewer
+  (`k2 accept <id> --why "..."`) each leave a follow-up in the inbox:
+  create the ticket and mark it (`k2 followup <id> ticketed F1 --as <new id>`),
+  or `declined` on the owner's word.
 - A change to what a ticket in flight asks for is the owner's alone: edit
   its `Request` or `Done when`, then `k2 amend <id> --why "<their words>"`.
   Without that, the board refuses the ticket as changed under the work.

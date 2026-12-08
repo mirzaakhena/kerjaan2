@@ -81,7 +81,7 @@ function work(r, id, file, content, { checks = [1] } = {}) {
 test('a ticket file survives a round trip, record and all', () => {
   const t = { fm: { type: 'bug', priority: 'high', lane: 'strict', labels: ['a', 'b'], blocked_by: [], related: [], touches: ['src/'], created: '2026-11-11 10:00' }, contract: '## Request\nX\n\n## Done when\n- [ ] satu\n- [x] (owner) dua\n', record: T.emptyRecord() };
   T.addKeyed(t.record, 'questions', 'blocking', 'Hapus data lama?\nSaran: tidak');
-  T.addKeyed(t.record, 'assumptions', 'unseen', 'Satu mata uang', ['Why: belum ada permintaan lain']);
+  T.addKeyed(t.record, 'assumptions', 'business', 'Satu mata uang', ['Why: belum ada permintaan lain']);
   t.record.handoff = 'Yang berubah.\nDua baris.';
   t.record.review.push({ text: '2026-11-11 strict, round 1, at abc: passed.', sub: ['1: uji merah saat dirusak'] });
   const again = T.parse(T.serialize(t));
@@ -528,19 +528,77 @@ test('in backlog, a question for the owner keeps the ticket out of todo until it
   assert.equal(r.k('move', id, 'todo').code, 0);
 });
 
-test('assumptions show on done tickets until the owner has seen them', () => {
+// Owner, 2026-12-08 (ticket 261208135601): an assumption no longer waits for
+// confirmation. Its writer marks it business or technical; land lists the
+// business ones for the foreman to tell the owner; nothing waits in the inbox.
+test('an assumption is marked business or technical, never waits for the owner, and land lists the business ones', () => {
   const r = repo();
   const id = ticket(r, 'Dengan asumsi', { lane: 'light' });
   r.k('start', id);
   const wt = work(r, id, 'x.txt', 'x\n');
-  assert.equal(r.k('assume', id, 'Satu mata uang').code, 1, 'an assumption needs its reason');
-  r.k('assume', id, 'Satu mata uang saja', '--why', 'tiket tidak menyebut yang lain', '--undo', 'tambah kolom mata uang');
+  assert.equal(r.k('assume', id, 'Satu mata uang', '--business').code, 1, 'an assumption needs its reason');
+  const unmarked = r.k('assume', id, 'Satu mata uang', '--why', 'tidak disebut');
+  assert.equal(unmarked.code, 1, 'an assumption needs its mark');
+  assert.match(unmarked.out, /mark the assumption --business .* or --technical/);
+  assert.equal(r.k('assume', id, 'Satu mata uang', '--business', '--technical', '--why', 'tidak disebut').code, 1, 'one mark, not both');
+  assert.match(r.k('assume', id, 'Harga tampil tanpa sen', '--business', '--why', 'tiket tidak menyebut sen', '--undo', 'tampilkan dua angka desimal').out, /A1 recorded/);
+  assert.equal(r.k('assume', id, 'Kolom baru bertipe teks', '--technical', '--why', 'mengikuti kolom lain', '--undo', 'ubah tipenya').code, 0);
+  const file = fs.readFileSync(r.k('show', id, '--path').out.trim(), 'utf8');
+  assert.match(file, /^- A1 \[business\] Harga tampil tanpa sen\n  Why: tiket tidak menyebut sen\n  If wrong: tampilkan dua angka desimal$/m);
+  assert.match(file, /^- A2 \[technical\] Kolom baru bertipe teks$/m);
+  r.kIn(wt, 'submit', id);
+  // Passed, before it lands: neither kind waits for the owner anywhere.
+  assert.match(r.k('inbox').out, /Nothing waits/);
+  assert.doesNotMatch(r.k('status').out, /Waiting for the owner/);
+  assert.doesNotMatch(r.k('ls').out, /assumption/);
+  assert.doesNotMatch(r.k('next').out, /wait for the owner/);
+  const landed = r.k('land', id).out;
+  assert.match(landed, /^LANDED /m);
+  assert.match(landed, /BUSINESS ASSUMPTIONS/);
+  assert.match(landed, /  A1 Harga tampil tanpa sen\n +Why: tiket tidak menyebut sen\n +If wrong: tampilkan dua angka desimal/);
+  assert.doesNotMatch(landed, /Kolom baru bertipe teks/, 'a technical assumption is for the reviewer only');
+  assert.match(r.k('inbox').out, /Nothing waits/);
+  assert.doesNotMatch(r.k('ls', 'done').out, /assumption/);
+  // Still on the ticket, and still overturned at will.
+  assert.match(r.k('show', id).out, /A2 \[technical\] Kolom baru bertipe teks/);
+  assert.match(r.k('overturn', id, 'A2').out, /A2 overturned\. F1 holds it/);
+  assert.match(r.k('inbox').out, /Overturned A2: Kolom baru bertipe teks/);
+});
+
+test('a ticket without business assumptions lands with no word about them', () => {
+  const r = repo();
+  const id = ticket(r, 'Teknis saja', { lane: 'light' });
+  r.k('start', id);
+  const wt = work(r, id, 'x.txt', 'x\n');
+  r.k('assume', id, 'Kolom baru bertipe teks', '--technical', '--why', 'mengikuti kolom lain');
+  r.kIn(wt, 'submit', id);
+  const landed = r.k('land', id).out;
+  assert.match(landed, /^LANDED /m);
+  assert.doesNotMatch(landed, /ASSUMPTION/);
+});
+
+test('confirm is gone; old unseen and confirmed assumptions wait nowhere, stay readable, and can still be overturned', () => {
+  const r = repo();
+  const id = ticket(r, 'Papan lama', { lane: 'light' });
+  r.k('start', id);
+  const wt = work(r, id, 'x.txt', 'x\n');
   r.kIn(wt, 'submit', id);
   r.k('land', id);
-  assert.match(r.k('ls', 'done').out, /≈1 assumption/);
-  assert.match(r.k('inbox').out, /assumption \(1\)/);
-  r.k('confirm', id, 'all');
-  assert.match(r.k('inbox').out, /Nothing waits/);
+  const p = r.k('show', id, '--path').out.trim();
+  fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/\n*$/, '\n\n') + (fs.readFileSync(p, 'utf8').includes('k2:record') ? '' : `${T.MARK}\n\n`) + '## Assumptions\n- A1 [unseen] Satu mata uang\n  Why: tidak disebut\n- A2 [confirmed] Tanggal dalam WIB\n  Why: semua pengguna di Indonesia\n  Confirmed by owner, 2026-11-11\n');
+  const r1 = r.k('confirm', id, 'A1');
+  assert.equal(r1.code, 1);
+  assert.match(r1.out + r1.err, /unknown command/);
+  assert.doesNotMatch(r.k('help').out, /confirm/);
+  for (const cmd of [['inbox'], ['ls', 'done'], ['status'], ['next']]) {
+    const out = r.k(...cmd);
+    assert.equal(out.code, 0, cmd.join(' '));
+    assert.doesNotMatch(out.out, /assumption|Waiting for the owner|wait for the owner/, cmd.join(' '));
+  }
+  assert.match(r.k('show', id).out, /A1 \[unseen\] Satu mata uang/);
+  assert.match(r.k('overturn', id, 'A1', '--note', 'harus multi mata uang').out, /A1 overturned/);
+  assert.match(r.k('inbox').out, /Overturned A1: Satu mata uang — the owner: harus multi mata uang/);
+  assert.equal(r.k('overturn', id, 'A1').code, 1, 'an assumption is overturned once');
 });
 
 test('readiness: no Done when, a blocker in backlog, and a blocker that has not landed', () => {
@@ -1420,7 +1478,7 @@ test('an overturned assumption and a failed manual check stay in the inbox as fo
   const id = ticket(r, 'Asumsi keliru', { lane: 'light', items: ['Baris baru tampil', '(owner) Enak dilihat'] });
   r.k('start', id);
   const wt = work(r, id, 'x.txt', 'x\n');
-  r.k('assume', id, 'Satu mata uang', '--why', 'tidak disebut', '--undo', 'tambah kolom');
+  r.k('assume', id, 'Satu mata uang', '--business', '--why', 'tidak disebut', '--undo', 'tambah kolom');
   r.k('manual', id, '2', '1. Buka berkas 2. Baca isinya 3. Harus terlihat: x');
   assert.match(fs.readFileSync(r.k('show', id, '--path').out.trim(), 'utf8'), /M1 \[waiting\] \(item 2\) 1\. Buka berkas\n  2\. Baca isinya\n  3\. Harus terlihat: x/, 'steps typed on one line are one per line');
   r.kIn(wt, 'submit', id);

@@ -31,6 +31,9 @@ Rules that hold throughout:
   something does not add up — a criterion the diff does not settle, a test
   whose name promises more than its body checks, a claim the code does not
   match — go as deep as settles it, and say in your verdict where and why.
+- An assumption marked `technical` that touches what users see or go
+  through, money, or the service's rules is **blocking**: the owner never
+  hears of it. Have it recorded as `business`.
 - A line struck as void must name a decision of the owner (a question's
   answer, their dated words). A void that names none is blocking.
 - A line marked `(owner)` does not block. Check that `Manual checks` holds
