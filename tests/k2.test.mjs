@@ -1455,6 +1455,69 @@ test('the hooks: an agent is recorded the moment it is sent, and the matchers ar
   assert.match(stop('kerjaan2:worker'), /"decision":"block"/);
 });
 
+// The foreman no longer records agents by hand (ticket 261208091101): the hook
+// does. Where it does not, the same line comes back, and says to record the
+// agent already sent rather than send a second one.
+test('k2 next: an agent the hook records needs no step of the foreman; one it misses is asked for, not sent again', () => {
+  const r = repo({ settings: { max_parallel: 4 } });
+  const again = /This line was printed before and no agent is recorded for it\. Already (dispatched|resumed) one\? Record it: \S*k2 agent \d+ (worker|reviewer) <agentId>, and do not send another\./;
+  const block = (out, id) => out.split(/\n(?! )/).find((l) => / (for )?(\d{12}) /.test(l) && l.includes(id) && /^(DISPATCH|RESUME|WAIT)/.test(l)) || '';
+  const sent = (payload) => sh(r.dir, K2, ['hook', 'agent-sent'], JSON.stringify({ cwd: r.dir, ...payload }));
+  const id = ticket(r, 'Hook mencatat');
+  r.k('start', id);
+  // The hook records it: nothing asks the foreman to, then WAIT.
+  let out = r.k('next').out;
+  assert.match(block(out, id), /^DISPATCH worker for/);
+  assert.doesNotMatch(out, /record it|k2 agent/, out);
+  sent({ tool_name: 'Agent', tool_input: { subagent_type: 'kerjaan2:worker', prompt: `Ticket ${id}. Repo x.` }, tool_response: { agentId: 'w1' } });
+  assert.match(block(r.k('next').out, id), /^WAIT   .* worker w1 is on it/);
+  // It ends without handing over: the first RESUME is plain, and the hook records the resume.
+  r.k('release', id, 'worker');
+  out = block(r.k('next').out, id);
+  assert.match(out, /^RESUME .* worker w1/);
+  assert.doesNotMatch(out, again, 'a step bound since the last print is not asked about');
+  sent({ tool_name: 'SendMessage', tool_input: { to: 'w1', message: `Ticket ${id}: go on.` }, tool_response: { success: true } });
+  assert.match(block(r.k('next').out, id), /^WAIT   .* worker w1 is on it/);
+  // The hook misses the resume: the same RESUME comes back, with the sentence.
+  r.k('release', id, 'worker');
+  assert.doesNotMatch(block(r.k('next').out, id), again);
+  out = block(r.k('next').out, id);
+  assert.match(out, /^RESUME .* worker w1/);
+  assert.match(out, again, out);
+  assert.match(out.match(again)[0], new RegExp(`resumed one\\? Record it: \\S*k2 agent ${id} worker <agentId>`));
+  // The foreman records it by hand, as asked: WAIT, and the mark is gone.
+  assert.equal(r.k('agent', id, 'worker', 'w1').code, 0);
+  assert.match(block(r.k('next').out, id), /^WAIT   .* worker w1 is on it/);
+  r.k('release', id, 'worker');
+  assert.doesNotMatch(block(r.k('next').out, id), again, 'recording clears what was printed');
+
+  // The hook misses a dispatch: the first DISPATCH is plain, the second asks to record, not to send.
+  const b = ticket(r, 'Hook gagal');
+  r.k('start', b);
+  out = block(r.k('next').out, b);
+  assert.match(out, /^DISPATCH worker for/);
+  assert.doesNotMatch(out, again);
+  out = block(r.k('next').out, b);
+  assert.match(out, /^DISPATCH worker for/);
+  assert.match(out.match(again)?.[0] || '', new RegExp(`dispatched one\\? Record it: \\S*k2 agent ${b} worker <agentId>`), out);
+  // A new step (handed over, so a reviewer) starts with no mark.
+  work(r, b, 'b.txt', 'b\n');
+  assert.equal(r.k('submit', b).code, 0);
+  out = block(r.k('next').out, b);
+  assert.match(out, /^DISPATCH reviewer for/);
+  assert.doesNotMatch(out, again);
+
+  // Other readers leave no mark: the session hook prints the line, k2 next alone remembers it.
+  const c = ticket(r, 'Dibaca hook sesi');
+  r.k('start', c);
+  for (let n = 0; n < 2; n++) assert.match(sh(r.dir, K2, ['hook', 'session-start'], JSON.stringify({ cwd: r.dir })).out, new RegExp(`DISPATCH worker for ${c}`));
+  assert.doesNotMatch(block(r.k('next').out, c), again, 'only k2 next remembers');
+
+  // The command stays for a session without the hook, and its help says so.
+  assert.match(r.k('agent', id).out, /usage: agent .*only where no hook runs/);
+  assert.match(r.k('help').out, /agent <id> worker\|reviewer <agentId> \(by hand only without the hook\)/);
+});
+
 test('the hooks: the planner is recorded on the board while it works, tied to no ticket', () => {
   const r = repo();
   const id = ticket(r, 'Sedang dikerjakan');

@@ -61,7 +61,7 @@ Board     init · new "<title>" [--type bug|feature|task] [--priority] [--lane] 
 Queue     ready [<id>...] · queue [show] · queue set <id>... [--goal "..."] [--pause-before <id>] · next
 Work      start <id> · brief <id> --role worker|reviewer · brief --role planner · test <id> [--dir <path>] [-- <command>] · test <id> --last
           submit <id> · verdict <id> pass|reject [--fail 2,3] --note "..." · land <id>
-          agent <id> worker|reviewer <agentId> · release <id> [worker|reviewer] [--stopped "..."] · retry <id> · accept <id> --why "..." · amend <id> --why "..." · go <id>
+          agent <id> worker|reviewer <agentId> (by hand only without the hook) · release <id> [worker|reviewer] [--stopped "..."] · retry <id> · accept <id> --why "..." · amend <id> --why "..." · go <id>
 Record    ask <id> [--blocking] "<question>" · answer <id> Q1 "<answer>"
           assume <id> "<assumption>" --why "..." [--undo "..."] · confirm|overturn <id> A1|all
           decide <id> "<decision>" · check <id> <n> "<evidence>" · uncheck <id> <n> · void <id> <n> "<decision>"

@@ -25,8 +25,8 @@ Whenever work is in flight or the owner says "work the queue":
 | `k2 next` says | You do |
 |---|---|
 | `START <id>` | `k2 start <id>` (makes the worktree), then `k2 next` |
-| `DISPATCH <role>` | Call the Agent tool with the `subagent_type`, `model` and `prompt` it prints, in the background. Then `k2 agent <id> <role> <agentId>` (a hook records it too; doing it twice is harmless) |
-| `RESUME <role> <agentId>` | SendMessage to that agent with the text it prints, then `k2 agent ...` as printed. If the agent cannot be resumed, dispatch a new one with the prompt on that line |
+| `DISPATCH <role>` | Call the Agent tool with the `subagent_type`, `model` and `prompt` it prints, in the background. A hook records the agent |
+| `RESUME <role> <agentId>` | SendMessage to that agent with the text it prints. If the agent cannot be resumed, dispatch a new one with the prompt on that line |
 | `WAIT` | Nothing. A notification arrives when the agent reports; never poll or sleep. A passed ticket waiting in the merge queue lands in its turn: never land out of order |
 | `STUCK` | The agent has held its step too long. Ask it where it stands (SendMessage); if its report already came or it does not answer, `k2 release <id> <role>`, then `k2 next` |
 | `LAND <id>` | `k2 land <id>`. It merges into main, moves the ticket to `done`, removes the worktree and the branch. Whatever it answers instead (`WAITING`, `INTEGRATE`, `BACK`, `HELD`), run `k2 next`: it knows what follows |

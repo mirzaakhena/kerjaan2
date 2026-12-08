@@ -422,7 +422,11 @@ export function stuckFor(board, t, st, role) {
   return minutes >= board.settings.stuck_after_minutes ? minutes : null;
 }
 
-function dispatchLines(board, t, role, st, why) {
+// A hook records each agent the moment it is sent or resumed. Should it fail,
+// the same line comes back; `k2 next` remembers what it printed (`offered`,
+// cleared by `bind`), so the second time it says to record the agent sent,
+// not to send another.
+function dispatchLines(board, t, role, st, why, offers) {
   const prev = st[role];
   const step = stepOf(t, st);
   const same = prev?.agent && prev.step === step;
@@ -445,13 +449,16 @@ function dispatchLines(board, t, role, st, why) {
   }
   if (same) why = 'it ended without handing over: finish the step and hand over';
   const prompt = `Ticket ${t.id}. Repo ${board.root}. Run \`${K()} brief ${t.id} --role ${role}\` first and follow it exactly.`;
-  const bind = `       then record it: ${K()} agent ${t.id} ${role} <agentId>`;
+  offers?.push({ id: t.id, role, step });
+  const again = st.offered?.[role] === step
+    ? [`       This line was printed before and no agent is recorded for it. Already ${prev?.agent ? 'resumed' : 'dispatched'} one? Record it: ${K()} agent ${t.id} ${role} <agentId>, and do not send another.`]
+    : [];
   if (prev?.agent) {
     return [
       `RESUME ${t.id} ${role} ${prev.agent} — ${why}`,
       `       SendMessage to ${prev.agent}: "${why}. Run \`${K()} brief ${t.id} --role ${role}\` again and follow it."`,
       `       (cannot be resumed? dispatch a new ${role}: subagent_type=kerjaan2:${role}, prompt: ${prompt} You are new to this ticket.)`,
-      bind,
+      ...again,
     ];
   }
   const model = modelFor(board, role, t.fm.lane);
@@ -459,11 +466,13 @@ function dispatchLines(board, t, role, st, why) {
     `DISPATCH ${role} for ${t.id} "${t.title}" (lane ${t.fm.lane}) — ${why}`,
     `       Agent: subagent_type=kerjaan2:${role}${model ? ` model=${model}` : ''} run_in_background=true`,
     `       prompt: ${prompt}`,
-    bind,
+    ...again,
   ];
 }
 
-export function nextActions(board) {
+// `offers`, when given, collects each DISPATCH and RESUME printed: only
+// `k2 next` remembers them; other readers (the session hook) leave no mark.
+export function nextActions(board, offers) {
   const out = [];
   const { tickets, broken } = B.loadAll(board);
   for (const x of broken) out.push(`FIX    cannot read ${x.file}: ${x.error}. Repair the file by hand; until then this ticket is invisible to the board.`);
@@ -483,8 +492,8 @@ export function nextActions(board) {
     const t = tickets.find((x) => x.id === t0.id);
     const st = t0.st;
     if (i > 0) return out.push(`WAIT   ${t.id} passed; number ${i + 1} in the merge queue, behind ${mq[0].id}. It lands in its turn.`);
-    if (st.needs === 'worker') out.push(...dispatchLines(board, t, 'worker', st, 'main moved after it passed: bring main in (integration, not a rejection)'));
-    else if (st.needs === 'reviewer') out.push(...dispatchLines(board, t, 'reviewer', st, 'look only at what its worker changed to bring main in'));
+    if (st.needs === 'worker') out.push(...dispatchLines(board, t, 'worker', st, 'main moved after it passed: bring main in (integration, not a rejection)', offers));
+    else if (st.needs === 'reviewer') out.push(...dispatchLines(board, t, 'reviewer', st, 'look only at what its worker changed to bring main in', offers));
     else out.push(`LAND   ${t.id} is at the front of the merge queue: run \`${K()} land ${t.id}\``);
   });
   for (const t of flight) {
@@ -498,7 +507,7 @@ export function nextActions(board) {
     } else if (st.stopped) {
       out.push(ownerLine(t, st));
     } else if (t.status === 'review') {
-      out.push(...dispatchLines(board, t, 'reviewer', st, (st.round || 1) > 1 ? `the fix is in; round ${st.round}` : 'review it'));
+      out.push(...dispatchLines(board, t, 'reviewer', st, (st.round || 1) > 1 ? `the fix is in; round ${st.round}` : 'review it', offers));
     } else if (rejectedTwice(st)) {
       out.push(`OWNER  ${t.id} was sent back ${st.rejections} times. Owner decides: another fix (\`${K()} retry ${t.id}\`), or accept as is (\`${K()} accept ${t.id} --why "<owner's words>"\`).`);
     } else {
@@ -508,7 +517,7 @@ export function nextActions(board) {
         resubmit: 'its branch changed after it was handed over: check it and hand it over again',
         amended: 'the owner changed what it asks for',
       }[st.mode] || 'work the ticket';
-      out.push(...dispatchLines(board, t, 'worker', st, why));
+      out.push(...dispatchLines(board, t, 'worker', st, why, offers));
     }
   }
   const busy = flight.filter((t) => !waitsForOwner(B.getState(board, t.id)));
@@ -557,7 +566,12 @@ export function settingsLine(board) {
 
 export function next() {
   const board = B.openBoard();
-  const actions = nextActions(board);
+  const offers = [];
+  const actions = nextActions(board, offers);
+  for (const o of offers) {
+    const st = B.getState(board, o.id);
+    if (st.offered?.[o.role] !== o.step) B.setState(board, o.id, { offered: { ...st.offered, [o.role]: o.step } });
+  }
   const ask = settingsLine(board);
   if (actions.length) {
     console.log(actions.join('\n'));
@@ -610,7 +624,8 @@ export function bind(board, t, role, agentId, transcript, model) {
     return false;
   }
   const where = transcript || (st[role]?.agent === agentId ? st[role].transcript : undefined);
-  B.setState(board, t.id, { [role]: { agent: agentId, step, at: Date.now(), ...(where ? { transcript: where } : {}) } });
+  const { [role]: _, ...offered } = st.offered || {};
+  B.setState(board, t.id, { [role]: { agent: agentId, step, at: Date.now(), ...(where ? { transcript: where } : {}) }, offered });
   B.log(board, t.id, 'agent', { role, agent: agentId, step, ...(model ? { model } : {}) });
   return true;
 }
@@ -619,7 +634,7 @@ export function agent(argv) {
   const { pos } = parseArgs(argv);
   const board = B.openBoard();
   const [ref, role, agentId] = pos;
-  if (!['worker', 'reviewer'].includes(role) || !agentId) die('usage: agent <id> <worker|reviewer> <agentId>');
+  if (!['worker', 'reviewer'].includes(role) || !agentId) die('usage: agent <id> <worker|reviewer> <agentId>  (a hook records each agent sent or resumed; run this by hand only where no hook runs, or when `next` asks)');
   B.withLock(board, 'board', () => {
     const t = B.load(B.findTicket(board, ref));
     bind(board, t, role, agentId);
