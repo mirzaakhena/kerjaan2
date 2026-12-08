@@ -1,11 +1,11 @@
 ---
 type: task
 priority: medium
-lane: light
+lane: standard
 labels: []
-blocked_by: [261208180501]
+blocked_by: [261208180501, 261208134601]
 related: []
-touches: []
+touches: [skills/kerjaan2/SKILL.md, core/cmd-board.mjs, core/cmd-work.mjs, tests/k2.test.mjs]
 created: 2026-12-08 09:11
 ---
 
@@ -24,7 +24,17 @@ Mandor tidak lagi disuruh mencatat agen dengan tangan setelah mengirim atau memb
 ## Done when
 
 - [ ] Skill mandor tidak lagi menyuruh `k2 agent` setelah mengirim atau membangunkan agen, dan `k2 next` tidak lagi mencetak baris "then record it".
-- [ ] Bila sebuah agen dikirim tetapi hook tidak mencatatnya, `k2 next` tetap menyuruh mandor bertindak (mengirim atau mencatat), sehingga tiket tidak menunggu selamanya.
+- [ ] Bila sebuah agen dikirim tetapi hook tidak mencatatnya, `k2 next` tetap menyuruh mandor bertindak, sehingga tiket tidak menunggu selamanya: papan mengingat bahwa DISPATCH untuk langkah itu sudah dicetak, dan bila DISPATCH yang sama dicetak lagi tanpa agen tercatat, barisnya ditambah satu kalimat yang menyuruh mencatat agen yang sudah dikirim dengan `k2 agent ...`, bukan mengirim agen kedua (jawaban Q1).
 - [ ] Perintah `k2 agent` tetap ada untuk lingkungan tanpa hook, dan bantuannya menyebut itu.
 - [ ] Ada tes otomatis untuk kedua jalur (hook mencatat, hook tidak mencatat); seluruh tes lulus.
 - [ ] Kata yang dihemat di skill disebut di tiket.
+
+<!-- k2:record — written by k2 only; do not edit by hand -->
+
+## Questions
+- Q1 [answered] Bila mandor tidak lagi mencatat agen dengan tangan, bagaimana k2 next tahu agen sudah dikirim saat hook gagal? Bila k2 next hanya mencetak DISPATCH lagi, mandor bisa mengirim agen kedua untuk tiket yang sama. (a) k2 next mengingat bahwa ia sudah mencetak DISPATCH untuk langkah itu; bila DISPATCH yang sama dicetak lagi tanpa agen tercatat, barisnya ditambah satu kalimat: "sudah mengirim agen? catat dengan k2 agent ..., jangan kirim lagi". (b) Tetap mencetak DISPATCH tanpa tambahan: paling sederhana, dengan risiko agen ganda bila hook gagal (audit: dari 1.210 pencatatan tangan tidak satu pun menambah isi papan, jadi hook selalu sudah mencatat). Rekomendasi (a).
+  → a — k2 next memberi peringatan 'sudah mengirim agen? catat, jangan kirim lagi' bila DISPATCH yang sama dicetak ulang tanpa agen tercatat. (owner, 2026-12-08)
+
+## Decisions
+- Lane standard: selain teks mandor, mengubah keluaran k2 next dan menambah keadaan baru di papan; salah langkah bisa membuat agen dikirim dua kali
+- Menunggu 261208180501 (ruang kata) dan 261208134601 (rantai tiket teks aturan, tidak berjalan bersamaan)

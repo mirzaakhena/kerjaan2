@@ -3,7 +3,7 @@ type: task
 priority: high
 lane: standard
 labels: []
-blocked_by: []
+blocked_by: [261208184401]
 related: []
 touches: [tests/k2.test.mjs, CLAUDE.md, README.md, docs/blueprint.md]
 created: 2026-12-08 18:05
@@ -55,3 +55,4 @@ Mengubah isi teks aturan di `skills/`, `roles/`, `agents/`; merapikan, membatasi
 ## Decisions
 - Lane standard: mengganti uji penjaga anggaran dan catatan keputusan; tidak menyentuh data atau izin
 - Urutan: pertama; tiket ini tidak menunggu apa pun. Lima belas tiket teks aturan (termasuk 261202135501 dan 261208104302) punya blocked_by ke sini karena ruang kata mereka baru ada setelah batas per pembaca masuk main
+- Menunggu 261208184401: keduanya menulis ke docs/blueprint.md, dan tiket definisi ulang ditulis lebih dulu (keputusan pemilik, 8 Desember 2026)

@@ -5,7 +5,7 @@ lane: standard
 labels: []
 blocked_by: []
 related: [261202135501]
-touches: []
+touches: [core/cmd-work.mjs, tests/k2.test.mjs]
 created: 2026-11-13 20:54
 ---
 
@@ -36,8 +36,23 @@ tambahan.
 
 ## Done when
 - [ ] Langkah reproduksi di atas mencetak folder `sub`, bukan folder worktree
-- [ ] Argumen yang berisi spasi atau karakter khusus shell (`&&`, `|`, `$`, `;`, `'`) sampai ke perintah tanpa berubah dan tanpa dijalankan dua kali
+- [ ] Dengan dua argumen atau lebih setelah `--`, setiap argumen dikutip satu per satu: argumen yang berisi spasi atau karakter khusus shell (`&&`, `|`, `$`, `;`, `'`) sampai ke perintah tanpa berubah dan tanpa dijalankan dua kali. Dengan tepat satu argumen (mis. `k2 test <id> -- "npm test -- --grep x"`), argumen itu tetap dijalankan sebagai baris shell apa adanya, seperti sekarang (jawaban Q1)
 - [ ] Perintah satu kata atau beberapa kata tanpa tanda kutip (mis. `k2 test <id> -- npm test`) tetap berjalan seperti sebelumnya
 - [ ] Baris penutup `k2 test` menampilkan perintah yang dijalankan dengan tanda kutipnya, sehingga bisa disalin dan dijalankan ulang apa adanya
 - [ ] Ada uji otomatis untuk ketiga kasus di atas, dan uji itu gagal bila perbaikannya dibatalkan
 - [ ] Bila petunjuk worker atau reviewer menyebut cara menjalankan sebagian uji, contohnya tetap benar
+
+<!-- k2:record — written by k2 only; do not edit by hand -->
+
+## Questions
+- Q1 [answered] Bagaimana perintah setelah -- dibaca bila hanya satu argumen berisi spasi? Contoh lama yang dipakai agen: k2 test <id> -- "npm test -- --grep x" (satu argumen, dijalankan sebagai baris shell). Contoh yang rusak sekarang: k2 test <id> -- sh -c 'cd sub && pwd' (tiga argumen). (a) Satu argumen tetap dijalankan sebagai baris shell apa adanya; dua argumen atau lebih dikutip satu per satu sehingga sampai persis seperti ditulis. Kedua cara pakai jalan. (b) Selalu dikutip per argumen: contoh lama yang satu argumen berhenti bekerja (dicari sebagai nama program). Rekomendasi (a): memperbaiki yang rusak tanpa merusak yang sudah dipakai.
+  → a — kedua cara tulis jalan: satu argumen dijalankan apa adanya, beberapa argumen dikutip satu per satu. (owner, 2026-12-08)
+
+## Assumptions
+- A1 [unseen] Teks peran worker dan reviewer tidak berubah: tidak ada contoh perintah setelah -- yang memakai tanda kutip di sana; butir Done when terakhir terpenuhi dengan memeriksa contoh yang dicetak k2 brief
+  Why: roles/*.md tidak memuat contoh seperti itu; contoh --dir dicetak kode di cmd-work.mjs
+  If wrong: Bila worker menemukan contoh yang salah di teks aturan, tiket menunggu rantai tiket teks aturan
+
+## Decisions
+- Lane standard: cara k2 test menyusun perintah yang dijalankan shell; bisa dipulihkan, tanpa data
+- Tidak menunggu apa pun dan tidak mengubah teks aturan: bisa berjalan bersamaan dengan 261208180501. Menyentuh fungsi yang sama dengan 261202135501 (k2 test), tetapi tidak membutuhkan hasilnya; karena 261202135501 menunggu 261208180501, tiket ini kemungkinan masuk main lebih dulu, sesuai catatan pialang

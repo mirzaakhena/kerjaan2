@@ -1,5 +1,14 @@
-goal: Sasaran pertama setelah definisi ulang 8 Desember: batas kata per pembaca, tes yang tidak bisa macet, dan penolakan yang tidak diulang selama pertanyaan pemilik terbuka
+goal: Sasaran pertama setelah definisi ulang 8 Desember: definisi ulang di blueprint, batas kata per pembaca, tes yang tidak bisa macet, dan perbaikan yang sudah diputuskan pemilik; tiket kode berjalan berdampingan, tiket teks aturan satu per satu
 order:
+  - 261208184401   # Definisi ulang kerjaan2 ditulis ke blueprint
+  - 261113205401   # k2 test dengan perintah sendiri kehilangan tanda kutip
   - 261208180501   # Batas kata dihitung per pembaca, termasuk pelajaran
+  - 261208175101   # Pemeriksaan ulang setelah penggabungan hanya bila worker mengubah di luar bentrokan
+  - 261208174501   # Board baru menanyakan apakah tes proyek terisolasi
+  - 261208104301   # Model per peran planner dan reviewer Opus, worker Sonnet kecuali strict
   - 261202135501   # Cara standar menjalankan tes yang tidak bisa macet
   - 261208104302   # Penolakan yang bergantung pada pertanyaan pemilik tidak diulang sebelum dijawab
+  - 261113211001   # k2 next menyebut agen berakhir padahal ia menunggu ujinya sendiri
+  - 261208134601   # Reviewer tidak menjalankan ulang tes yang sudah lulus sebagai bukti
+  - 261208091101   # Mandor tidak lagi mencatat agen dengan tangan
+  - 261208153501   # Planner tidak memisahkan potongan yang berbagi berkas

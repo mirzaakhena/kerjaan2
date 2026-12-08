@@ -3,9 +3,9 @@ type: bug
 priority: medium
 lane: standard
 labels: []
-blocked_by: [261202135501]
+blocked_by: [261202135501, 261208104302]
 related: [261202135501, 261208091101]
-touches: []
+touches: [core/cmd-board.mjs, core/cmd-hook.mjs, core/cmd-work.mjs, skills/kerjaan2/SKILL.md, tests/k2.test.mjs]
 created: 2026-11-13 21:10
 ---
 
@@ -51,3 +51,9 @@ yang masih bekerja.
 - [ ] Hal yang sama berlaku untuk reviewer yang menunggu ujinya sendiri.
 - [ ] Ada uji otomatis untuk keempat hal di atas, dan uji itu gagal bila perbaikannya dibatalkan.
 - [ ] Teks yang dibaca mandor tentang arti `WAIT` dan agen yang berakhir tetap cocok dengan perilaku baru, dalam anggaran katanya.
+
+<!-- k2:record — written by k2 only; do not edit by hand -->
+
+## Decisions
+- Lane standard: logika k2 next dan hook berhenti
+- Menunggu 261202135501 (memakai cara standar menjalankan tes untuk tahu agen masih menunggu) dan 261208104302 (rantai tiket teks aturan: tiket ini mengubah teks mandor soal WAIT, jadi tidak berjalan bersamaan dengan tiket teks aturan lain)
