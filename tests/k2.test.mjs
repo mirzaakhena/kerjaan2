@@ -1540,3 +1540,72 @@ test('a command that has to wait for the board says so instead of hanging in sil
   fs.rmSync(lock, { recursive: true, force: true });
   assert.match(out.stderr, /waiting for the board/);
 });
+
+// Owner, 2026-12-08 (ticket 261208174501): k2 init asks nothing, so the
+// settings only the owner can choose are put to them by k2 next until answered.
+const settingsAsk = /OWNER  settings\.yml: (.*) never put to the owner/;
+
+test('a new board marks parallel_tests and strict_paths as not yet answered, and keeps the safe values meanwhile', () => {
+  const r = repo();
+  const file = path.join(r.dir, '.kerjaan2', 'settings.yml');
+  const text = fs.readFileSync(file, 'utf8');
+  assert.match(text, /Not yet: parallel_tests and strict_paths/);
+  assert.match(text, /^answered: \[\]$/m);
+  const next = r.k('next').out;
+  assert.equal(next.match(settingsAsk)?.[1], 'parallel_tests and strict_paths were');
+  assert.match(next, /isolated.*two worktrees run at the same time without sharing a port, a database or a file.*K2_SLOT.*Docker/);
+  assert.match(next, /strict_paths \(now \[\]\): .*strict lane.*For example \[migrations\/, src\/auth\/\*\*, \*\.sql\]/);
+  assert.match(next, /add parallel_tests, strict_paths to its `answered:` list/);
+  assert.match(next, /IDLE/);
+  // Meanwhile: test runs take turns, and no path is strict.
+  const id = ticket(r, 'Baris baru');
+  assert.equal(r.k('start', id).code, 0);
+  assert.match(r.k('brief', id, '--role', 'worker').out, /Test runs take turns across worktrees/);
+  assert.match(r.k('brief', '--role', 'planner').out, /strict_paths: \[\]/);
+  const withWork = r.k('next').out;
+  assert.match(withWork, /DISPATCH worker/);
+  assert.match(withWork, settingsAsk, 'asked beside the work too, until answered');
+  assert.doesNotMatch(sh(r.dir, K2, ['hook', 'session-start'], JSON.stringify({ cwd: r.dir })).out, /settings\.yml/, 'the session-start hook is as it was');
+});
+
+test('once settings.yml holds the answers, the question is gone; a part answered asks only the rest', () => {
+  const r = repo();
+  const file = path.join(r.dir, '.kerjaan2', 'settings.yml');
+  const base = fs.readFileSync(file, 'utf8');
+  fs.writeFileSync(file, base.replace(/^answered: \[\]$/m, 'answered: [parallel_tests]').replace(/^parallel_tests: false$/m, 'parallel_tests: true'));
+  let next = r.k('next').out;
+  assert.equal(next.match(settingsAsk)?.[1], 'strict_paths was');
+  assert.ok(!/parallel_tests \(now/.test(next));
+  fs.writeFileSync(file, base.replace(/^answered: \[\]$/m, 'answered:\n  - parallel_tests\n  - strict_paths').replace(/^strict_paths: \[\]$/m, 'strict_paths: [pay/**]'));
+  next = r.k('next').out;
+  assert.doesNotMatch(next, /OWNER/);
+  assert.match(next, /^IDLE/);
+});
+
+test('a board made before the question existed is asked too, until its owner answers', () => {
+  const r = repo();
+  const file = path.join(r.dir, '.kerjaan2', 'settings.yml');
+  // What k2 init wrote before: the same values, and no `answered:` at all.
+  const old = fs.readFileSync(file, 'utf8').replace(/\n# Settings the owner has answered[\s\S]*$/, '\n');
+  assert.doesNotMatch(old, /answered/);
+  fs.writeFileSync(file, old);
+  assert.equal(r.k('next').out.match(settingsAsk)?.[1], 'parallel_tests and strict_paths were');
+  fs.writeFileSync(file, `${old}answered: [parallel_tests, strict_paths]\n`);
+  assert.doesNotMatch(r.k('next').out, /OWNER/);
+});
+
+test('labels are gone from new tickets; an old ticket that has them still reads, and keeps them', () => {
+  const r = repo();
+  assert.match(r.k('new', 'Satu', '--labels', 'ui').out, /unknown option --labels/);
+  const id = ticket(r, 'Baru');
+  const file = r.k('show', id, '--path').out.trim();
+  assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /^labels:/m);
+  // A ticket written before: labels in its frontmatter.
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^lane: standard$/m, 'lane: standard\nlabels: [ui, laporan]'));
+  assert.equal(r.k('show', id).code, 0);
+  assert.match(r.k('ls').out, new RegExp(id));
+  assert.equal(r.k('set', id, 'priority=high').code, 0);
+  assert.match(fs.readFileSync(file, 'utf8'), /^labels: \[ui, laporan\]$/m, 'what an old ticket holds is not thrown away');
+  assert.match(r.k('set', id, 'labels=x').out, /"labels" is not a field that can be set/);
+  assert.doesNotMatch(r.k('next').out, /FIX/);
+});

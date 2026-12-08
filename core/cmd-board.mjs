@@ -65,6 +65,10 @@ export function init(argv) {
       'model_reviewer: inherit',
       'model_planner: inherit',
       '',
+      '# Settings the owner has answered, by name. Not yet: parallel_tests and strict_paths, which',
+      '# hold the safe values k2 init chose. `k2 next` asks about each one not listed here.',
+      'answered: []',
+      '',
     ].join('\n'),
   );
   // Keep runtime folders out of git without touching the project's .gitignore.
@@ -87,7 +91,6 @@ export function create(argv, { quick = false } = {}) {
     type: opt.type || 'task',
     priority: opt.priority || 'medium',
     lane: opt.lane || (quick ? 'light' : 'standard'),
-    labels: listArg(opt.labels),
     blocked_by: listArg(opt['blocked-by']).map((x) => B.findTicket(board, x).id),
     related: listArg(opt.related).map((x) => B.findTicket(board, x).id),
     touches: [],
@@ -526,14 +529,28 @@ export function nextActions(board) {
   return out;
 }
 
+// Settings k2 filled without asking, put to the owner once per board.
+export function settingsLine(board) {
+  const keys = B.unansweredSettings(board);
+  if (!keys.length) return null;
+  return [
+    `OWNER  settings.yml: ${keys.join(' and ')} ${keys.length === 1 ? 'was' : 'were'} never put to the owner; until then the board keeps the safe value${keys.length === 1 ? '' : 's'}. Ask once:`,
+    ...keys.map((k) => `       - ${B.OWNER_SETTINGS[k](board.settings)}`),
+    `       Then write the answer in ${path.join(board.dir, 'settings.yml')} and add ${keys.join(', ')} to its \`answered:\` list.`,
+  ].join('\n');
+}
+
 export function next() {
   const board = B.openBoard();
   const actions = nextActions(board);
+  const ask = settingsLine(board);
   if (actions.length) {
     console.log(actions.join('\n'));
+    if (ask) console.log(ask);
     if (!actions.some((a) => /^(DISPATCH|RESUME|START|LAND|WAIT|STUCK|FIX)/.test(a))) console.log('IDLE   no agent has anything to do: everything left waits for the owner. Put the OWNER lines and the inbox to them now.');
     return;
   }
+  if (ask) console.log(ask);
   const items = inboxItems(board);
   const backlog = B.listTickets(board, ['backlog']).length;
   const todo = B.listTickets(board, ['todo']).length;
