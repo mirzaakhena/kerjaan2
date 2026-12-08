@@ -34,9 +34,10 @@ export const DEFAULTS = {
   role_guard: true,
   done_when_limit: 8,
   model_worker_light: 'sonnet',
-  model_worker: 'inherit',
-  model_reviewer: 'inherit',
-  model_planner: 'inherit',
+  model_worker: 'sonnet',
+  model_worker_strict: 'opus',
+  model_reviewer: 'opus',
+  model_planner: 'opus',
   answered: [],
 };
 
@@ -51,7 +52,20 @@ export const OWNER_SETTINGS = {
     `strict_paths (now [${s.strict_paths.join(', ')}]): files where a mistake costs the most, so a ticket that changes one is raised to the strict lane (a reviewer, and its tests proven able to fail). For example [migrations/, src/auth/**, *.sql]; globs work as in .gitignore. Empty: no path makes a ticket strict.`,
 };
 
-export const unansweredSettings = (board) => Object.keys(OWNER_SETTINGS).filter((k) => !board.settings.answered.includes(k));
+const MODEL_KEYS = ['model_worker_light', 'model_worker', 'model_worker_strict', 'model_reviewer', 'model_planner'];
+
+// A board's models are asked only while it still follows the session's model
+// somewhere (`inherit`, which `k2 init` wrote before the per-role defaults);
+// a board made now already holds them and is not asked.
+export const OWNER_ASKS_WHEN = {
+  models: (s) => MODEL_KEYS.some((k) => s[k] === 'inherit'),
+};
+
+OWNER_SETTINGS.models = (s) =>
+  `models (now ${MODEL_KEYS.map((k) => `${k.slice(6)}: ${s[k]}`).join(', ')}): which model each role runs on. \`inherit\` makes a role follow the session's model, so a session opened on a cheaper model quietly lowers the planner and the reviewer too. The owner's choice of 8 December 2026: planner and reviewer opus; worker sonnet on the light and standard lanes, opus on strict (sonnet's rejection rate by the reviewer is then measured from the log). Offer these; the owner may keep inherit or pick sonnet, opus, haiku or a full model id.`;
+
+export const unansweredSettings = (board) =>
+  Object.keys(OWNER_SETTINGS).filter((k) => !board.settings.answered.includes(k) && (!OWNER_ASKS_WHEN[k] || OWNER_ASKS_WHEN[k](board.settings)));
 
 // The main worktree's root, from anywhere inside the repo or one of its worktrees.
 export function findRoot(cwd) {

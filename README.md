@@ -35,6 +35,14 @@ Its frontmatter holds `type`, `priority`, `lane`, `solo`, `blocked_by`,
 `related`, `touches` and `created`. `labels` was dropped, as nothing read it;
 an older ticket that has them still reads and keeps them.
 
+Each role runs on a model of its own, set in `settings.yml`: planner and
+reviewer `opus`; worker `sonnet` on the light and standard lanes, `opus` on
+strict (`model_worker_strict`); the foreman keeps the session's model. Any of
+them can be set to `inherit` (the session's model) or another model. The owner
+chose this on 8 December 2026. A board that still says `inherit` is asked once
+by `k2 next`. The model of every agent sent is written to the ticket's log, so
+the reviewer's rejection rate per model can be counted.
+
 ## How a ticket moves
 
 ```
