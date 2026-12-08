@@ -36,3 +36,8 @@ Bentuk ini dipilih pemilik (2026-12-08): "Bentuk ringan OK, sesuai usulanmu." Be
 ## Out of scope
 
 Saran dari pekerja atau reviewer; bentuk lengkap (catatan berstatus, penahanan antrean, penandaan usang).
+
+<!-- k2:record — written by k2 only; do not edit by hand -->
+
+## Decisions
+- 2026-12-08 moved to cancel: Digabung ke 261208102901 (jawaban pemilik Q1, 2026-12-08)

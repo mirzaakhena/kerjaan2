@@ -38,3 +38,6 @@ Cara pialang berbicara langsung kepada pemilik (tiket 261202104501); mengubah is
 ## Questions
 - Q1 [answered] Tiket ini lahir 2 Desember dari keluhan asumsi penuh nomor tiket. Sejak 8 Desember: asumsi teknis tidak sampai ke Anda dan asumsi bisnis disampaikan pialang dalam kata sehari-hari (261208135601); pertanyaan hanya keputusan bisnis (261208132801); peran worker sudah mewajibkan pertanyaan dipahami tanpa tiket dan pemeriksaan tangan berlangkah dari awal. A: batalkan, 'digantikan 261208135601 dan 261208132801'; dua contoh buruk dari skeleto tak masuk teks aturan. B: tetap di backlog, dinilai ulang setelah keduanya masuk main. C: gabung ke 261208135601; tiket itu melewati 8 butir. Rekomendasi A: keluhan asalnya hilang bersama keputusan asumsi.
   → A — batalkan, digantikan 261208135601 dan 261208132801. (owner, 2026-12-08)
+
+## Decisions
+- 2026-12-08 moved to cancel: Digantikan 261208135601 dan 261208132801 (jawaban pemilik Q1, 2026-12-08)
