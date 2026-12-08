@@ -1,3 +1,5 @@
 {"t":"2026-12-08 16:24:37","event":"created","status":"backlog","session":"fdf80935-ff6c-4740-aca5-93b5892beb9f"}
 {"t":"2026-12-08 23:21:02","event":"question","key":"Q1","blocking":true,"session":"f11f262b-dca7-4717-84e4-60f10a50b2f2","by":"planner:a72e8d9f21b583d6e"}
 {"t":"2026-12-08 23:55:13","event":"answer","key":"Q1","session":"f11f262b-dca7-4717-84e4-60f10a50b2f2"}
+{"t":"2026-12-09 05:30:21","event":"question","key":"Q2","blocking":true,"session":"9ed92da5-0bb1-471f-966e-f34f8cc0f98d","by":"planner:ad2e14d1b1ad2424f"}
+{"t":"2026-12-09 05:36:13","event":"answer","key":"Q2","session":"9ed92da5-0bb1-471f-966e-f34f8cc0f98d"}

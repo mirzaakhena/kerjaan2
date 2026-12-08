@@ -1,3 +1,6 @@
-goal: Teks yang dibaca agen punya ruang di bawah anggaran katanya, dan aturan yang ditulis di beberapa tempat tidak bisa berbeda diam-diam
+goal: Pemilik melihat keadaan tiket review lewat lampu di kartu dan bisa memantau tes yang sedang berjalan dari Board
 order:
-  - 261209043702   # Deskripsi skill kerjaan2 dipadatkan tanpa membuatnya jarang terpanggil
+  - 261208163701   # Kartu review menampilkan keadaannya dengan lampu di kaki kartu
+  - 261208151201   # Viewer memperlihatkan tes yang sedang berjalan seperti defragment cakram
+together:
+  - 261209043702 261208163701: tiket itu hanya mengubah skills/kerjaan2/SKILL.md dan tests/k2.test.mjs, tiket ini hanya viewer/ dan tests/viewer.test.mjs
