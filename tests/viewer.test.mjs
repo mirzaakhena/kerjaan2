@@ -2270,6 +2270,8 @@ test('every line of a trail reads as words: no missing field shows as "undefined
   assert.deepEqual(text({ event: 'held', reason: 'question Q1 is not answered' }).slice(0, 2), ['Merge held', 'question Q1 is not answered']);
   assert.deepEqual(text({ event: 'integrate', conflict: true }).slice(0, 2), ['Main moved: bringing it in', 'conflict with main']);
   assert.deepEqual(text({ event: 'integrate', conflict: false }).slice(0, 2), ['Main moved: bringing it in', 'the tests failed on the merged content']);
+  assert.deepEqual(text({ event: 'integrated', commit: 'abc1234', reviewer: false, why: 'only the conflicts in app.txt were resolved' }), ['Main brought in: no reviewer needed', 'at abc1234 · only the conflicts in app.txt were resolved', 'good']);
+  assert.deepEqual(text({ event: 'integrated', commit: 'abc1234', reviewer: true, why: 'it changes b.txt' }).slice(0, 2), ['Main brought in', 'at abc1234 · it changes b.txt']);
   assert.deepEqual(text({ event: 'something-new' }).slice(0, 2), ['something-new', '']);
   const shapes = [
     { event: 'created' }, { event: 'moved', to: 'todo' }, { event: 'started' }, { event: 'agent', role: 'worker' }, { event: 'test', exit: 0 }, { event: 'check', n: 1 },
@@ -3307,6 +3309,35 @@ const replayModel = () => {
   return box.K2Replay;
 };
 const columnsAt = (model, t) => Object.fromEntries([...model.at(t)].map(([id, x]) => [id, x.status]));
+
+test('the history of a board: a ticket brought up to date with no reviewer (only a conflict resolved) ends where it landed', async () => {
+  const root = workspace();
+  const r = repo(root, 'toko');
+  const a = plainTicket(r, 'Baris dari A', 'light');
+  const b = plainTicket(r, 'Baris dari B', 'light');
+  for (const [id, line] of [[a, 'line A\n'], [b, 'line B\n']]) {
+    assert.equal(r.k('start', id).code, 0);
+    const wt = wtOf(r, id);
+    fs.writeFileSync(path.join(wt, 'app.txt'), line);
+    sh(wt, 'git', ['commit', '-qam', `work ${id}`]);
+    assert.equal(r.k('check', id, '1', 'terlihat').code, 0);
+    assert.equal(r.k('handoff', id, 'Mengubah baris.').code, 0);
+    assert.equal(sh(wt, K2, ['submit', id]).code, 0);
+  }
+  assert.match(r.k('land', a).out, /LANDED/);
+  assert.match(r.k('land', b).out, /INTEGRATE/);
+  const wb = wtOf(r, b);
+  sh(wb, 'git', ['merge', 'main']);
+  fs.writeFileSync(path.join(wb, 'app.txt'), 'line A and B\n');
+  sh(wb, 'git', ['commit', '-qam', 'gabung']);
+  assert.match(sh(wb, K2, ['submit', b]).out, /No reviewer/);
+  assert.match(r.k('land', b).out, /LANDED/);
+  const s = await serve(root);
+  const h = (await get(s, '/api/p/toko/history')).body;
+  const steps = h.tickets.find((t) => t.id === b).steps.map((x) => `${x.status}:${x.event}`);
+  assert.deepEqual(steps, ['todo:created', 'in_progress:started', 'review:submitted', 'done:landed']);
+  assert.ok(h.events.some((e) => e.ticket === b && e.event === 'integrated' && e.reviewer === false));
+});
 
 test('the history of a board: every column each ticket went through, rejections and a cancel included, ending where the board is now', async () => {
   const root = workspace();

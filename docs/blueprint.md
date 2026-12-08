@@ -268,7 +268,7 @@ Yang terjadi saat giliran tiba:
 | main tidak berubah sejak `submit` | langsung merge | nol |
 | main berubah, gabung bersih | CLI menggabung, menjalankan uji sendiri, lalu merge | nol |
 | gabung bersih tetapi uji merah | kembali ke pengerja, mode integrasi | pengerja |
-| konflik | kembali ke pengerja, mode integrasi | pengerja + peninjau (hanya bagian konflik) |
+| konflik | kembali ke pengerja, mode integrasi | pengerja; peninjau hanya bila pengerja mengubah di luar berkas yang bentrok (A4-2, 8 Desember 2026) |
 
 **`done` berarti sudah masuk main.** Tiket yang lolos tetap di `review`
 bertanda **lolos, belum di-merge** sampai `k2 land` berhasil, juga selama
@@ -334,8 +334,9 @@ berkasnya dibatasi ±60 baris.
 | | Bawaan |
 |---|---|
 | worker `light` | `sonnet` |
-| worker `standard`, `strict` | model sesi |
-| reviewer, planner | model sesi |
+| worker `standard` | `sonnet` (diubah 8 Desember 2026, lihat bagian terakhir) |
+| worker `strict` | `opus` (idem) |
+| reviewer, planner | `opus` (idem) |
 
 **Anggaran teks aturan: 6.000 kata** untuk skill dan semua peran, dijaga oleh uji.
 
@@ -538,6 +539,8 @@ Semuanya diperbaiki di 0.10.0 atas keputusan pemilik. Yang mengubah rancangan:
   dinilai peninjau (atau yang lolos gerbang, di jalur `light`). Commit sesudah
   itu mengembalikan tiket ke pengerjanya untuk diserahkan ulang. Apa pun yang
   diubah pengerja saat membawa main masuk dilihat peninjau, di jalur mana pun.
+  (Diganti A4-2, 8 Desember 2026: penyelesaian bentrokan saja tidak lagi
+  dilihat peninjau; lihat "Keputusan agenda pendukung".)
 - **Agen yang menghilang tidak memacetkan tiket.** `k2 next` menyebutnya
   `STUCK` setelah `stuck_after_minutes`; `k2 release` membebaskan langkahnya;
   `--stopped` menyerahkan tiket kepada pemilik.
@@ -1340,8 +1343,15 @@ Semuanya pemilik, 8 Desember 2026.
   76 pemeriksaan ulang lolos). Kata pemilik: "saya suka kalau bisa
   mempercepat proses, meskipun berisiko". **Mengganti** keputusan 0.10.0 di
   bagian "Tinjauan independen atas 0.9.0" ("apa pun yang diubah pengerja saat
-  membawa main masuk dilihat peninjau, di jalur mana pun"). Tiket: tidak
-  disebut di sumber.
+  membawa main masuk dilihat peninjau, di jalur mana pun"). Tiket
+  261208175101. Arti "hanya bentrokan" (jawaban pemilik atas Q1 tiket itu,
+  8 Desember 2026): dinilai mesin per berkas; hasil worker hanya boleh
+  berbeda dari penggabungan otomatis git di berkas yang tadinya bentrok, dan
+  cabang hanya bertambah commit penggabungan main sejak commit yang lolos.
+  Perubahan lain di dalam berkas yang bentrok ikut lolos tanpa reviewer;
+  risiko itu diterima pemilik. Tanpa `test_command` reviewer tetap dikirim.
+  Setiap integrasi mencatat di `## Decisions` tiket dan di jejaknya apakah
+  reviewer dilewati dan alasannya.
 - **A4-3, galangan 3D.** Dipisah dari paket utama menjadi semacam plugin yang
   membaca data viewer yang sama; dikerjakan saat menyusun repo baru. Kata
   pemilik: galangan "adalah gimmick saja dan has nothing todo with project at
@@ -1436,6 +1446,29 @@ Keputusan pemilik 8 Desember 2026 (A4-1, A4-6, dan Q1, Q2 tiket ini):
 - `worktree_teardown` dan `priority` tetap. `worktree_teardown` justru
   dibutuhkan untuk mematikan container per worktree; ini **menggantikan**
   usulan audit K12 untuk membuangnya.
+
+## Model per peran dikunci (tiket 261208104301)
+
+Keputusan pemilik 8 Desember 2026 (Q1, Q2 tiket ini). Mengganti tabel "Model
+per peran" di atas: sesi yang dibuka dengan Sonnet membuat planner dan
+reviewer ikut turun tanpa disadari, jadi bawaannya dikunci.
+
+- Bawaan (kode dan `settings.yml` dari `k2 init`): `model_planner: opus`,
+  `model_reviewer: opus`, `model_worker: sonnet` (lajur standard),
+  `model_worker_light: sonnet`, dan setelan baru `model_worker_strict: opus`.
+  Semua bisa diubah per proyek, termasuk ke `inherit`. Mandor tetap model
+  sesi yang dipilih pemilik.
+- Worker standard dicoba dengan Sonnet; tingkat penolakan reviewer (15,6%
+  dari tiket yang ditinjau, `docs/audit-kemampuan.md` [C3]) diukur ulang.
+- Papan lama yang masih menulis `inherit` ditanya sekali lewat baris `OWNER`
+  `k2 next` yang sama dengan pertanyaan `parallel_tests` dan `strict_paths`
+  (entri `models` di `OWNER_SETTINGS`), sampai `models` ada di `answered:`.
+  Papan baru sudah memegang bawaan baru dan tidak ditanya. Setelan papan
+  mana pun, termasuk papan repo ini, tidak diubah oleh tiket ini.
+- Hook `agent-sent` mencatat `model` (nilai parameter `model` pada alat
+  Agent, atau `inherit` bila tidak diberikan) pada peristiwa `agent` di jejak
+  tiket, supaya `docs/audit/hitung.mjs` kelak menghitung penolakan per model.
+  Tidak ada tampilan baru.
 
 ## Anggaran kata per pembaca (tiket 261208180501)
 

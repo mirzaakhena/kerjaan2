@@ -216,9 +216,13 @@ test('two tickets side by side: the first lands at once, the second is brought u
   const open = r.kIn(wb, 'submit', b);
   assert.match(open.out, /merge is not finished/);
   fs.writeFileSync(path.join(wb, 'app.txt'), 'line A and B\nline two\nline three\n');
-  sh(wb, 'git', ['add', 'app.txt']);
+  // beyond the conflict: a file git merged by itself is touched too
+  fs.writeFileSync(path.join(wb, 'check.js'), `${fs.readFileSync(path.join(wb, 'check.js'), 'utf8')}// ikut diubah\n`);
+  sh(wb, 'git', ['add', 'app.txt', 'check.js']);
   sh(wb, 'git', ['commit', '-q', '--no-edit']);
-  assert.match(r.kIn(wb, 'submit', b).out, /INTEGRATED .*A reviewer looks at what you changed/s);
+  assert.match(r.kIn(wb, 'submit', b).out, /INTEGRATED .*A reviewer looks at what you changed.*it changes check\.js beyond what git merged by itself/s);
+  assert.match(r.k('show', b).out, /integration 1 at [0-9a-f]+: a reviewer looks at it, by k2: it changes check\.js/);
+  assert.match(r.k('history', b).out, /integrated\s+brought up to date at [0-9a-f]+; a reviewer looks at it: it changes check\.js/);
   assert.match(r.k('next').out, /reviewer .*look only at what its worker changed/);
   const rb = r.k('brief', b, '--role', 'reviewer').out;
   assert.match(rb, /Only what changed after this ticket passed/);
@@ -254,8 +258,11 @@ test('the merge queue: tickets land in the order they passed, and the front keep
   fs.writeFileSync(path.join(wts[1], 'app.txt'), 'line 0 and 1\n');
   sh(wts[1], 'git', ['add', '-A']);
   sh(wts[1], 'git', ['commit', '-q', '--no-edit']);
-  assert.match(r.kIn(wts[1], 'submit', b).out, /INTEGRATED .*A reviewer looks/s, 'a conflict resolved by hand gets a reviewer on every lane');
-  r.k('verdict', b, 'pass', '--note', 'kedua baris terjaga');
+  const skipped = r.kIn(wts[1], 'submit', b).out;
+  assert.match(skipped, /INTEGRATED .*No reviewer: only the conflicts in app\.txt were resolved, and the tests passed on the merged state/s, 'only a conflict resolved: no reviewer (A4-2)');
+  const next = r.k('next').out;
+  assert.ok(!/DISPATCH reviewer/.test(next), next);
+  assert.match(next, new RegExp(`LAND   ${b} is at the front of the merge queue`));
   assert.match(r.k('land', b).out, /LANDED/);
   assert.match(r.k('land', c).out, /LANDED/);
   const h = r.k('history', b).out;
@@ -263,7 +270,41 @@ test('the merge queue: tickets land in the order they passed, and the front keep
   assert.match(h, /→ review\s+submitted/);
   assert.match(h, /→ done\s+landed/);
   assert.match(h, /integrate\s+main moved before it could land \(conflict\)/);
+  assert.match(h, /integrated\s+brought up to date at [0-9a-f]+; no reviewer: only the conflicts in app\.txt were resolved/);
   assert.match(h, /landed in main/);
+  assert.match(r.k('show', b).out, /integration 1 at [0-9a-f]+: no reviewer, by k2: only the conflicts in app\.txt were resolved/);
+});
+
+test('after a conflict: a file git merged line by line on its own must stay as git merged it, or a reviewer looks', () => {
+  for (const extra of [false, true]) {
+    const r = repo();
+    const a = ticket(r, 'Baris pertama dan berkas c dari A', { lane: 'light' });
+    const b = ticket(r, 'Baris ketiga dan berkas c dari B', { lane: 'light' });
+    r.k('start', a);
+    r.k('start', b);
+    fs.writeFileSync(path.join(wtOf(r, a), 'c.txt'), 'c dari A\n');
+    r.kIn(work(r, a, 'app.txt', 'line A\nline two\nline three\n'), 'submit', a);
+    fs.writeFileSync(path.join(wtOf(r, b), 'c.txt'), 'c dari B\n');
+    const wb = work(r, b, 'app.txt', 'line one\nline two\nline B\n');
+    r.kIn(wb, 'submit', b);
+    assert.match(r.k('land', a).out, /LANDED/);
+    assert.match(r.k('land', b).out, /INTEGRATE .* conflicts in c\.txt/);
+    sh(wb, 'git', ['merge', 'main']);
+    assert.equal(fs.readFileSync(path.join(wb, 'app.txt'), 'utf8'), 'line A\nline two\nline B\n', 'git merged app.txt by itself');
+    fs.writeFileSync(path.join(wb, 'c.txt'), 'c dari A dan B\n');
+    if (extra) fs.writeFileSync(path.join(wb, 'app.txt'), 'line A\nline two, diubah\nline B\n');
+    sh(wb, 'git', ['add', '-A']);
+    sh(wb, 'git', ['commit', '-q', '--no-edit']);
+    const out = r.kIn(wb, 'submit', b).out;
+    if (extra) {
+      assert.match(out, /A reviewer looks .*it changes app\.txt beyond what git merged by itself/s);
+      assert.match(r.k('next').out, new RegExp(`DISPATCH reviewer for ${b}`));
+    } else {
+      assert.match(out, /No reviewer: only the conflicts in c\.txt were resolved/);
+      assert.ok(!/DISPATCH reviewer/.test(r.k('next').out));
+      assert.match(r.k('land', b).out, /LANDED/);
+    }
+  }
 });
 
 test('a held merge steps out of the merge queue, and rejoins at the back once cleared', () => {
@@ -1789,4 +1830,71 @@ test('labels are gone from new tickets; an old ticket that has them still reads,
   assert.match(fs.readFileSync(file, 'utf8'), /^labels: \[ui, laporan\]$/m, 'what an old ticket holds is not thrown away');
   assert.match(r.k('set', id, 'labels=x').out, /"labels" is not a field that can be set/);
   assert.doesNotMatch(r.k('next').out, /FIX/);
+});
+
+// ----- model per role (ticket 261208104301) -----
+
+const modelOf = (out, role) => out.match(new RegExp(`DISPATCH ${role} .*\\n.*subagent_type=kerjaan2:${role}( model=(\\S+))? run_in_background`))?.[2] ?? null;
+
+test('a new board holds the per-role models, and next dispatches each role and lane with its own', () => {
+  const r = repo();
+  const text = fs.readFileSync(path.join(r.dir, '.kerjaan2', 'settings.yml'), 'utf8');
+  for (const line of ['model_worker_light: sonnet', 'model_worker: sonnet', 'model_worker_strict: opus', 'model_reviewer: opus', 'model_planner: opus']) assert.match(text, new RegExp(`^${line}$`, 'm'));
+  assert.doesNotMatch(r.k('next').out, /models \(now/, 'a new board is not asked');
+  assert.match(r.k('brief', '--role', 'planner').out, /^# k2 brief/m);
+  const seen = {};
+  for (const lane of ['light', 'standard', 'strict']) {
+    const id = ticket(r, `Tiket ${lane}`, { lane });
+    r.k('start', id);
+    seen[lane] = modelOf(r.k('next').out.split('\n').filter((l, i, a) => a.slice(0, i + 4).some((x) => x.includes(id))).join('\n'), 'worker');
+    r.k('release', id, 'worker');
+  }
+  assert.deepEqual(seen, { light: 'sonnet', standard: 'sonnet', strict: 'opus' });
+});
+
+test('the reviewer is dispatched on the reviewer model, and a setting can go back to inherit', () => {
+  const r = repo();
+  const id = ticket(r, 'Ubah baris kedua');
+  r.k('start', id);
+  r.k('agent', id, 'worker', 'w1');
+  const wt = work(r, id, 'app.txt', 'line one\nline 2\nline three\n');
+  assert.match(r.kIn(wt, 'submit', id).out, /It is in review/);
+  assert.equal(modelOf(r.k('next').out, 'reviewer'), 'opus');
+  const file = path.join(r.dir, '.kerjaan2', 'settings.yml');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^model_reviewer: opus$/m, 'model_reviewer: inherit'));
+  assert.equal(modelOf(r.k('next').out, 'reviewer'), null, 'inherit prints no model');
+});
+
+test('a board that still says inherit is asked about models once, with the other questions, until answered', () => {
+  const r = repo({ settings: { model_worker: 'inherit', model_reviewer: 'inherit', model_planner: 'inherit' } });
+  const file = path.join(r.dir, '.kerjaan2', 'settings.yml');
+  const next = r.k('next').out;
+  assert.equal(next.match(settingsAsk)?.[1], 'parallel_tests, strict_paths and models were');
+  assert.match(next, /models \(now .*worker: inherit.*reviewer: inherit.*planner: inherit\)/);
+  assert.match(next, /add parallel_tests, strict_paths, models to its `answered:` list/);
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^answered: \[\]$/m, 'answered: [parallel_tests, strict_paths]'));
+  assert.equal(r.k('next').out.match(settingsAsk)?.[1], 'models was');
+  // Answered by keeping inherit: not asked again.
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^answered: .*$/m, 'answered: [parallel_tests, strict_paths, models]'));
+  assert.doesNotMatch(r.k('next').out, /OWNER/);
+  // A board from before model_worker_strict existed gets the new default for it.
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^model_worker_strict:.*\n/m, ''));
+  const id = ticket(r, 'Tiket strict', { lane: 'strict' });
+  r.k('start', id);
+  assert.equal(modelOf(r.k('next').out, 'worker'), 'opus');
+});
+
+test('the hook records the model an agent was sent with in the ticket log, for the audit', () => {
+  const r = repo();
+  const id = ticket(r, 'Dicatat modelnya');
+  r.k('start', id);
+  const sent = (payload) => sh(r.dir, K2, ['hook', 'agent-sent'], JSON.stringify({ cwd: r.dir, ...payload }));
+  const events = () => fs.readFileSync(path.join(r.dir, '.kerjaan2', 'log', `${id}.jsonl`), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((e) => e.event === 'agent');
+  sent({ tool_name: 'Agent', tool_input: { subagent_type: 'kerjaan2:worker', model: 'sonnet', prompt: `Ticket ${id}.` }, tool_response: { agentId: 'pekerja1' } });
+  assert.deepEqual(events().map((e) => [e.role, e.agent, e.model]), [['worker', 'pekerja1', 'sonnet']]);
+  r.k('release', id, 'worker');
+  sent({ tool_name: 'Agent', tool_input: { subagent_type: 'kerjaan2:worker', prompt: `Ticket ${id}.` }, tool_response: { agentId: 'pekerja2' } });
+  assert.equal(events().at(-1).model, 'inherit', 'no model given: the session\'s, written as inherit');
+  r.k('agent', id, 'reviewer', 'rv1');
+  assert.equal(events().at(-1).model, undefined, 'k2 agent by hand records none');
 });

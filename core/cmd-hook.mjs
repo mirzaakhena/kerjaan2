@@ -175,7 +175,7 @@ function agentSent(inp) {
   if (!role || !agentId) return;
   const transcript = transcriptOf(inp, agentId);
   // A hook has ten seconds: if the board is busy that long, the foreman's own `k2 agent` records it.
-  B.withLock(board, 'board', () => bind(board, t, role, agentId, transcript), { waitMs: 6000 });
+  B.withLock(board, 'board', () => bind(board, t, role, agentId, transcript, inp.tool_name === 'SendMessage' ? undefined : String(ti.model || 'inherit')), { waitMs: 6000 });
 }
 
 // ----- the role guard -----
