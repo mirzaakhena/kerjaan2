@@ -2631,3 +2631,42 @@ test('a backlog idea may be only a title and a Background: the board reads it, k
   assert.match(mv.out, /Done when has no item/);
   assert.match(r.k('quick', 'Kecil').out, /Request and Done when/);
 });
+
+// Owner, 2026-12-08 (ticket 261208162001, Q1 A): lessons are kept by relevance
+// through an audit apart from the work, never dropped for their age; IDLE
+// offers the audit while they run past 400 words, a trigger, not a cutter.
+test('k2 learn keeps every lesson: the 61st drops nothing', () => {
+  const r = repo();
+  for (let i = 1; i <= 61; i++) r.k('learn', `pelajaran nomor ${i}`);
+  const lines = fs.readFileSync(path.join(r.dir, '.kerjaan2', 'lessons.md'), 'utf8').split('\n').filter((l) => l.startsWith('- '));
+  assert.equal(lines.length, 61);
+  assert.equal(lines[0], '- pelajaran nomor 1');
+  assert.ok(!/keeps the last/.test(fs.readFileSync(path.join(r.dir, '.kerjaan2', 'lessons.md'), 'utf8')));
+});
+
+test('IDLE offers a lessons audit with the word count once the lessons pass 400 words, on both ways to IDLE', () => {
+  const offer = /^ {7}Lessons: (\d+) words .*audit/m;
+  const r = repo();
+  // 20 lessons of 20 words each, as printed ("- " and 19 words): exactly 400, no offer
+  for (let i = 1; i <= 20; i++) r.k('learn', `pelajaran ${i} ${'kata '.repeat(17).trim()}`);
+  let next = r.k('next').out;
+  assert.match(next, /^IDLE   nothing to dispatch/m);
+  assert.ok(!offer.test(next), next);
+  r.k('learn', 'satu lagi');
+  next = r.k('next').out;
+  assert.equal(next.match(offer)?.[1], '403', next);
+  assert.ok(next.indexOf('IDLE') < next.search(offer), 'the offer belongs to IDLE');
+  // the other IDLE: only the owner's answers are left
+  const id = ticket(r, 'Ditahan', { lane: 'light' });
+  r.k('start', id);
+  r.k('ask', id, '--blocking', 'Boleh? Saran: ya');
+  r.kIn(work(r, id, 'h.txt', 'x\n'), 'submit', id);
+  next = r.k('next').out;
+  assert.match(next, /IDLE   no agent has anything to do/);
+  assert.equal(next.match(offer)?.[1], '403', next);
+  // while agents still have work, no offer
+  const busy = ticket(r, 'Sibuk', { lane: 'light' });
+  next = r.k('next').out;
+  assert.match(next, new RegExp(`START  ${busy}`));
+  assert.ok(!offer.test(next), next);
+});

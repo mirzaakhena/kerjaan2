@@ -1666,3 +1666,27 @@ bentrok karena `k2 next` mengisi setiap ruang kosong.
   sedang dikerjakan; teks lama "tiket yang sekadar menyentuh berkas sama
   boleh berdampingan, antrean merge yang menyelesaikannya" dibuang dari
   peran planner.
+
+## Audit pelajaran dan memori, terpisah dari pengerjaan (tiket 261208162001)
+
+Keputusan pemilik (8 Desember 2026, audit K4/N9, P17, Q1 tiket ini):
+
+- Pelajaran (`lessons.md`) dirawat menurut **relevansi**, bukan jumlah kata.
+  Batas 60 baris dibuang (Q1 A): `k2 learn` tidak lagi membuang pelajaran
+  tertua; pelajaran hanya hilang lewat audit.
+- `k2 next` di `IDLE` menambah satu baris yang menawarkan audit beserta jumlah
+  kata pelajaran selama pelajaran lebih dari **400 kata** (cara hitung sama
+  dengan brief). Batas itu pemicu, bukan pemotong. Pemilik juga bisa meminta
+  audit kapan saja.
+- Pialang menilai tiap pelajaran (masih relevan, basi, digabung, atau dipindah
+  ke dokumen proyek) dengan alasan satu baris; pemilik menyetujui secara
+  keseluruhan dan hanya menilai satu per satu yang menyentuh cara kerja
+  pemilik atau aturan bisnis. Hasilnya diterapkan pialang dengan menyunting
+  `lessons.md` lalu `k2 commit-board`; tidak ada perintah baru.
+- Memori Claude proyek (`~/.claude/projects/<proyek>/memory/`, fitur Claude
+  Code, bukan milik papan) diaudit di sesi yang sama. Pembagian: pelajaran
+  untuk agen pekerja (jebakan proyek), memori untuk sesi pialang (cara kerja
+  dan preferensi pemilik); satu fakta di satu tempat.
+
+**Mengganti**: "berkasnya dibatasi ±60 baris" di bagian peran dan "dibatasi
+ukurannya" di tata letak `.kerjaan2/`.

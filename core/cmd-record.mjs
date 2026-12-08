@@ -283,7 +283,9 @@ function defect(pos) {
   });
 }
 
-const LESSON_LIMIT = 60;
+// Lessons are kept by relevance, never dropped for their age: they leave only
+// through the lessons audit (owner, 2026-12-08, ticket 261208162001 Q1).
+export const LESSONS_AUDIT_WORDS = 400;
 
 export function learn(argv) {
   const { pos } = parseArgs(argv);
@@ -295,9 +297,8 @@ export function learn(argv) {
     const file = path.join(board.dir, 'lessons.md');
     const lines = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').filter((l) => l.startsWith('- ')) : [];
     lines.push(`- ${text}`);
-    const kept = lines.slice(-LESSON_LIMIT);
-    fs.writeFileSync(file, `# Lessons\n\nWhat earlier tickets learned about this project. Newest last; k2 keeps the last ${LESSON_LIMIT}.\n\n${kept.join('\n')}\n`);
-    console.log(`lesson recorded (${kept.length} kept)`);
+    fs.writeFileSync(file, `# Lessons\n\nWhat earlier tickets learned about this project. Newest last; a lesson leaves only through the lessons audit.\n\n${lines.join('\n')}\n`);
+    console.log(`lesson recorded (${lines.length} in all)`);
   });
 }
 
@@ -306,3 +307,6 @@ export function lessons(board) {
   if (!fs.existsSync(file)) return [];
   return fs.readFileSync(file, 'utf8').split('\n').filter((l) => l.startsWith('- '));
 }
+
+// The lessons' words as a brief prints them.
+export const lessonWords = (board) => lessons(board).join(' ').split(/\s+/).filter(Boolean).length;

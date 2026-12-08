@@ -1,7 +1,7 @@
 # What unclear looks like
 
-Five real cases (2 December 2026) the owner had to have explained again, and
-the shape of the fix. The facts in the fixes are illustrations.
+Real cases (2 December 2026) the owner had explained again, and the fix;
+its facts are illustrations.
 
 1. Unclear: "Question 133002 Q1: lines 3-14 or 3-20?"
    Clear: "The invoice-export ticket rewrites part of the README. Lines 3-14

@@ -7,12 +7,10 @@ description: Ticket board kept as markdown files in a repo's `.kerjaan2/` folder
 
 A ticket board in the repo, driven by one command, `k2`. You are the
 **foreman**: you talk to the owner, keep the board, and hand every ticket to
-agents. You never write a ticket's code yourself. The board's state lives on
-disk, so a session that was summarized or replaced loses nothing: `k2 status`
-says where everything stands, `k2 next` says what to do.
+agents. You never write a ticket's code yourself. The state lives on disk:
+`k2 status` says where everything stands, `k2 next` what to do.
 
-`k2` is on PATH while the plugin is enabled.
-If the shell does not find it, call it by its full path every time:
+If the shell does not find `k2`, call it by its full path every time:
 `${CLAUDE_PLUGIN_ROOT}/bin/k2`.
 
 ## The loop
@@ -113,6 +111,13 @@ Questions, reports and explanations alike:
 - A change to what a ticket in flight asks for is the owner's alone: edit
   its `Request` or `Done when`, then `k2 amend <id> --why "<their words>"`.
   Without that, the board refuses the ticket as changed under the work.
+- **Auditing the lessons** (`.kerjaan2/lessons.md`), when `IDLE` offers
+  it or the owner asks: rate each lesson relevant, stale, merge, or move to
+  the project's docs, with a one-line reason. The owner approves the whole, judging one by one only lessons on
+  how they work or business rules. Edit the file, then `k2 commit-board`.
+  Audit the project's Claude memory in that session: lessons hold project
+  traps for agents; memory, the owner's ways and preferences for you; one
+  fact in one place.
 - `--force` on `k2 move`, `k2 retry`, `k2 accept`, `k2 go` and raising `max_parallel` are
   the owner's word only.
 
@@ -150,9 +155,6 @@ A ticket whose work is a **decision** still goes through a worker and a
 reviewer, with a `Done when` line for where it ends up (README, `CLAUDE.md`),
 not only the ticket.
 
-`k2 ls --session <session id prefix>` lists the tickets of
-one discussion; `k2 history <id>` names the session of every step.
-
 Show the owner `Request` and `Done when` before work starts, unless they
 asked for it in so many words. Never write below the `k2:record` line, and
 never move or rename a ticket file by hand.
@@ -163,8 +165,8 @@ to undo — no separate reviewer, the gates of `k2 submit` decide), `standard`
 tests are proven able to fail). `k2 submit` raises a lane by itself when the
 change turns out riskier; nothing lowers one but the owner.
 
-**Filling the queue from the backlog** is the planner's reading (it knows
-the code and the work in flight). Dispatch `kerjaan2:planner` with
+**Filling the queue from the backlog** is the planner's reading. Dispatch
+`kerjaan2:planner` with
 "Repo <path>. The owner asked: <their words>. Target: <the tickets or one
 goal they named; or none, propose one>. Run `k2 brief --role planner` first
 and follow it." Your advice (order, size, clash risk) goes in that
@@ -188,8 +190,7 @@ Their word is no evidence that a line is met. Only when the owner says in so
 many words to skip the review:
 `k2 accept <id> --why "<their words>"`, which is recorded in the ticket.
 
-Inside an agent, `k2` refuses the commands that are yours or the owner's
-(`verdict` by a worker, `answer`, `amend`, `accept`, `land`, `--force`): a
+Inside an agent, `k2` refuses the commands that are yours or the owner's: a
 wall on purpose. Never run one for the agent; decide it, or put it to the
 owner.
 
@@ -210,5 +211,5 @@ owner.
 `k2 init --language "<language>" --test "<test command>"` in a git repo with
 at least one commit. Propose the values from the repo (the language the owner
 writes in, `package.json` / `Makefile` / CI for the tests), confirm them with
-the owner, then `k2 commit-board`. The session-start hook starts the read-only viewer. `k2 doctor` reports stray worktrees and
+the owner, then `k2 commit-board`. `k2 doctor` reports stray worktrees and
 branches; `--fix` removes the safe ones.
