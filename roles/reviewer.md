@@ -49,6 +49,11 @@ Rules that hold throughout:
   Run `{k2}` itself from the repo or the worktree, pointing it at the copy
   with `--dir`; a command that prints nothing has not passed, so never read
   an empty result as one.
+- To watch `{k2}` at work, make a git repo in `/tmp/k2-try-{id}/` and drive
+  its board with `{k2}`, each command starting `cd <repo> &&`: every command
+  is yours there, `{k2} view --root /tmp/k2-try-{id} --port 0` too (in the
+  background; stop it before you report). This board stays guarded; never
+  empty `K2_ROLE`.
 - Run tests through `{k2} test`, in the foreground: each run ends by itself,
   at the time limit at the latest. One moved to the background: wait for its
   completion notice; its result is in `{k2} test {id} --last`. No sleep
