@@ -1066,6 +1066,22 @@ test('the foreman explains from the situation, not from internal codes, and agen
   }
 });
 
+test('the planner works on the owner\'s target, answers the foreman\'s advice and may object; the owner decides', () => {
+  const root = path.join(path.dirname(K2), '..');
+  const read = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\s+/g, ' ');
+  const skill = read('skills/kerjaan2/SKILL.md');
+  assert.match(skill, /Target: <the tickets or one goal they named; or none, propose one>/);
+  assert.match(skill, /Your advice \(order, size, clash risk\) goes in that message with reason and evidence, never into a ticket/);
+  assert.match(skill, /Its objections, and advice it did not follow that changes something real, go to the owner with both views, one at a time/);
+  const planner = read('roles/planner.md');
+  assert.match(planner, /Without one, propose one in your report's `Target:` line; the owner approves or replaces it/);
+  assert.match(planner, /Prepare only the target's tickets/);
+  assert.match(planner, /the decision stays yours/);
+  assert.match(planner, /never move, hold back or cancel a ticket on your own objection/);
+  const report = planner.slice(planner.indexOf('K2 planner:'));
+  for (const line of ['Target:', 'Advice:', 'Objections:']) assert.ok(report.includes(line), line);
+});
+
 // ----- found by the independent review of 0.9.0 -----
 
 const passLight = (r, title, file, content) => {
