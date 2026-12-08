@@ -29,7 +29,6 @@ const COMMANDS = {
   ask: record.ask,
   answer: record.answer,
   assume: record.assume,
-  confirm: record.confirm,
   overturn: record.overturn,
   decide: record.decide,
   check: record.check,
@@ -63,7 +62,7 @@ Work      start <id> · brief <id> --role worker|reviewer · brief --role planne
           submit <id> · verdict <id> pass|reject [--fail 2,3] --note "..." · land <id>
           agent <id> worker|reviewer <agentId> (by hand only without the hook) · release <id> [worker|reviewer] [--stopped "..."] · retry <id> · accept <id> --why "..." · amend <id> --why "..." · go <id>
 Record    ask <id> [--blocking] "<question>" · answer <id> Q1 "<answer>"
-          assume <id> "<assumption>" --why "..." [--undo "..."] · confirm|overturn <id> A1|all
+          assume <id> "<assumption>" --business|--technical --why "..." [--undo "..."] · overturn <id> A1|all
           decide <id> "<decision>" · check <id> <n> "<evidence>" · uncheck <id> <n> · void <id> <n> "<decision>"
           manual <id> <n> "<steps>" · manual <id> ok|failed M1 · handoff <id> "<text>"
           followup <id> "<problem>" · followup <id> ticketed|declined F1 · learn "<one line>"

@@ -835,6 +835,12 @@ export function land(argv) {
     gitTry(board.root, 'branch', '-D', branch);
     B.dropState(board, t.id);
     console.log(`LANDED ${t.id} in ${main} at ${hash} (${files.length} file${files.length === 1 ? '' : 's'})${ran}. Worktree and branch removed.`);
+    // Business assumptions wait for nobody: the owner hears of them now.
+    const told = t.record.assumptions.filter((a) => a.status === 'business');
+    if (told.length) {
+      console.log(`BUSINESS ASSUMPTIONS of ${t.id}: tell the owner in a message of its own, in everyday words, what was assumed and what follows if it is wrong. Nothing waits for them; to undo one: \`${K()} overturn ${t.id} <A>\`.`);
+      for (const a of told) console.log([`  ${a.key} ${a.text}`, ...a.sub.map((l) => `     ${l}`)].join('\n'));
+    }
   }, { waitMs: 3 * 3600 * 1000 });
 }
 

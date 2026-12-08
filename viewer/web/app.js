@@ -69,7 +69,6 @@
   function badges(t, long) {
     const b = t.badges || {}, out = [];
     if (b.questions) out.push(`<span class="badge" title="open questions">? ${b.questions}${long ? ' question' : ''}</span>`);
-    if (b.assumptions) out.push(`<span class="badge" title="assumptions you have not seen">≈ ${b.assumptions}${long ? ' assumed' : ''}</span>`);
     if (b.manual) out.push(`<span class="badge" title="manual checks waiting for you">✋ ${b.manual}${long ? ' by hand' : ''}</span>`);
     if (b.followups) out.push(`<span class="badge plain" title="follow-up proposals waiting for you">→ ${b.followups}${long ? ' follow-up' : ''}</span>`);
     if (b.unmerged) out.push(`<span class="badge" title="passed, not merged yet">⚠ not merged</span>`);
@@ -140,7 +139,6 @@
     ['questions', '?', 'Questions', true, ['blocking question', 'question']],
     ['held', '⚠', 'Merge held', true, ['not merged']],
     ['manual', '✋', 'Manual checks', true, ['manual check']],
-    ['assumptions', '≈', 'New assumptions', true, ['assumption']],
     ['followups', '→', 'Follow-up proposals', false, ['follow-up']],
     ['trouble', '!', 'Stuck, stopped, timed out or rejected twice', false, ['stuck', 'stopped', 'test timeout', 'rejected twice', 'contract changed']],
   ];
@@ -458,7 +456,7 @@
   }
 
   // ----- the ticket drawer -----
-  const OPEN = ['unseen', 'open', 'blocking', 'waiting'];
+  const OPEN = ['open', 'blocking', 'waiting']; // an assumption is never open: it waits for nobody
   // Each section of the contract and the record is [key, title, html, open count];
   // the rail on the drawer's left jumps to them, the way VS Code's activity bar does.
   const SECS = [['assumptions', 'Assumptions'], ['questions', 'Questions'], ['manual', 'Manual checks'], ['followups', 'Follow-ups'], ['decisions', 'Decisions'], ['review', 'Review']];
