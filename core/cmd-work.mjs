@@ -200,7 +200,11 @@ export function test(argv) {
   const board = B.openBoard();
   const t = B.load(B.findTicket(board, pos[0]));
   const wt = B.worktreeOf(board, t.id) || die(`${t.id} has no worktree`);
-  const custom = pos.slice(1).join(' ');
+  // One word after the id is a shell line, run as it is (`-- "npm test -- --grep x"`).
+  // Two or more are the words the caller's shell already split: each is quoted
+  // back, so `-- sh -c 'cd sub && pwd'` runs as written (Q1 of 261113205401).
+  const words = pos.slice(1);
+  const custom = words.length === 1 ? words[0] : words.map(shellQuote).join(' ');
   if (custom || opt.dir) {
     // A reviewer's or worker's own run: a few tests, or a copy elsewhere. It
     // takes its turn like any other run and records nothing.
@@ -222,6 +226,11 @@ export function test(argv) {
     console.log(`TESTS FAILED (exit ${r.exit}) after ${fmtDuration(r.seconds)}. Last lines:\n${tail(r.output, 40)}`);
     process.exitCode = 1;
   }
+}
+
+// A word as sh reads it back: bare when nothing in it is special to the shell.
+export function shellQuote(w) {
+  return /^[A-Za-z0-9_@%+=:,./-]+$/.test(w) ? w : `'${w.replace(/'/g, `'\\''`)}'`;
 }
 
 // ----- submit -----

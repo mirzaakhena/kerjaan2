@@ -1,7 +1,5 @@
 goal: Sasaran pertama setelah definisi ulang 8 Desember: definisi ulang di blueprint, batas kata per pembaca, tes yang tidak bisa macet, dan perbaikan yang sudah diputuskan pemilik; tiket kode berjalan berdampingan, tiket teks aturan satu per satu
 order:
-  - 261208184401   # Definisi ulang kerjaan2 ditulis ke blueprint
-  - 261113205401   # k2 test dengan perintah sendiri kehilangan tanda kutip
   - 261208180501   # Batas kata dihitung per pembaca, termasuk pelajaran
   - 261208175101   # Pemeriksaan ulang setelah penggabungan hanya bila worker mengubah di luar bentrokan
   - 261208174501   # Board baru menanyakan apakah tes proyek terisolasi

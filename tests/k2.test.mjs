@@ -558,7 +558,7 @@ test('any test command takes its turn through k2 test, in the worktree or in a c
   const id = ticket(r, 'Uji sebagian');
   r.k('start', id);
   const wt = wtOf(r, id);
-  const ok = r.k('test', id, '--', 'echo', 'halo-$K2_TICKET');
+  const ok = r.k('test', id, '--', 'echo halo-$K2_TICKET');
   assert.equal(ok.code, 0);
   assert.match(ok.out, new RegExp(`halo-${id}[\\s\\S]*exit 0 .*nothing recorded`));
   const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'k2-copy-'));
@@ -570,6 +570,41 @@ test('any test command takes its turn through k2 test, in the worktree or in a c
   assert.match(bad.out, /exit 1/);
   assert.ok(!fs.readFileSync(path.join(r.dir, '.kerjaan2', 'log', `${id}.jsonl`), 'utf8').includes('"test"'));
   assert.match(r.k('brief', id, '--role', 'worker').out, /Test runs take turns across worktrees/);
+});
+
+test('k2 test runs the words after -- as they were written: several are quoted one by one, one is a shell line', () => {
+  const r = repo();
+  const id = ticket(r, 'Perintah dengan kutip');
+  r.k('start', id);
+  const wt = wtOf(r, id);
+  fs.mkdirSync(path.join(wt, 'sub'));
+  // The reproduction: cd inside sh -c must hold for the pwd after it.
+  const sub = r.k('test', id, '--', 'sh', '-c', 'cd sub && pwd');
+  assert.equal(sub.code, 0);
+  const lines = sub.out.trim().split('\n');
+  assert.equal(fs.realpathSync(lines[lines.length - 2].trim()), fs.realpathSync(path.join(wt, 'sub')));
+  // The closing line shows the command with its quotes, and it runs again as it is.
+  const shown = sub.out.match(/-- `(.*)` in /)[1];
+  assert.equal(shown, "sh -c 'cd sub && pwd'");
+  assert.equal(fs.realpathSync(spawnSync('sh', ['-c', shown], { cwd: wt, encoding: 'utf8' }).stdout.trim()), fs.realpathSync(path.join(wt, 'sub')));
+  // Every special character arrives unchanged, and nothing runs twice.
+  for (const word of ['a && echo DUA', 'a | tr a b', '$HOME', 'a; echo DUA', "it's", 'dua  spasi']) {
+    const o = r.k('test', id, '--', 'printf', '[%s]\\n', word);
+    assert.equal(o.code, 0, word);
+    assert.ok(o.out.includes(`[${word}]`), `${word} arrives unchanged: ${o.out}`);
+    assert.ok(!/^DUA$/m.test(o.out), `${word} runs nothing more`);
+  }
+  // One word is still a shell line, as before.
+  const line = r.k('test', id, '--', 'echo satu && echo $K2_TICKET');
+  assert.equal(line.code, 0);
+  assert.match(line.out, new RegExp(`satu\\n${id}`));
+  assert.match(line.out, /-- `echo satu && echo \$K2_TICKET` in /);
+  // Plain words without quotes run as before.
+  const plain = r.k('test', id, '--', 'echo', 'tanpa', 'kutip');
+  assert.match(plain.out, /tanpa kutip[\s\S]*-- `echo tanpa kutip` in .*exit 0/);
+  const failed = r.k('test', id, '--', 'sh', '-c', 'exit 3');
+  assert.equal(failed.code, 1);
+  assert.match(failed.out, /-- `sh -c 'exit 3'` in .*exit 3/);
 });
 
 test('a rejection may be written in full; a pass stays short', () => {
