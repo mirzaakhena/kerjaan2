@@ -23,12 +23,12 @@ Definisi ulang kerjaan2 dari 8 Desember 2026 ditulis ke `docs/blueprint.md` seba
 
 ## Done when
 
-- [ ] `docs/blueprint.md` punya bagian baru (di akhir, mengikuti kaidah bahwa bagian yang lebih akhir mengganti yang lebih awal) yang memuat: apa dan gunanya; masalah bila tidak dipakai; kemampuan inti dengan status audit masing-masing; prinsip peran; model per peran; interaksi pemilik; enam status; keputusan agenda pendukung A4-1 sampai A4-6; catatan untuk peran planner; serah-terima antar sesi mandor; arah repo baru (nama baru diturunkan prioritasnya).
-- [ ] Setiap keputusan ditulis dengan tanggal dan, bila ada di sumber, kata-kata pemilik; yang di sumber masih belum diputuskan ditulis sebagai belum diputuskan. Tidak ada keputusan atau tafsiran yang tidak ada di sumber.
-- [ ] Bila sebuah keputusan mengganti bagian blueprint yang lebih awal, bagian lama itu disebut (mis. A4-2 mengganti keputusan 0.10.0 tentang tinjauan integrasi; A4-5 mengganti anggaran total 6.250 kata).
-- [ ] Setiap keputusan yang dilaksanakan tiket menyebut nomor tiketnya seperti di sumber; keputusan tanpa tiket ditandai begitu.
-- [ ] Bagian itu menunjuk ke `docs/audit/definisi-ulang-2026-12-08.md` sebagai sumber lengkap.
-- [ ] Seluruh tes lulus.
+- [x] `docs/blueprint.md` punya bagian baru (di akhir, mengikuti kaidah bahwa bagian yang lebih akhir mengganti yang lebih awal) yang memuat: apa dan gunanya; masalah bila tidak dipakai; kemampuan inti dengan status audit masing-masing; prinsip peran; model per peran; interaksi pemilik; enam status; keputusan agenda pendukung A4-1 sampai A4-6; catatan untuk peran planner; serah-terima antar sesi mandor; arah repo baru (nama baru diturunkan prioritasnya).
+- [x] Setiap keputusan ditulis dengan tanggal dan, bila ada di sumber, kata-kata pemilik; yang di sumber masih belum diputuskan ditulis sebagai belum diputuskan. Tidak ada keputusan atau tafsiran yang tidak ada di sumber.
+- [x] Bila sebuah keputusan mengganti bagian blueprint yang lebih awal, bagian lama itu disebut (mis. A4-2 mengganti keputusan 0.10.0 tentang tinjauan integrasi; A4-5 mengganti anggaran total 6.250 kata).
+- [x] Setiap keputusan yang dilaksanakan tiket menyebut nomor tiketnya seperti di sumber; keputusan tanpa tiket ditandai begitu.
+- [x] Bagian itu menunjuk ke `docs/audit/definisi-ulang-2026-12-08.md` sebagai sumber lengkap.
+- [x] Seluruh tes lulus.
 
 ## Out of scope
 
@@ -39,3 +39,6 @@ Melaksanakan keputusan itu sendiri (tiket masing-masing); mengubah sumber `docs/
 ## Decisions
 - Lane light: hanya teks dokumen di blueprint
 - Paling depan di antrean: tiket pertama yang menulis ke docs/blueprint.md (keputusan pemilik). Tiket antrean yang menambah bagian blueprint (261208180501, 261208175101, 261208174501; 261202135501 dan 261208104301 lewat rantainya) diberi blocked_by ke tiket ini supaya tidak berjalan bersamaan dengannya. 261113205401 tidak menulis blueprint dan bisa berjalan di sampingnya
+
+## Handoff
+Menambah satu bagian di akhir docs/blueprint.md: definisi ulang kerjaan2 8 Desember 2026 (apa/gunanya, 21 kemampuan, peran, model, status, A4-1..A4-6, serah-terima, repo dan nama baru), bersumber docs/audit/definisi-ulang-2026-12-08.md. Hanya dokumen; tidak ada kode. Tidak ada tafsiran di luar sumber; A4-2 mengganti keputusan 0.10.0, A4-5 mengganti anggaran 6.250. Jangan ubah sumber atau CLAUDE.md.
