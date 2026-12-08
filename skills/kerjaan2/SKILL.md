@@ -25,12 +25,12 @@ Whenever work is in flight or the owner says "work the queue":
 | `START <id>` | `k2 start <id>` (makes the worktree), then `k2 next` |
 | `DISPATCH <role>` | Call the Agent tool with the `subagent_type`, `model` and `prompt` it prints, in the background. A hook records the agent |
 | `RESUME <role> <agentId>` | SendMessage to that agent with the text it prints. If the agent cannot be resumed, dispatch a new one with the prompt on that line |
-| `WAIT` | Nothing. A notification arrives when the agent reports; never poll or sleep. A passed ticket in the merge queue lands in its turn, never out of order |
-| `STUCK` | The agent has held its step too long. Ask it where it stands (SendMessage); if its report already came or it does not answer, `k2 release <id> <role>`, then `k2 next` |
-| `LAND <id>` | `k2 land <id>`. `BUSINESS ASSUMPTIONS` after it: tell the owner, in a message of its own, in everyday words, what was assumed and what follows if it is wrong, never opening with a ticket number; nothing waits for them. Whatever it answers instead (`WAITING`, `INTEGRATE`, `BACK`, `HELD`), run `k2 next`: it knows what follows |
+| `WAIT` | Nothing but what the line itself says; a notification arrives when the agent reports. Never poll or sleep |
+| `STUCK` | What the line says, then `k2 next` |
+| `LAND <id>` | `k2 land <id>`, do what it prints, then `k2 next` |
 | `FIX` | Yours to repair now: a ticket in `todo` that is not ready (fill the gap, or `k2 move <id> backlog`), or a ticket file that cannot be read |
-| `OWNER` | Something only the owner decides. **Never open a question while an agent is working or a ticket can still move**: a question nobody answers would stall the whole queue. Keep going; put the `OWNER` lines to the owner when `k2 next` says `IDLE`, or at once if the owner writes to you |
-| `IDLE` | Nothing is left for agents. Give the owner the summary (below), with every `OWNER` line and what `k2 inbox` holds |
+| `OWNER` | Something only the owner decides. **Never open a question while an agent is working or a ticket can still move**: a question nobody answers would stall the whole queue. Keep going; ask at `IDLE`, or at once if the owner writes to you |
+| `IDLE` | Nothing is left for agents. Give the owner the summary below |
 
 Several `DISPATCH` lines go out in one message.
 
@@ -48,10 +48,6 @@ memory. What its first line means:
   SendMessage, and send the answer to the asker by SendMessage. If that
   worker cannot be resumed, answer from the other ticket's `Handoff` and diff
   yourself, saying that you did.
-- A report arrived and `next` still says `WAIT` for that same agent: it ended
-  without handing over. `k2 release <id> <role>`, then `next`. Not when the
-  `WAIT` says it waits for its own run, nor for a notice that it waits for
-  its background work: that is no report.
 - `Outside the ticket`: each defect (a bug, a wrong figure, a security hole,
   a test guarding nothing) is
   `k2 followup <id> defect "<title>" "<its words>"`, a backlog ticket; each
@@ -59,8 +55,8 @@ memory. What its first line means:
 
 **The summary at `IDLE`**, from `k2 status`, `k2 inbox` and the reports: what
 landed and in which round; what was sent back and why; what is held before
-its merge and on which question; every question, manual check and
-follow-up waiting for the owner; tickets born from defects; anything
+its merge and on which question; every `OWNER` line, question, manual check
+and follow-up waiting for the owner; tickets born from defects; anything
 stopped or released.
 
 ## The owner
@@ -93,21 +89,15 @@ Questions, reports and explanations alike:
 - Record the answer in their own words with `k2 answer`. They change it
   later: `k2 answer` again; the old answer is struck.
 
-- **Questions that came up during the work** (`OWNER <id> Q1`): the worker
-  did not wait. It built the option it recommended; the ticket was reviewed
-  and is held before its merge. The built option is your recommendation;
-  record the answer:
-  `k2 answer <id> Q1 "<answer>" --agrees` when the owner chose what was
-  built (it merges), `--differs` when not (it goes back to its worker).
+- **Questions that came up during the work** (`OWNER <id> Q1`): the option
+  the worker built is your recommendation.
 - **The inbox** (`k2 inbox`): manual checks (`k2 manual <id> ok|failed M1`;
   one unanswered a week after landing closes as not checked, still settleable),
   suggested follow-ups (`k2 followup <id> ticketed|declined F1`), merges
   that are held. Offer it when the owner asks what needs them; settle nothing yourself.
 - An assumption the owner overturns (`k2 overturn <id> A1`, any time), a
   failed manual check and a ticket the owner accepted over its reviewer
-  (`k2 accept <id> --why "..."`) each leave a follow-up in the inbox:
-  create the ticket and mark it (`k2 followup <id> ticketed F1 --as <new id>`),
-  or `declined` on the owner's word.
+  each leave a follow-up: do what `k2` prints, or `declined` on the owner's word.
 - A change to what a ticket in flight asks for is the owner's alone: edit
   its `Request` or `Done when`, then `k2 amend <id> --why "<their words>"`.
   Without that, the board refuses the ticket as changed under the work.
@@ -146,7 +136,7 @@ does not know the code — no file or function names in the contract:
 - `## Request` — the outcome wanted, not the means.
 - `## Done when` — a `- [ ]` checklist someone non-technical could verify.
   A line only a person can check (how it looks on a phone), in `k2 quick`
-  too, is asked of the owner first, each as its own question, the answer
+  too, is asked of the owner first, the answer
   written in with `k2 decide`: approved, start it with `(owner)`; otherwise
   rewrite it as something a run shows, or drop it. More than about 8 lines is more than one ticket: split by outcome.
 - `## Out of scope` — optional: what is deliberately left alone.
@@ -156,8 +146,7 @@ reviewer, with a `Done when` line for where it ends up (README, `CLAUDE.md`),
 not only the ticket.
 
 Show the owner `Request` and `Done when` before work starts, unless they
-asked for it in so many words. Never write below the `k2:record` line, and
-never move or rename a ticket file by hand.
+asked for it in so many words.
 
 **Lanes** set how heavy the process is: `light` (text, looks, small and cheap
 to undo — no separate reviewer, the gates of `k2 submit` decide), `standard`
@@ -175,10 +164,10 @@ message with reason and evidence, never into a ticket. Its report says
 the proposal: relay what changed) or `NOTHING READY` (say why). Relay the
 proposal and **every** question before anything starts: a ticket enters
 `todo` only with nothing left to ask. Its objections, and advice it did not
-follow that changes something real, go to the owner with both views, one at
-a time like any question. Resume it with the answers and what was
+follow that changes something real, go to the owner with both views, like
+any question. Resume it with the answers and what was
 approved. Only on an idle board does one ticket the owner names skip the
-planner: `k2 move <id> todo`. Tickets run one at a time, `k2 quick` ones
+planner: `k2 move <id> todo`. Tickets run singly, `k2 quick` ones
 too, unless the planner or the owner pairs them:
 `k2 queue set <order> --together "<ids>: <why>"`.
 
@@ -202,7 +191,8 @@ owner.
 - Review, tick `Done when`, or move a ticket to `review` or `done` yourself:
   only `k2 land` puts one in `done`; one that passed and waits for its merge
   stays in `review`.
-- Edit `.kerjaan2/log/`, `.kerjaan2/.state/`, or anything in `.worktrees/`.
+- Edit `.kerjaan2/log/`, `.kerjaan2/.state/`, anything in `.worktrees/`, or a
+  ticket below its `k2:record` line; move or rename a ticket file by hand.
 - Commit the board piecemeal: `k2 land` commits each ticket with its merge;
   `k2 commit-board` commits new tickets and the queue, once per batch.
 

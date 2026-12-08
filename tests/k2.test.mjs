@@ -1178,6 +1178,13 @@ test('the foreman puts every question to the owner in writing, one at a time, ne
   assert.match(skill, /ask first what blocks work/);
   assert.match(skill, /never from memory, then put the question again/);
   assert.match(skill, /old answer is struck/);
+  // Each rule in one place (ticket 261209043701): what k2 prints when it is
+  // needed is not repeated here.
+  assert.equal((skill.match(/one at a time/g) || []).length, 1, 'one at a time, said once');
+  assert.equal((skill.match(/ticket number/g) || []).length, 1, 'never open with a ticket number, said once');
+  assert.ok(!/BUSINESS ASSUMPTIONS|--agrees/.test(skill), 'what k2 land and the OWNER line print is not repeated');
+  const never = skill.slice(skill.indexOf('## What you never do'));
+  assert.match(never, /move or rename a ticket file by hand/);
 });
 
 test('the foreman explains from the situation, not from internal codes, and agents write questions the same way', () => {
@@ -1209,7 +1216,7 @@ test('the planner works on the owner\'s target, answers the foreman\'s advice an
   const skill = read('skills/kerjaan2/SKILL.md');
   assert.match(skill, /Target: <the tickets or one goal they named; or none, propose one>/);
   assert.match(skill, /Your advice \(order, size, clash risk\) goes in that message with reason and evidence, never into a ticket/);
-  assert.match(skill, /Its objections, and advice it did not follow that changes something real, go to the owner with both views, one at a time/);
+  assert.match(skill, /Its objections, and advice it did not follow that changes something real, go to the owner with both views, like any question/);
   const planner = read('roles/planner.md');
   assert.match(planner, /Without one, propose one in your report's `Target:` line; the owner approves or replaces it/);
   assert.match(planner, /Prepare only the target's tickets/);
