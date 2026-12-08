@@ -8,6 +8,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as T from '../core/ticket.mjs';
+import { boardMark } from '../core/roles.mjs';
 
 const K2 = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'k2');
 
@@ -692,6 +693,16 @@ test('the rules an agent reads stay under 6,250 words', () => {
   assert.ok(words <= 6250, `${words} words`);
 });
 
+test('every agent is told: scratch files in a folder of its own, Python with -I, no script left that calls k2', () => {
+  const root = path.join(path.dirname(K2), '..');
+  for (const role of ['worker', 'reviewer', 'planner']) {
+    const text = fs.readFileSync(path.join(root, 'roles', `${role}.md`), 'utf8').replace(/\s+/g, ' ');
+    assert.match(text, /[Ss]cratch files (go in a folder of your own|there too)/, role);
+    assert.match(text, /Python (with|runs with) `-I`/, role);
+    assert.match(text, /leave (no|a) script that calls `\{k2\}`/, role);
+  }
+});
+
 test('the foreman puts every question to the owner in writing, one at a time, never as a dialog of options', () => {
   const root = path.join(path.dirname(K2), '..');
   const texts = ['skills/kerjaan2/SKILL.md', ...['roles', 'agents'].flatMap((d) => fs.readdirSync(path.join(root, d)).map((f) => `${d}/${f}`))]
@@ -1311,7 +1322,7 @@ test('the role guard: the hook hands the caller\'s role to the command, and k2 r
   const wt = work(r, id, 'x.txt', 'x\n');
   const guard = (payload) => sh(r.dir, path.join(path.dirname(K2), 'k2-guard'), [], JSON.stringify({ cwd: r.dir, hook_event_name: 'PreToolUse', tool_name: 'Bash', ...payload })).out;
   const out = JSON.parse(guard({ agent_id: 'a-1', agent_type: 'kerjaan2:worker', tool_input: { command: 'cd x && k2 land 1', description: 'd', timeout: 5000 } })).hookSpecificOutput;
-  assert.equal(out.updatedInput.command, `export K2_ROLE=worker K2_AGENT=a-1 K2_HOME='${r.dir}'; cd x && k2 land 1`);
+  assert.equal(out.updatedInput.command, `export K2_ROLE=worker K2_AGENT=a-1 K2_BOARD=${boardMark(r.dir)} K2_HOME='${r.dir}'; cd x && k2 land 1`);
   assert.equal(out.updatedInput.timeout, 5000, 'the rest of the input is kept');
   assert.equal(out.permissionDecision, undefined, 'the hook approves nothing by itself');
   assert.equal(guard({ tool_input: { command: 'k2 land 1' } }).trim(), '', 'the main session is left alone');
@@ -1353,6 +1364,46 @@ test('the role guard: the hook hands the caller\'s role to the command, and k2 r
   const hooks = JSON.parse(fs.readFileSync(path.join(path.dirname(K2), '..', 'hooks', 'hooks.json'), 'utf8')).hooks;
   assert.equal(hooks.PreToolUse[0].matcher, 'Bash');
   assert.ok(!hooks.PreToolUse[0].hooks[0].if, 'it runs for every Bash call: an if rule would let quoted forms slip');
+});
+
+// Found in the nukitu repo, 2026-12-07: a reviewer ran a Python script
+// through `k2 test`, which clears the role for the project's own tests; an
+// old script beside it re-recorded seven of the owner's answers.
+test('a process an agent started keeps its role, however its environment was emptied or rewritten', () => {
+  const r = repo();
+  const id = ticket(r, 'Sedang ditinjau');
+  r.k('start', id);
+  work(r, id, 'x.txt', 'x\n');
+  const other = ticket(r, 'Sudah dijawab pemilik');
+  r.k('ask', other, '--blocking', 'Boleh? Saran: ya');
+  assert.equal(r.k('answer', other, 'Q1', 'ya').code, 0);
+  const answers = () => (fs.readFileSync(path.join(r.dir, '.kerjaan2', 'log', `${other}.jsonl`), 'utf8').match(/"event":"answer"/g) || []).length;
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'k2-scratch-'));
+  made.push(scratch);
+  // (the script, like nukitu's, goes back to the repo first)
+  // The shell the hook's prefix sits in, as Claude Code runs it: it stays
+  // alive above whatever the command starts.
+  const shell = (mark, script) => spawnSync('sh', ['-c', `${mark ? `export K2_ROLE=reviewer K2_AGENT=a-1 K2_BOARD=${mark} K2_HOME='${r.dir}'; ` : ''}${script}; exit $?`], { cwd: r.dir, encoding: 'utf8', env: { ...cleanEnv(), K: K2, ID: id, OTHER: other, SCRATCH: scratch, REPO: r.dir } });
+  const child = "node -e \"const x=require('child_process').spawnSync(process.env.K,['answer',process.env.OTHER,'Q1','ya'],{env:{PATH:process.env.PATH,HOME:process.env.HOME},stdio:'inherit'});process.exit(x.status)\"";
+  const paths = {
+    'through k2 test, as in nukitu': '"$K" test $ID --dir "$SCRATCH" -- \'cd "$REPO" && "$K" answer $OTHER Q1 ya\'',
+    'with the environment emptied': 'env -i PATH="$PATH" HOME="$HOME" "$K" answer $OTHER Q1 ya',
+    'from a child process with an empty environment': child,
+    'with the role replaced by one that may answer': 'K2_ROLE=planner K2_AGENT=x "$K" answer $OTHER Q1 ya',
+    'under a forged prefix of its own': `sh -c 'export K2_ROLE=planner K2_AGENT=x K2_BOARD=${boardMark(r.dir)}; "$K" answer $OTHER Q1 ya; exit $?'`,
+  };
+  for (const [how, script] of Object.entries(paths)) {
+    const x = shell(boardMark(r.dir), script);
+    assert.match(x.stdout + x.stderr, /not the reviewer's to run\. Nothing was changed/, `refused ${how}`);
+    assert.equal(answers(), 1, `nothing recorded ${how}`);
+  }
+  // A test suite's own throwaway board is not the agent's board.
+  assert.equal(shell(boardMark(path.join(r.dir, 'elsewhere')), paths['with the environment emptied']).status, 0, 'a board the agent was not sent to stays free');
+  assert.equal(answers(), 2);
+  // The main session: no prefix above it, nothing refused.
+  for (const script of [paths['through k2 test, as in nukitu'], child]) assert.equal(shell(null, script).status, 0, script);
+  assert.equal(answers(), 4);
+  assert.ok(!/"event":"answer"[^\n]*"by"/.test(fs.readFileSync(path.join(r.dir, '.kerjaan2', 'log', `${other}.jsonl`), 'utf8')), 'and nobody is named but the owner');
 });
 
 test('while a merge is being committed the ticket is not yet done: nothing that waits for it starts', async () => {

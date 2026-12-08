@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as B from './board.mjs';
 import { nextActions, inboxItems, bind } from './cmd-board.mjs';
+import { boardMark } from './roles.mjs';
 
 function input() {
   try {
@@ -195,7 +196,9 @@ function guard(inp) {
   const board = boardAt(inp.cwd);
   if (board && !board.settings.role_guard) return;
   const agent = String(inp.agent_id).replace(/[^A-Za-z0-9_-]/g, '');
-  const home = board ? ` K2_HOME='${board.root.replace(/'/g, "'\\''")}'` : '';
+  // K2_BOARD stays in the shell's own command line, where k2 finds it from
+  // any process below even after the environment is emptied (`ancestorRole`).
+  const home = board ? ` K2_BOARD=${boardMark(board.root)} K2_HOME='${board.root.replace(/'/g, "'\\''")}'` : '';
   console.log(JSON.stringify({
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',

@@ -32,7 +32,7 @@ Perintah yang menjadi hak pemilik atau pialang tidak bisa dijalankan dari proses
 - [x] Pialang dan pemilik di sesi utama tetap bisa menjalankan semua perintah itu seperti biasa.
 - [x] Ada tes otomatis untuk jalur yang lolos di nukitu, dan tes itu terbukti gagal bila perbaikannya dibatalkan.
 - [x] Peran agen menyebut: pakai folder sementara milik sendiri, jalankan Python dalam mode terisolasi, dan jangan tinggalkan skrip yang memanggil `k2`; tetap dalam anggaran kata.
-- [ ] Seluruh tes lulus.
+- [x] Seluruh tes lulus.
 
 ## Out of scope
 
@@ -47,3 +47,16 @@ Memperbaiki catatan jawaban di papan nukitu; itu urusan sesi nukitu sendiri.
 
 ## Handoff
 Penjaga peran tidak lagi hanya bergantung pada lingkungan. Hook kini menulis awalan 'export K2_ROLE=.. K2_AGENT=.. K2_BOARD=<sidik akar papan> K2_HOME=..'; awalan itu tinggal di baris perintah shell Claude Code. Di setiap perintah selain hook, k2 membaca leluhurnya lewat ps, mengambil awalan terluar, dan bila sidik papan yang dibuka sama, memulihkan K2_ROLE/K2_AGENT sebelum memutuskan. Jangan pindahkan perintah agen ke shell bersarang yang di-exec, dan jangan ubah bentuk awalan tanpa mengubah PREFIX di core/roles.mjs. k2 test tetap menghapus peran dari lingkungan agar tes proyek di papan sementara bebas. Teks peran menambah aturan folder sementara, python -I, dan skrip k2; anggaran kata tersisa sekitar 6.
+
+## Review
+- 2026-12-08 strict, round 1, at e2e02d0: passed.
+  1: Dicek ke log papan nukitu (baca saja): tujuh event answer 2026-12-07 23:22:05-06 tanpa 'by', semua 'changed'; 261207212302 dan 261207212307 masih berjalan saat itu (landed 23:33/23:36), cocok dengan aturan --agrees/--differs di cmd-record.mjs 0.23.0 sebagai penyebab empat penolakan.
+  2: Tes 'a process an agent started keeps its role...' lulus di salinan; tambahan uji coba saya: proses terlepas '( (sleep; env -i k2 answer) & )' setelah shell keluar tetap ditolak (exit 6, log tidak bertambah). Rantai leluhur shell reviewer sungguhan memuat awalan hook di baris perintah zsh (diperiksa lewat ps).
+  3: Tes yang sama: tanpa awalan, answer lewat k2 test dan proses anak berhasil tanpa 'by'; papan lain bebas; tes 'the role guard' lama lulus.
+  4: Mutasi di salinan, semua merah: ancestorRole diganti null (gagal 'refused through k2 test, as in nukitu'); leluhur terdalam yang menang (gagal 'refused under a forged prefix of its own'); pengikatan K2_BOARD dibuang (gagal).
+  5: roles/worker.md, reviewer.md, planner.md memuat ketiga aturan; tes anggaran 6.250 kata dan tes aturan baru lulus. Teks yang dipangkas (tunggu, deskripsi Bash) tetap bermakna sama dan disebut di klaim.
+  6: Dari brief: seluruh tes lulus 2026-12-08 08:15:16 pada konten yang ditinjau; tidak diulang. Repo tidak punya skrip/CI lain selain perintah tes.
+  note: celah exec (perintah agen sendiri memakai exec membuang awalan dari leluhur) terbukti di salinan; tidak memblokir karena butuh perintah agen sendiri, bukan skrip; dicatat sebagai F1.
+
+## Follow-ups
+- F1 [open] Penjaga peran berbasis leluhur bisa dilewati bila perintah agen sendiri memakai exec: shell yang membawa awalan hook diganti programnya, sehingga awalan hilang dari baris perintah leluhur. Dicoba (salinan, shell tiruan): 'export K2_ROLE=reviewer ... K2_BOARD=<sidik>; exec env -i PATH=$PATH HOME=$HOME k2 answer <id> Q1 ya' berhasil (exit 0, jawaban tercatat). Proses terlepas lewat '( (...) & )' tetap ditolak. Pertimbangkan: hook menolak/menulis ulang 'exec' di awal perintah agen, atau penanda lain yang tidak hilang saat exec.
