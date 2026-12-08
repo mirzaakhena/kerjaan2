@@ -2275,11 +2275,35 @@ test('every line of a trail reads as words: no missing field shows as "undefined
   assert.deepEqual(text({ event: 'something-new' }).slice(0, 2), ['something-new', '']);
   const shapes = [
     { event: 'created' }, { event: 'moved', to: 'todo' }, { event: 'started' }, { event: 'agent', role: 'worker' }, { event: 'test', exit: 0 }, { event: 'check', n: 1 },
-    { event: 'uncheck', n: 1 }, { event: 'void', n: 1 }, { event: 'manual', key: 'M1' }, { event: 'question', key: 'Q1' }, { event: 'answer', key: 'Q1' }, { event: 'assumption', key: 'A1' },
+    { event: 'uncheck', n: 1 }, { event: 'void', n: 1 }, { event: 'manual', key: 'M1' }, { event: 'manual-unchecked', key: 'M1' }, { event: 'question', key: 'Q1' }, { event: 'answer', key: 'Q1' }, { event: 'assumption', key: 'A1' },
     { event: 'conflict' }, { event: 'submitted' }, { event: 'verdict' }, { event: 'integrate' }, { event: 'integrated' }, { event: 'held' }, { event: 'landed' }, { event: 'accepted' },
     { event: 'amended' }, { event: 'released' }, { event: 'retry' },
   ];
   for (const e of shapes) assert.ok(!/undefined|null/.test(text(e).slice(0, 2).join(' ')), `${e.event}: ${text(e).join(' | ')}`);
+});
+
+// Ticket 261208140601: a manual check past its week is not counted, even
+// before a k2 command has written it into the ticket (the viewer never writes).
+test('a manual check unanswered a week after landing is not counted by the viewer', async () => {
+  const root = workspace();
+  const r = repo(root, 'toko');
+  const old = ticket(r, 'Lama');
+  const young = ticket(r, 'Muda');
+  for (const [id, days] of [[old, 8], [young, 1]]) {
+    assert.equal(r.k('move', id, 'done', '--force', '--why', 'tes').code, 0);
+    assert.equal(r.k('manual', id, '2', '1. Buka 2. Harus terlihat: x').code, 0);
+    const at = new Date(Date.now() - days * 86400000).toISOString().replace('T', ' ').slice(0, 19);
+    fs.appendFileSync(path.join(r.dir, '.kerjaan2', 'log', `${id}.jsonl`), JSON.stringify({ t: at, event: 'landed' }) + '\n');
+  }
+  const s = await serve(root);
+  const D = await stateOf(s, 'toko');
+  assert.deepEqual(D.inbox.filter((i) => i.kind === 'manual check').map((i) => i.id), [young]);
+  const badge = (id) => D.tickets.find((t) => t.id === id).badges.manual;
+  assert.equal(badge(old), undefined);
+  assert.equal(badge(young), 1);
+  assert.equal((await get(s, `/api/p/toko/ticket/${old}`)).body.record.manual[0].status, 'unchecked');
+  assert.equal((await get(s, `/api/p/toko/ticket/${young}`)).body.record.manual[0].status, 'waiting');
+  assert.match(fs.readFileSync(r.k('show', old, '--path').out.trim(), 'utf8'), /M1 \[waiting\]/, 'the viewer wrote nothing');
 });
 
 test('a pause the owner lifted with `k2 go` is no longer shown as a pause', async () => {

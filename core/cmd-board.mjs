@@ -231,7 +231,8 @@ export function badges(board, t) {
   const b = {};
   const count = (key, st) => t.record[key].filter((e) => st.includes(e.status)).length;
   if (count('questions', ['open', 'blocking'])) b.questions = count('questions', ['open', 'blocking']);
-  if (count('manual', ['waiting'])) b.manual = count('manual', ['waiting']);
+  const manual = t.record.manual.filter((m) => B.manualWaits(board, t, m)).length;
+  if (manual) b.manual = manual;
   if (count('followups', ['open'])) b.followups = count('followups', ['open']);
   if (B.isPassed(board, t)) b.unmerged = true;
   return b;
@@ -347,7 +348,7 @@ export function inboxItems(board) {
     const add = (kind, key, text) => items.push({ kind, id: t.id, title: t.title, status: t.status, key, text });
     for (const q of t.record.questions) if (q.status !== 'answered') add(q.status === 'blocking' ? 'blocking question' : 'question', q.key, q.text);
     // No assumption waits for the owner: a business one is told when its ticket lands.
-    for (const m of t.record.manual) if (m.status === 'waiting' && t.status === 'done') add('manual check', m.key, [m.text, ...m.sub.filter((l) => !/^(Checked|Failed) by /.test(l))].join('\n         '));
+    for (const m of t.record.manual) if (t.status === 'done' && B.manualWaits(board, t, m)) add('manual check', m.key, [m.text, ...m.sub.filter((l) => !/^(Checked|Failed) by /.test(l))].join('\n         '));
     for (const f of t.record.followups) if (f.status === 'open' && t.status === 'done') add('follow-up', f.key, f.text);
     const st = B.getState(board, t.id);
     if (B.isPassed(board, t) && st.held) add('not merged', '', `held: ${st.held}`);
@@ -369,6 +370,7 @@ const KIND_ORDER = ['blocking question', 'contract changed', 'stopped', 'stuck',
 
 export function inbox() {
   const board = B.openBoard();
+  B.closeUnchecked(board);
   const items = inboxItems(board);
   if (!items.length) return console.log('Nothing waits for the owner.');
   for (const kind of KIND_ORDER) {
@@ -564,6 +566,7 @@ export function settingsLine(board) {
 
 export function next() {
   const board = B.openBoard();
+  B.closeUnchecked(board);
   const offers = [];
   const actions = nextActions(board, offers);
   for (const o of offers) {
@@ -588,6 +591,7 @@ export function next() {
 
 export function status() {
   const board = B.openBoard();
+  B.closeUnchecked(board);
   const counts = B.STATUSES.map((s) => `${s} ${B.listTickets(board, [s]).length}`).join(' · ');
   console.log(`Board ${board.dir}\n${counts}`);
   const { tickets, broken } = B.loadAll(board);

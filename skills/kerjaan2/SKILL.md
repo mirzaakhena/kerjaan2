@@ -97,7 +97,8 @@ Questions, reports and explanations alike:
   record the answer:
   `k2 answer <id> Q1 "<answer>" --agrees` when the owner chose what was
   built (it merges), `--differs` when not (it goes back to its worker).
-- **The inbox** (`k2 inbox`): manual checks (`k2 manual <id> ok|failed M1`),
+- **The inbox** (`k2 inbox`): manual checks (`k2 manual <id> ok|failed M1`;
+  one unanswered a week after landing closes as not checked, still settleable),
   suggested follow-ups (`k2 followup <id> ticketed|declined F1`), merges
   that are held. Offer it when the queue is idle and whenever the owner asks
   what needs them. Never settle an item on your own.
@@ -131,8 +132,10 @@ does not know the code — no file or function names in the contract:
 - `## How to reproduce` — bugs only: numbered steps, ending in what happens.
 - `## Request` — the outcome wanted, not the means.
 - `## Done when` — a `- [ ]` checklist someone non-technical could verify.
-  Start a line only a person can check (how it looks on a phone) with
-  `(owner)`. More than about 8 lines is more than one ticket: split by outcome.
+  A line only a person can check (how it looks on a phone), in `k2 quick`
+  too, is asked of the owner first, each as its own question, the answer
+  written in with `k2 decide`: approved, start it with `(owner)`; otherwise
+  rewrite it as something a run shows, or drop it. More than about 8 lines is more than one ticket: split by outcome.
 - `## Out of scope` — optional: what is deliberately left alone.
 
 A ticket whose work is a **decision**, not code, still goes through a worker

@@ -442,7 +442,8 @@ export function ticketDetail(project, ref) {
     fm: t.fm,
     sections: { background: sec('Background'), repro: sec('How to reproduce'), request: sec('Request'), scope: sec('Out of scope') },
     criteria: T.criteria(t.contract),
-    record: t.record,
+    // A check past its week reads as not checked before k2 has written it so.
+    record: { ...t.record, manual: t.record.manual.map((m) => (m.status === 'waiting' && !B.manualWaits(board, t, m) ? { ...m, status: 'unchecked' } : m)) },
     log: B.readLog(board, t.id).map((e) => ({ ...e, at: ms(e.t) })),
     badges: C.badges(board, t),
     worktree: IN_FLIGHT.includes(t.status) ? rel(board, B.worktreeOf(board, t.id)) : null,

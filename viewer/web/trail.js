@@ -15,6 +15,7 @@
     manual: (e) => [`Manual check ${e.key || ''} written`.replace('  ', ' '), has(e.n) ? `for item ${e.n}` : '', 'warn'],
     'manual-ok': (e) => [`Manual check ${e.key || ''} passed`.replace('  ', ' '), '', 'good'],
     'manual-failed': (e) => [`Manual check ${e.key || ''} failed`.replace('  ', ' '), '', 'bad'],
+    'manual-unchecked': (e) => [`Manual check ${e.key || ''} not checked`.replace('  ', ' '), `closed a week after landing, unanswered`],
     question: (e) => [`Question ${e.key || ''}${e.blocking ? ' (blocking)' : ''}`.replace('  ', ' '), '', 'warn'],
     answer: (e) => [`Question ${e.key || ''} answered`.replace('  ', ' '), ''],
     assumption: (e) => [`Assumption ${e.key || ''} recorded`.replace('  ', ' '), '', 'warn'],

@@ -479,6 +479,52 @@ export function worktreeOf(board, id) {
 // done means landed: a ticket reaches done only with its merge into main.
 export const isLanded = (board, t) => t.status === 'done';
 
+// A manual check nobody answered within a week of its ticket landing is
+// closed as not checked (owner, 2026-12-08, ticket 261208140601, Q1 and Q2):
+// it leaves the inbox, its item stays unticked, and the owner may still
+// settle it later with `manual <id> ok|failed`.
+export const MANUAL_DAYS = 7;
+
+// When the ticket reached done: its landing, or a move by hand; a ticket
+// without a trail counts from its file.
+export function landedAt(board, t) {
+  const e = readLog(board, t.id).reverse().find((x) => x.event === 'landed' || (x.event === 'moved' && x.to === 'done'));
+  const at = e ? new Date(String(e.t).replace(' ', 'T')).getTime() : NaN;
+  if (Number.isFinite(at)) return at;
+  try {
+    return fs.statSync(t.file).mtimeMs;
+  } catch {
+    return Date.now();
+  }
+}
+
+// A check waits for the owner only while it is young: past the week it is
+// not checked, written or not yet written so.
+export function manualWaits(board, t, m) {
+  if (m.status !== 'waiting') return false;
+  if (t.status !== 'done') return true;
+  return Date.now() - landedAt(board, t) < MANUAL_DAYS * 86400000;
+}
+
+// Writes "unchecked", with the date, into every ticket whose checks ran out.
+export function closeUnchecked(board) {
+  const stale = (t) => t.record.manual.some((m) => m.status === 'waiting' && !manualWaits(board, t, m));
+  if (!loadAll(board, ['done']).tickets.some(stale)) return 0;
+  let n = 0;
+  withLock(board, 'board', () => {
+    for (const t of loadAll(board, ['done']).tickets.filter(stale)) {
+      for (const m of t.record.manual.filter((x) => x.status === 'waiting' && !manualWaits(board, t, x))) {
+        m.status = 'unchecked';
+        m.sub.push(`Not checked: no answer ${MANUAL_DAYS} days after the ticket landed; closed ${now().slice(0, 10)}. Not counted as passed.`);
+        log(board, t.id, 'manual-unchecked', { key: m.key });
+        n++;
+      }
+      save(t);
+    }
+  });
+  return n;
+}
+
 // Passed (by its reviewer, or by the gates on the light lane) and waiting to land.
 export const isPassed = (board, t) => t.status === 'review' && !!getState(board, t.id).passed;
 
