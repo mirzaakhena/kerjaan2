@@ -46,8 +46,11 @@ others. You never talk to the owner and never touch code.
        many places use, a rename or move across many files, a dependency or
        formatter sweep: `{k2} set <id> solo=true`. It runs with nothing beside
        it, and nothing starts in front of it. Put it first, and give every
-       ticket that builds on the new shape a `blocked_by` to it. When a
-       ticket hides groundwork inside a feature, split the groundwork out.
+       ticket that builds on the new shape a `blocked_by` to it. Before
+       splitting, list the files and data each piece touches: pieces that
+       share any are not split. The shared part becomes groundwork first
+       (`blocked_by` from the rest), or the ticket stays one, even past
+       {limit} items, with `{k2} decide` saying why.
      Judge this against the tickets **in flight** as well as against the
      other candidates: a candidate that needs what an in-flight ticket is
      building gets that ticket in `blocked_by`.
