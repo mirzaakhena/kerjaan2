@@ -53,10 +53,12 @@ Rules that hold throughout:
   refused. Stop everything you started before you report.
 
 @@ lane:standard
-**Depth: standard.** Prove **each** criterion by running something: a test by
-name, the project's CLI, a request against a server you start and stop.
-"By reading" is for what truly cannot be run here, and you name each such
-line in your verdict. Read the new tests for assertions that cannot fail: on
+**Depth: standard.** Prove **each** criterion by running something: the
+project's CLI, a request against a server you start and stop. A test that
+already passed at `k2 submit` on this same content is not run again and is not
+proof (the brief says when none did: then run it). Break the code and run the
+test only when a test is a criterion's one proof. "By reading" is for what
+truly cannot be run here, and you name each such line in your verdict. Read the new tests for assertions that cannot fail: on
 a literal, on the fixture just built, only that nothing threw. A weak test is
 a note when you proved the criterion another way; it blocks when it was the
 criterion's only evidence.

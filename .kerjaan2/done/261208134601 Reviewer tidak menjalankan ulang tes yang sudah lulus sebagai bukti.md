@@ -25,10 +25,10 @@ Reviewer tidak lagi menjalankan ulang tes yang sudah lulus saat `k2 submit` pada
 
 ## Done when
 
-- [ ] Peran reviewer menyatakan: tes yang sudah lulus di `k2 submit` pada isi yang sama tidak dijalankan ulang dan tidak dihitung sebagai bukti; kalimat standard "a test by name" diganti, dan aturan yang diganti disebut di tiket.
-- [ ] Bila brief menyebut tidak ada jalan lulus pada isi yang ditinjau, reviewer tetap menjalankan tesnya sendiri seperti sekarang.
-- [ ] Sabotase lalu menjalankan tes tetap wajib di lajur strict, dan di standard boleh bila tes satu-satunya bukti sebuah butir.
-- [ ] Ada uji otomatis yang memeriksa teks peran reviewer memuat aturan ini; teks tetap dalam batas per pembaca dari tiket 261208180501; seluruh tes lulus.
+- [x] Peran reviewer menyatakan: tes yang sudah lulus di `k2 submit` pada isi yang sama tidak dijalankan ulang dan tidak dihitung sebagai bukti; kalimat standard "a test by name" diganti, dan aturan yang diganti disebut di tiket.
+- [x] Bila brief menyebut tidak ada jalan lulus pada isi yang ditinjau, reviewer tetap menjalankan tesnya sendiri seperti sekarang.
+- [x] Sabotase lalu menjalankan tes tetap wajib di lajur strict, dan di standard boleh bila tes satu-satunya bukti sebuah butir.
+- [x] Ada uji otomatis yang memeriksa teks peran reviewer memuat aturan ini; teks tetap dalam batas per pembaca dari tiket 261208180501; seluruh tes lulus.
 
 ## Out of scope
 
@@ -39,3 +39,6 @@ Cara `k2 submit` menjalankan tes; jalan tes reviewer yang bukan tes yang sudah l
 ## Decisions
 - Lane light: satu kalimat aturan reviewer dan uji teksnya
 - Menunggu 261208180501 (ruang kata) dan 261113211001 (rantai tiket teks aturan, tidak berjalan bersamaan)
+
+## Handoff
+Blok lane:standard di roles/reviewer.md: tes yang sudah lulus di k2 submit pada isi sama tidak dijalankan ulang dan bukan bukti (brief tetap menyuruh menjalankan bila tak ada jalan lulus); sabotase lalu tes hanya bila tes satu-satunya bukti sebuah butir; strict tidak berubah. Uji teks baru di akhir tests/k2.test.mjs. Jangan ubah kalimat itu tanpa memperbarui uji.
