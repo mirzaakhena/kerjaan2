@@ -1,6 +1,6 @@
 ---
 type: bug
-priority: medium
+priority: high
 lane: standard
 labels: []
 blocked_by: []
@@ -18,6 +18,8 @@ Kasus kedua dilaporkan pialang proyek nukitu (2026-12-07, atas permintaan pemili
 Pemilik (2026-12-08), saat mengaudit kemampuan "pekerjaan dibagi ke banyak subagent": "perlu ada satu cara standard yang aman bagi worker untuk membuat tes background yang berjalan dan anti macet. Harus didefinisikan dulu bagaimana kriteria dari kode tes yang menyebabkan macet kemudian apa solusinya." Laporan audit (`docs/audit-kemampuan.md`, kejadian 1 dan 2) mencatat pola yang sama di banyak papan.
 
 Catatan pialang (urutan, 2026-12-08): tiket ini mengubah teks aturan agen (skill atau peran). Anggaran kata tinggal 6 (6.244 dari 6.250), dan lima belas tiket backlog juga mengubahnya: 261202105201, 261202135501, 261208074402, 261208091101, 261208093001, 261208102901, 261208104302, 261208132801, 261208134601, 261208135601, 261208140601, 261208151202, 261208153501, 261208155401, 261208162001. Jangan jalankan bersamaan dengan tiket kelompok ini; tiket pertama yang dijalankan memangkas teks dulu untuk memberi ruang.
+
+Pemilik (2026-12-08): "Soal proses menunggu yang menggantung, ini memang harus jadi prioritas. ... aturan menulis test ... yang sesuai standard (untuk mencegah stuck) bisa saja dilanggar oleh agent. Saya terpikirkan mungkin bahkan perlu independent reviewer khusus untuk menilai apakah script yang dibuat oleh agent sesuai standard atau tidak sebelum script itu dijalankan. Semua ini demi mencegah stuck karena harganya yang dibayar sangat mahal disini adalah WAKTU." Usulan pialang yang disetujui pemilik: bukan reviewer agen per skrip (lambat, ribuan perintah, bisa keliru), tetapi penjaga mesin berlapis tiga: (1) hook yang sudah memeriksa setiap perintah agen menolak pola yang pasti menggantung (loop tunggu tanpa batas waktu, `cat` tanpa berkas), nol token; (2) batas waktu wajib di setiap jalan tes, karena tidak ada pemeriksa yang bisa mengenali semua cara proses menggantung, dan kunci dilepas bila tes dihentikan; (3) deteksi macet lebih cepat: `stuck_after_minutes` (sekarang 60) bisa lebih pendek per proyek. Prioritas tinggi.
 
 ## Request
 

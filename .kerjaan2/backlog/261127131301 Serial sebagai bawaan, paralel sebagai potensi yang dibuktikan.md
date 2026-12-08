@@ -26,6 +26,8 @@ Yang teramati di nukitu (bahan, bukan keputusan):
 
 Catatan pialang (urutan, 2026-12-08): menunggu keputusan pemilik soal kerja paralel di agenda butir 4 dokumen definisi ulang (audit K1).
 
+Keputusan pemilik (2026-12-08, agenda butir 4 dokumen definisi ulang, "A4-1"): paralel dipertahankan untuk memakai sumber daya mesin dan mempercepat pengembangan; dua tiket hanya berjalan bersamaan bila planner mencatat alasan bahwa keduanya tidak saling mengganggu; kunci tes dihapus per proyek begitu tes proyek itu terisolasi (`parallel_tests: true`, mis. dengan Docker dan `K2_SLOT`). Data yang mendasarinya (log 8 papan): porsi waktu tiket untuk menjalankan tes 1% (k2-akunting) sampai 23% (pencatat-keuangan); sisanya kerja agen, jadi paralel memang mempercepat bila tiketnya tidak saling mengganggu. Biaya paralel yang terukur datang dari kunci tes bersama (pesan menunggu kunci di 23% transkrip agen), penggabungan ulang (75 dari 665 tiket), dan berkas catatan bersama bernomor urut. Catatan pialang: berkas catatan bersama yang bernomor urut adalah sumber bentrok; aturan umum yang cukup adalah memakai penomoran yang tidak bisa bentrok (mis. berawalan nomor tiket); aturan penomoran khusus adalah urusan proyek.
+
 ## Request
 
 kerjaan2 menjadikan serial sebagai bawaan: tiket berikutnya baru mulai setelah tiket sebelumnya selesai, kecuali ada alasan tercatat bahwa keduanya boleh berjalan bersamaan. Aturan ini tertulis jelas di skill foreman dan peran planner, dan aturan eksklusif khusus proyek bisa ditulis di papan sendiri.
