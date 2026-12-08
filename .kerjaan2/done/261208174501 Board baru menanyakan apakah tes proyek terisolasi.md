@@ -25,13 +25,13 @@ Saat papan dibuat, `k2` tidak lagi diam-diam mengisi `parallel_tests: false` dan
 
 ## Done when
 
-- [ ] Papan baru dari `k2 init` mencatat bahwa isolasi tes dan `strict_paths` belum dijawab pemilik, dan pertanyaannya sampai ke pemilik lewat satu baris OWNER di `k2 next` yang muncul sampai `settings.yml` diisi (jawaban Q1); `k2 init` tetap tidak bertanya dan teks mandor tidak berubah. Baris itu menjelaskan dalam kata biasa arti "terisolasi" (tes di dua worktree bisa berjalan bersamaan tanpa berbagi port, database, atau berkas, mis. lewat `K2_SLOT` atau Docker) dan arti `strict_paths`, masing-masing dengan contoh.
-- [ ] Selama belum dijawab, papan bekerja seperti sekarang: tes antre satu kunci dan tidak ada path strict.
-- [ ] Setelah jawaban tertulis di `settings.yml`, pertanyaan itu tidak muncul lagi.
-- [ ] Papan yang sudah ada juga ditanya, sekali per papan, lewat baris OWNER yang sama di sesi proyeknya sendiri, sampai pemilik menjawab (jawaban Q2). Pengingat itu bisa memuat pertanyaan setelan lain (tiket 261208104301 menambahkan pertanyaan model).
-- [ ] `labels` dibuang: `k2 new` tidak lagi menerima `--labels`, tiket baru tidak menulis `labels:`, viewer tidak lagi menampilkannya; tiket lama yang memuatnya tetap terbaca tanpa galat.
-- [ ] README dan blueprint mencatat keputusan A4-6 dan pertanyaan isolasi tes (keputusan pemilik 8 Desember 2026).
-- [ ] Ada uji otomatis untuk papan baru yang belum dijawab, yang sudah dijawab, papan lama, dan tiket lama dengan `labels`; seluruh tes lulus.
+- [x] Papan baru dari `k2 init` mencatat bahwa isolasi tes dan `strict_paths` belum dijawab pemilik, dan pertanyaannya sampai ke pemilik lewat satu baris OWNER di `k2 next` yang muncul sampai `settings.yml` diisi (jawaban Q1); `k2 init` tetap tidak bertanya dan teks mandor tidak berubah. Baris itu menjelaskan dalam kata biasa arti "terisolasi" (tes di dua worktree bisa berjalan bersamaan tanpa berbagi port, database, atau berkas, mis. lewat `K2_SLOT` atau Docker) dan arti `strict_paths`, masing-masing dengan contoh.
+- [x] Selama belum dijawab, papan bekerja seperti sekarang: tes antre satu kunci dan tidak ada path strict.
+- [x] Setelah jawaban tertulis di `settings.yml`, pertanyaan itu tidak muncul lagi.
+- [x] Papan yang sudah ada juga ditanya, sekali per papan, lewat baris OWNER yang sama di sesi proyeknya sendiri, sampai pemilik menjawab (jawaban Q2). Pengingat itu bisa memuat pertanyaan setelan lain (tiket 261208104301 menambahkan pertanyaan model).
+- [x] `labels` dibuang: `k2 new` tidak lagi menerima `--labels`, tiket baru tidak menulis `labels:`, viewer tidak lagi menampilkannya; tiket lama yang memuatnya tetap terbaca tanpa galat.
+- [x] README dan blueprint mencatat keputusan A4-6 dan pertanyaan isolasi tes (keputusan pemilik 8 Desember 2026).
+- [x] Ada uji otomatis untuk papan baru yang belum dijawab, yang sudah dijawab, papan lama, dan tiket lama dengan `labels`; seluruh tes lulus.
 
 ## Out of scope
 
@@ -45,7 +45,29 @@ Mengubah `settings.yml` papan proyek lain (dilakukan dari sesi proyek masing-mas
 - Q2 [answered] Apakah papan yang sudah ada ikut ditanya? Ketiga belas papan pemilik memuat parallel_tests: false yang diisi k2 init tanpa pernah ditanyakan. (a) Ya, sekali: k2 next di papan lama juga mencetak baris OWNER yang sama sampai pemilik menjawab dari sesi proyek itu; pemilik meninjau setiap papan, sekali per papan. (b) Tidak: hanya papan baru; papan lama diubah pemilik sendiri bila ingat. Rekomendasi (a): fakta bahwa setelan itu tidak pernah ditinjau adalah alasan tiket ini; pertanyaannya hanya muncul di sesi proyek itu sendiri.
   → a — papan lama juga ditanya, sekali per papan, di sesi proyeknya sendiri. (owner, 2026-12-08)
 
+## Assumptions
+- A1 [unseen] Tiket lama yang memuat labels tetap menyimpan baris labels saat k2 menulis ulang tiket itu; hanya tiket baru yang tidak lagi memilikinya
+  Why: Keputusan A4-6 membuang field, bukan menghapus data di 180 tiket; menyimpan baris lama tidak merugikan dan tidak dibaca kode mana pun
+  If wrong: Hapus OLD_KEYS di core/ticket.mjs agar baris labels hilang saat tiket ditulis ulang, dan ubah satu asersi di tes labels
+- A2 [unseen] Jawaban pemilik dicatat dengan menambah nama setelan ke daftar answered: di settings.yml; nama yang belum ada di sana terus ditanyakan
+  Why: Papan lama sudah memuat parallel_tests: false, jadi nilai saja tidak bisa membedakan jawaban dari bawaan; perlu penanda terpisah
+  If wrong: Ganti penanda answered: dengan cara lain di unansweredSettings (core/board.mjs) dan template k2 init
+
 ## Decisions
 - Lane standard: mengubah k2 init, k2 next, dan format tiket (labels) beserta viewer; bukan hanya teks
 - Tidak menunggu apa pun dan tidak mengubah teks aturan bila Q1 dijawab (a): bisa berjalan bersamaan dengan tiket kode lain. Berbagi baris setelan bawaan dengan 261208104301; itu bentrok berkas biasa, diselesaikan antrean merge
 - Menunggu 261208184401: keduanya menulis bagian baru docs/blueprint.md, dan tiket definisi ulang ditulis lebih dulu (keputusan pemilik)
+
+## Handoff
+settings.yml mendapat daftar answered:. OWNER_SETTINGS di core/board.mjs memuat setelan yang hanya bisa dipilih pemilik (kini parallel_tests dan strict_paths); k2 next (settingsLine di cmd-board.mjs) mencetak satu baris OWNER untuk setiap nama yang belum ada di answered:, juga di papan lama yang tidak punya daftar itu. nextActions tidak diubah, jadi hook awal sesi dan viewer tidak melihat baris ini. Nilai bawaan tetap aman (tes bergiliran, tanpa path strict). labels keluar dari FM_KEYS dan opsi CLI; tiket lama tetap menyimpan barisnya lewat OLD_KEYS. Tiket 261208104301 (pertanyaan model) cukup menambah entri di OWNER_SETTINGS.
+
+## Review
+- 2026-12-08 standard, round 1, at 61d2f9d: passed.
+  1: tes 'not yet answered' lulus (repo dari k2 init asli: answered: [] dan catatan belum dijawab; OWNER settings.yml menjelaskan terisolasi dengan K2_SLOT/Docker dan strict_paths dengan contoh); k2 next di salinan sama; diff skills/roles/agents/hooks kosong.
+  2: tes yang sama: brief worker 'Test runs take turns across worktrees', brief planner 'strict_paths: []'; DEFAULTS tetap false dan [].
+  3: tes 'holds the answers' lulus (bentuk [..] dan '- x'; sebagian dijawab hanya menanyakan sisanya); di salinan, setelah answered: diisi k2 next hanya IDLE.
+  4: di salinan, settings.yml lama tanpa answered: memunculkan baris OWNER yang sama; tes 'made before the question existed' lulus; daftar dari OWNER_SETTINGS.
+  5: tes k2 dan viewer soal labels lulus (--labels dan set labels=x ditolak, tiket baru tanpa labels:, tiket lama terbaca dan barisnya tetap, app.js tanpa labels); grep core/viewer hanya sisa OLD_KEYS/LIST_KEYS.
+  6: dibaca di diff: README dan bagian baru blueprint mencatat A4-1, A4-6, Q1, Q2 dan worktree_teardown dipertahankan.
+  7: lima tes baru dijalankan per nama, lulus; suite penuh tercatat lulus pada e48d8b9f38 (tidak diulang).
+  note: tidak ada AGENTS.md, skrip, atau CI selain perintah tes. k2 init tak boleh dijalankan peninjau; dibuktikan lewat tes. 'Satu baris OWNER' dicetak sebagai satu entri OWNER bertubuh beberapa baris.

@@ -37,7 +37,21 @@ export const DEFAULTS = {
   model_worker: 'inherit',
   model_reviewer: 'inherit',
   model_planner: 'inherit',
+  answered: [],
 };
+
+// Settings only the owner can choose for a project. `k2 init` fills safe
+// values without asking (it runs in the foreman's shell), so `k2 next` puts
+// each to the owner until its name is listed under `answered:`. A board made
+// before this list existed has none listed and is asked too, once.
+export const OWNER_SETTINGS = {
+  parallel_tests: (s) =>
+    `parallel_tests (now ${s.parallel_tests}): are this project's tests isolated, that is, can the tests of two worktrees run at the same time without sharing a port, a database or a file? For example, each run names its port and test database after K2_SLOT (PORT=$((4000 + K2_SLOT)), app_test_$K2_SLOT), or runs in a Docker container of its own. true: test runs go side by side. false (safe): they take turns, one at a time.`,
+  strict_paths: (s) =>
+    `strict_paths (now [${s.strict_paths.join(', ')}]): files where a mistake costs the most, so a ticket that changes one is raised to the strict lane (a reviewer, and its tests proven able to fail). For example [migrations/, src/auth/**, *.sql]; globs work as in .gitignore. Empty: no path makes a ticket strict.`,
+};
+
+export const unansweredSettings = (board) => Object.keys(OWNER_SETTINGS).filter((k) => !board.settings.answered.includes(k));
 
 // The main worktree's root, from anywhere inside the repo or one of its worktrees.
 export function findRoot(cwd) {

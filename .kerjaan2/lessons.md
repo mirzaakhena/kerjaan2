@@ -11,3 +11,5 @@ What earlier tickets learned about this project. Newest last; k2 keeps the last 
 - Aturan CLAUDE.md (mis. batas kata teks agen) tidak boleh dikecualikan lewat asumsi; tanyakan pemilik, dan jangan tulis asumsi yang belum dilihat sebagai 'Keputusan pemilik' di blueprint.
 - Penjaga peran membaca awalan hook dari baris perintah proses leluhur: tes yang meniru shell agen harus menjaga shell itu hidup (akhiri dengan '; exit $?'); env -i di mesin ini butuh HOME agar git jalan.
 - Laporan berangka: hitung ulang setiap angka pada isi yang diserahkan (setelah main digabung), dan setiap angka harus punya label yang benar-benar dicetak skrip; angka tanpa label atau yang hanya dijumlahkan di kepala ditolak.
+- Setelan yang harus ditanyakan ke pemilik didaftar di OWNER_SETTINGS (core/board.mjs); jawabannya ditandai lewat answered: di settings.yml
+- Setelah integrasi, reviewer hanya dikirim bila worker mengubah di luar berkas yang bentrok (A4-2); tes yang ingin jalur reviewer integrasi harus menyentuh berkas lain atau commit non-merge.
