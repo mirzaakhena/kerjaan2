@@ -27,13 +27,13 @@ Satu cara standar dan aman bagi agen untuk menjalankan tes dan perintah panjang 
 
 ## Done when
 
-- [ ] Kriteria macet tertulis di dokumen yang dibaca sesi berikutnya: daftar pola yang membuat tes atau perintah tidak pernah berakhir, masing-masing dengan contoh nyata dari papan-papan pemilik dan solusinya. Minimal mencakup: membaca papan ketik tanpa sumber (`cat` tanpa berkas), putaran cek-dan-tidur yang menunggu berkas, menunggu giliran tes tanpa batas, proses atau server yang tidak ditutup sehingga tes tidak pernah selesai (termasuk tes yang sudah lulus semua tetapi prosesnya tidak berakhir), dan perintah sisa yang menggantung setelah pekerjaan selesai diserahkan. Pemilik (2026-12-08) pernah melihat kasus "tidak ada masalah sama sekali, tes tidak mengeluarkan keluaran karena skripnya menggantung, tetapi semua pekerjaan worker sudah selesai" tanpa yakin yang mana dari dua yang terakhir: jejak sesi di papan-papan pemilik ditelusuri untuk menemukan kasus nyatanya.
-- [ ] Ada satu cara standar menjalankan tes bagi agen. Cara itu selalu berakhir dengan lulus, gagal, atau gagal karena batas waktu yang disebut jelas, dan hasilnya tetap bisa ditanyakan bila agen sempat berhenti sebentar. Setiap jalan tes punya batas waktu dari setelan `test_timeout_minutes`, bawaan 15 menit (Q1). Tes yang mencapainya dihentikan paksa beserta semua proses turunannya, dan kunci tes langsung berpindah ke tes berikutnya yang antre; yang antre terus menunggu, tanpa coba ulang otomatis. Menunggu giliran dibatasi dua kali batas jalan tes hanya sebagai jaring pengaman (Q2).
-- [ ] Setiap kejadian batas waktu dicatat di tiket dan muncul di kotak masuk pemilik (`k2 inbox`); worker menyelidikinya sendiri. Bila tes tiket yang sama kena batas waktu kedua kalinya, tiket dihentikan dan menunggu pemilik (Q2).
-- [ ] Peran pekerja dan reviewer menunjuk ke cara standar itu dan melarang pola macet, tetap dalam anggaran kata; aturan yang diganti atau dipangkas disebut di tiket.
-- [ ] Pengait perintah menolak pola yang pasti macet (Q3), dengan alasan dan petunjuk ke cara standar; pola yang tidak bisa dikenali dengan murah disebut di tiket beserta alasannya.
-- [ ] Bawaan `stuck_after_minutes` turun dari 60 ke 30 menit (Q4), di kode dan di setelan yang ditulis `k2 init`; README menyebut cara mengubahnya per proyek.
-- [ ] Ada tes otomatis untuk setiap pola di kriteria, dan seluruh tes lulus.
+- [x] Kriteria macet tertulis di dokumen yang dibaca sesi berikutnya: daftar pola yang membuat tes atau perintah tidak pernah berakhir, masing-masing dengan contoh nyata dari papan-papan pemilik dan solusinya. Minimal mencakup: membaca papan ketik tanpa sumber (`cat` tanpa berkas), putaran cek-dan-tidur yang menunggu berkas, menunggu giliran tes tanpa batas, proses atau server yang tidak ditutup sehingga tes tidak pernah selesai (termasuk tes yang sudah lulus semua tetapi prosesnya tidak berakhir), dan perintah sisa yang menggantung setelah pekerjaan selesai diserahkan. Pemilik (2026-12-08) pernah melihat kasus "tidak ada masalah sama sekali, tes tidak mengeluarkan keluaran karena skripnya menggantung, tetapi semua pekerjaan worker sudah selesai" tanpa yakin yang mana dari dua yang terakhir: jejak sesi di papan-papan pemilik ditelusuri untuk menemukan kasus nyatanya.
+- [x] Ada satu cara standar menjalankan tes bagi agen. Cara itu selalu berakhir dengan lulus, gagal, atau gagal karena batas waktu yang disebut jelas, dan hasilnya tetap bisa ditanyakan bila agen sempat berhenti sebentar. Setiap jalan tes punya batas waktu dari setelan `test_timeout_minutes`, bawaan 15 menit (Q1). Tes yang mencapainya dihentikan paksa beserta semua proses turunannya, dan kunci tes langsung berpindah ke tes berikutnya yang antre; yang antre terus menunggu, tanpa coba ulang otomatis. Menunggu giliran dibatasi dua kali batas jalan tes hanya sebagai jaring pengaman (Q2).
+- [x] Setiap kejadian batas waktu dicatat di tiket dan muncul di kotak masuk pemilik (`k2 inbox`); worker menyelidikinya sendiri. Bila tes tiket yang sama kena batas waktu kedua kalinya, tiket dihentikan dan menunggu pemilik (Q2).
+- [x] Peran pekerja dan reviewer menunjuk ke cara standar itu dan melarang pola macet, tetap dalam anggaran kata; aturan yang diganti atau dipangkas disebut di tiket.
+- [x] Pengait perintah menolak pola yang pasti macet (Q3), dengan alasan dan petunjuk ke cara standar; pola yang tidak bisa dikenali dengan murah disebut di tiket beserta alasannya.
+- [x] Bawaan `stuck_after_minutes` turun dari 60 ke 30 menit (Q4), di kode dan di setelan yang ditulis `k2 init`; README menyebut cara mengubahnya per proyek.
+- [x] Ada tes otomatis untuk setiap pola di kriteria, dan seluruh tes lulus.
 - [ ] (owner) Dalam sesi baru, worker yang menunggu tesnya tidak menggantung dan tidak memicu pesan "bangunkan" yang palsu.
 
 ## Out of scope
@@ -62,7 +62,42 @@ Mengubah cara kerja Claude Code atau alat latar belakangnya; menghentikan proses
 - A3 [unseen] Pengait penolak pola macet hanya memeriksa perintah agen kerjaan2 (worker, reviewer, planner), seperti penjaga peran yang ada; perintah mandor di sesi utama tidak disentuh
   Why: Kejadian macet terjadi di agen; penjaga yang ada sudah membatasi diri begitu dan bin/k2-guard tidak menyalakan node untuk sesi utama
   If wrong: Perluas pemeriksaan ke sesi utama di bin/k2-guard
+- A4 [unseen] Kejadian batas waktu 'dicatat di tiket' berarti di jejak tiket (k2 history), tidak di bagian catatan berkas tiket; di k2 inbox kejadian itu tampil selama tiket masih dikerjakan
+  Why: Bagian catatan tiket hanya punya jenis tetap (pertanyaan, asumsi, keputusan...), dan jejak sudah menjadi riwayat tiket yang dibaca viewer
+  If wrong: Tambahkan baris di bagian Decisions tiket pada noteTimeout di core/cmd-work.mjs
+- A5 [unseen] Jalan tes milik agen sendiri (k2 test -- dan --dir, termasuk salinan reviewer) ikut dihitung untuk aturan 'kedua kalinya tiket dihentikan'; hitungan mulai lagi setelah k2 retry
+  Why: Itu tetap tes tiket yang sama, dan tanpa hitungan ulang setelah retry tiket langsung berhenti lagi
+  If wrong: Saring run 'own' di timeoutsOf (core/cmd-work.mjs)
+- A6 [unseen] Pengait penolak pola macet berlaku juga di papan yang mematikan role_guard
+  Why: role_guard mengatur perintah k2 mana yang boleh dijalankan peran; penolakan pola macet adalah perlindungan waktu, bukan hak peran
+  If wrong: Pindahkan pemeriksaan hang di guard() (core/cmd-hook.mjs) ke bawah pemeriksaan role_guard
 
 ## Decisions
 - Lane standard: kode jalan tes, kunci, dan hook yang bisa dipulihkan; tidak ada data yang hilang
 - Menunggu 261208180501: mengubah roles/worker.md dan roles/reviewer.md, dan butuh ruang kata per pembaca yang baru ada setelah tiket itu masuk main
+- Jam batas waktu dipegang proses kecil core/testrun.mjs, bukan k2: k2 sinkron (spawnSync) dan tidak bisa menghitung waktu sambil menunggu. Pelaksana itu menaruh tes di kelompok proses sendiri, menulis keluaran ke berkas (bukan pipa yang bisa ditahan server sisa), menghentikan seluruh kelompok setelah setiap jalan, dan berhenti bila k2 induknya hilang
+- K2_TEST_TIMEOUT_SECONDS hanya bisa memperpendek batas (min dengan setelan), dipakai tes k2 sendiri agar tidak menunggu menit; agen tidak bisa memakainya untuk melonggarkan batas
+- Tes 'k2 yang dibunuh tidak membebaskan giliran' diganti: kini jalan tes ikut berhenti bersama k2-nya, sehingga giliran bebas tanpa dua jalan bersamaan
+- Aturan peran yang diganti: di roles/worker.md butir 'Wait for long commands ... never poll with sleep' diganti butir 'Run tests with k2 test ...'; di roles/reviewer.md butir 'Wait for long commands in the foreground' diganti butir 'Run tests through k2 test ...'. Keduanya tetap di bawah 1.500 kata per brief (uji anggaran lulus)
+
+## Manual checks
+- M1 [waiting] (item 8) 1. Buka sesi baru setelah /plugin update kerjaan2.
+  2. Jalankan satu tiket yang tesnya lebih dari 3 menit (mis. tiket kerjaan2 mana pun).
+  3. Perhatikan panel tugas latar dan k2 next selama worker menunggu tesnya.
+  4. Harus terlihat: tidak ada perintah tunggu yang tetap 'running' setelah worker melapor, dan k2 next tidak mencetak RESUME '... ended without handing over' untuk worker yang masih menunggu tesnya.
+
+## Handoff
+Setiap jalan tes (submit, k2 test, -- dan --dir, land) kini lewat core/testrun.mjs: kelompok proses sendiri, keluaran ke berkas, batas test_timeout_minutes (bawaan 15), sisa proses selalu dihentikan, berhenti bila k2 induknya mati. Tunggu kunci tes dibatasi dua kali batas; penunggu menghentikan jalan yatim yang lewat tenggat (berkas deadline di test.lock). Timeout dicatat sebagai event 'timeout'; kedua kali sejak retry tiket stopped. core/hang.mjs dipakai guard() menolak cat/tee tanpa sumber, tail -f, watch, dan while/until+sleep tanpa hitungan. stuck_after_minutes bawaan 30. Jangan kembalikan spawnSync langsung ke sh untuk tes: pipa dan cucu proses bisa menggantung k2.
+
+## Review
+- 2026-12-08 standard, round 1, at dd29f59: passed.
+  1: Bagian 'Perintah yang tidak pernah berakhir' di blueprint memuat lima pola dengan contoh dan solusi; contoh dicocokkan ke transkrip: 'cat > /tmp/x 2>/dev/null' di sesi skeleto tiket 261201203304, 'pkill -f "cat$"' di kerjaan2, 'until [ -s' di pencatat-keuangan
+  2: Tes 'k2 that is killed', 'hang pattern 3' dan '4' lulus. Papan coba dengan test_timeout_minutes: 1: server http yang mencetak '# fail 0' berhenti tepat 60 dtk, TESTS TIMED OUT 'says the tests passed', tanpa proses sisa (pgrep kosong); k2 test --last menjawab TIMED OUT
+  3: Tes 'hang pattern 5' lulus (inbox, stopped kedua kali, hook tidak memblok, hitungan ulang setelah retry); papan coba: k2 inbox 'test timeout (1)'. 'Dicatat di tiket' = jejak history, sesuai asumsi A4
+  4: Diff roles/worker.md dan reviewer.md menunjuk k2 test / --last dan melarang sleep loop, tail -f, cat tanpa sumber; aturan yang diganti di Decisions; tes 'every reader stays under its word budget' lulus
+  5: Tes 'hang pattern 1' dan '2' lulus lewat bin/k2-guard nyata; 18 perintah tambahan ke core/hang.mjs: commit heredoc dalam $(...), tee berpipa, for-loop lolos; cat 2>/dev/null, tail -F, until multi-baris ditolak. Yang tak dikenali tertulis di blueprint
+  6: DEFAULTS core/board.mjs dan settings.yml hasil k2 init di papan coba: test_timeout_minutes 15, stuck_after_minutes 30; README menjelaskan ubah per proyek; tes setelan bawaan lulus
+  7: Tes 'hang pattern 1'..'5' memetakan kelima pola, asersi pada keluaran k2 dan pada proses (kill 0 melempar); suite penuh lulus 21:55:31 pada 75b21be64d (brief, tak diulang); 15 tes terkait diulang, lulus
+  8: (owner) M1 bisa diikuti dari awal dan berakhir pada yang harus terlihat
+  note: salah tolak pengait (diterima Q3): heredoc rapat 'cat >f<<X' ditolak karena '>f<<HEREDOC' satu kata; 'ls | while read f; do sleep 1; done' ditolak padahal berakhir
+  note: di repo yang isinya hanya .kerjaan2, k2 test gagal 'could not fingerprint ... blank line only valid in batch mode' (pohon kosong ke git mktree); kode lama di luar diff ini

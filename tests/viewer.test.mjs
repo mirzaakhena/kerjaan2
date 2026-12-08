@@ -1965,7 +1965,7 @@ test('the planner at work: the board state says so and since when, with its last
 
   // Never seen stopping (the session was closed): after stuck_after_minutes with no sign of life it is not at work.
   const rec = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const limit = 60 * 60000;
+  const limit = 30 * 60000; // stuck_after_minutes by default
   fs.writeFileSync(agentFile, '');
   fs.writeFileSync(file, JSON.stringify({ ...rec, at: Date.now() - limit + 30000 }));
   assert.equal((await live()).planner.agent, 'perencana1', 'just under the limit');
@@ -2162,10 +2162,10 @@ test('an agent that becomes stuck reaches the page though no file changed', asyn
   const id = plainTicket(r, 'Tombol simpan');
   assert.equal(r.k('start', id).code, 0);
   assert.equal(r.k('agent', id, 'worker', 'wa').code, 0);
-  // Three seconds short of the limit (60 minutes by default).
+  // Three seconds short of the limit (30 minutes by default).
   const file = path.join(r.dir, '.kerjaan2', '.state', 'tickets', `${id}.json`);
   const st = JSON.parse(fs.readFileSync(file, 'utf8'));
-  st.worker.at = Date.now() - 60 * 60000 + 3000;
+  st.worker.at = Date.now() - 30 * 60000 + 3000;
   fs.writeFileSync(file, JSON.stringify(st));
   const s = await serve(root);
   const ev = await listen(s, 'toko');

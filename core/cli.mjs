@@ -59,7 +59,7 @@ Board     init · new "<title>" [--type bug|feature|task] [--priority] [--lane] 
           ls [status...] [--session <id>] · show <id> [--contract|--path] · history <id> · set <id> key=value... · rename <id> "<title>"
           move <id> <status> [--why "<reason>"] · status · inbox · doctor [--fix] · commit-board [-m]
 Queue     ready [<id>...] · queue [show] · queue set <id>... [--goal "..."] [--pause-before <id>] · next
-Work      start <id> · brief <id> --role worker|reviewer · brief --role planner · test <id> [--dir <path>] [-- <command>]
+Work      start <id> · brief <id> --role worker|reviewer · brief --role planner · test <id> [--dir <path>] [-- <command>] · test <id> --last
           submit <id> · verdict <id> pass|reject [--fail 2,3] --note "..." · land <id>
           agent <id> worker|reviewer <agentId> · release <id> [worker|reviewer] [--stopped "..."] · retry <id> · accept <id> --why "..." · amend <id> --why "..." · go <id>
 Record    ask <id> [--blocking] "<question>" · answer <id> Q1 "<answer>"

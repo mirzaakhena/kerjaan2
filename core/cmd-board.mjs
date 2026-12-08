@@ -52,8 +52,12 @@ export function init(argv) {
       'strict_paths: []',
       'light_max_files: 8',
       '',
+      '# Minutes one test run may take before k2 stops it, with all it started (a run that reaches',
+      '# it fails; a second time stops the ticket for the owner). Raise it for a slow suite.',
+      'test_timeout_minutes: 15',
+      '',
       '# Minutes an agent may hold a step without handing over before `k2 next` calls it stuck.',
-      'stuck_after_minutes: 60',
+      'stuck_after_minutes: 30',
       '',
       '# Inside a kerjaan2 subagent, refuse the k2 commands that belong to the foreman or the owner.',
       '# It works by prefixing each of that agent\'s shell commands with `export K2_ROLE=...;`.',
@@ -351,6 +355,9 @@ export function inboxItems(board) {
     if (B.isPassed(board, t) && st.held) add('not merged', '', `held: ${st.held}`);
     if (rejectedTwice(st) && t.status === 'in_progress') add('rejected twice', '', 'decide: another fix, or accept with a follow-up');
     if (st.stopped) add('stopped', '', `its ${st.stoppedRole || 'worker'} stopped: ${st.stopped}`);
+    // Every test run stopped at the time limit, while the ticket is in flight: its worker looks into it.
+    const timeouts = IN_FLIGHT.includes(t.status) ? B.readLog(board, t.id).filter((e) => e.event === 'timeout') : [];
+    for (const e of timeouts) add('test timeout', '', `${e.t}: a test run (${e.run}) reached the ${e.minutes}-minute limit and was stopped: \`${e.command}\``);
     if (IN_FLIGHT.includes(t.status) && B.contractMoved(board, t)) add('contract changed', '', 'what it asks for was edited after work started: confirm the change (amend) or restore the wording');
     for (const role of ['worker', 'reviewer']) {
       const stuck = stuckFor(board, t, st, role);
@@ -360,7 +367,7 @@ export function inboxItems(board) {
   return items;
 }
 
-const KIND_ORDER = ['blocking question', 'contract changed', 'stopped', 'stuck', 'rejected twice', 'not merged', 'question', 'manual check', 'assumption', 'follow-up'];
+const KIND_ORDER = ['blocking question', 'contract changed', 'stopped', 'stuck', 'test timeout', 'rejected twice', 'not merged', 'question', 'manual check', 'assumption', 'follow-up'];
 
 export function inbox() {
   const board = B.openBoard();

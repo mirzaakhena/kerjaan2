@@ -161,6 +161,71 @@ function passedOn(board, id, fp) {
   return B.readLog(board, id).reverse().find((e) => e.event === 'test' && e.exit === 0 && e.fingerprint === fp && e.command === cmd) || null;
 }
 
+// ----- a test run that always ends -----
+//
+// Every run k2 starts has a time limit (test_timeout_minutes) and ends in one
+// of three ways: passed, failed, or stopped at the limit with all it started.
+// The wait for the test turn is bounded too, at twice the limit: by then the
+// runs in front have ended, whatever they did.
+const RUNNER = path.join(B.PLUGIN_ROOT, 'core', 'testrun.mjs');
+// K2_TEST_TIMEOUT_SECONDS can only shorten the limit: k2's own tests use it
+// so as not to wait whole minutes.
+const limitMs = (board) => Math.min(board.settings.test_timeout_minutes * 60000, Number(process.env.K2_TEST_TIMEOUT_SECONDS) * 1000 || Infinity);
+
+function limitedRun(board, t, { cmd, cwd, outFile, pidFile }) {
+  const go = (lockDir) => {
+    if (pidFile) fs.writeFileSync(pidFile, String(process.pid));
+    try {
+      const env = { ...wtEnv(board, t.id, B.getState(board, t.id).slot), K2_CMD: cmd, K2_LIMIT_MS: String(limitMs(board)), K2_OUT: outFile, K2_CHILD: lockDir ? path.join(lockDir, 'child') : '' };
+      const r = spawnSync(process.execPath, [RUNNER], { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      try {
+        return JSON.parse(r.stdout.trim().split('\n').pop());
+      } catch {
+        return { exit: r.status || 1, timedOut: false, seconds: 0 };
+      }
+    } finally {
+      if (pidFile) fs.rmSync(pidFile, { force: true });
+    }
+  };
+  if (board.settings.parallel_tests) return go(null);
+  const wait = 2 * limitMs(board);
+  return B.withLock(board, 'test', go, {
+    waitMs: wait,
+    tooLong: (holder) => `TESTS NOT RUN: no turn to run tests came within ${Math.round(wait / 60000)} min (twice test_timeout_minutes); process ${holder} holds it. Nothing was recorded. Run the same command again; if it happens again, say so in your report.`,
+  });
+}
+
+// Timeouts since the owner last said "try again".
+export function timeoutsOf(board, id) {
+  const log = B.readLog(board, id);
+  const from = log.map((e) => e.event).lastIndexOf('retry');
+  return log.slice(from + 1).filter((e) => e.event === 'timeout');
+}
+
+// Recorded on the ticket and put to the owner; the second one stops the ticket.
+function noteTimeout(board, t, run, cmd) {
+  const minutes = +(limitMs(board) / 60000).toFixed(2);
+  B.log(board, t.id, 'timeout', { run, minutes, command: cmd });
+  const n = timeoutsOf(board, t.id).length;
+  if (n >= 2) B.setState(board, t.id, { stopped: `its tests reached the ${minutes}-minute time limit ${n} times`, stoppedRole: 'worker' });
+  return n;
+}
+
+function timeoutText(board, t, output, n) {
+  const m = +(limitMs(board) / 60000).toFixed(2);
+  const looksPassed = /^# fail 0\s*$/m.test(output) || /\b0 failed\b|\ball tests passed\b/i.test(output);
+  return [
+    `TESTS TIMED OUT: the run reached test_timeout_minutes (${m} min) and was stopped, with every process it started.`,
+    looksPassed
+      ? 'Its output says the tests passed, yet the run did not end: something it started (a server, a timer, an open handle, a child process) keeps it alive. Close it in the tests.'
+      : 'Find what waits: a test that reads input, a server or watcher never closed, a loop with no limit.',
+    n >= 2
+      ? `This is time ${n} for ${t.id}: the ticket is stopped and waits for the owner. Report: STOPPED — its tests reached the time limit twice.`
+      : `It is recorded on ${t.id} and shown to the owner. Look into it yourself before you run the tests again: a second time stops the ticket for the owner.`,
+    output.trim() ? `Last lines:\n${tail(output, 30)}` : 'It printed nothing.',
+  ].join('\n');
+}
+
 function runTests(board, t, wt, by) {
   const cmd = board.settings.test_command;
   if (!cmd) return { none: true, exit: 0 };
@@ -169,31 +234,19 @@ function runTests(board, t, wt, by) {
   const dir = path.join(board.state, 'progress');
   fs.mkdirSync(dir, { recursive: true });
   const outFile = path.join(dir, `${t.id}.log`);
-  const st = B.getState(board, t.id);
   // While the run goes on, a file beside its output names the k2 that runs
   // it: that is how the viewer tells a run in progress from one that failed.
   const pidFile = path.join(dir, `${t.id}.pid`);
-  const go = (lockDir) => {
-    const fd = fs.openSync(outFile, 'w');
-    fs.writeFileSync(pidFile, String(process.pid));
-    const t0 = Date.now();
-    try {
-      const r = spawnSync('sh', ['-c', lockDir ? 'echo $$ > "$K2_CHILD"; exec sh -c "$K2_CMD"' : cmd], { cwd: wt, env: { ...wtEnv(board, t.id, st.slot), K2_CMD: cmd, K2_CHILD: lockDir ? path.join(lockDir, 'child') : '' }, stdio: ['ignore', fd, fd] });
-      return { exit: r.status ?? 1, seconds: (Date.now() - t0) / 1000 };
-    } finally {
-      fs.closeSync(fd);
-      fs.rmSync(pidFile, { force: true });
-    }
-  };
-  const res = board.settings.parallel_tests ? go(null) : B.withLock(board, 'test', go, { waitMs: 3 * 3600 * 1000 });
+  const res = limitedRun(board, t, { cmd, cwd: wt, outFile, pidFile });
   // What the run left behind that was not there before: reported, never hidden.
   const left = untracked(wt).filter((p) => !before.has(p));
   const after = fingerprint(board, t.id, wt);
   const output = fs.readFileSync(outFile, 'utf8');
   const stable = fp && fp === after;
-  B.log(board, t.id, 'test', { by, exit: res.exit, seconds: Math.round(res.seconds), fingerprint: stable ? fp : null, command: cmd });
+  B.log(board, t.id, 'test', { by, exit: res.exit, seconds: Math.round(res.seconds), fingerprint: stable ? fp : null, command: cmd, ...(res.timedOut ? { timedOut: true } : {}) });
+  const timeouts = res.timedOut ? noteTimeout(board, t, by, cmd) : 0;
   if (res.exit === 0) fs.rmSync(outFile, { force: true });
-  return { ...res, output, fingerprint: stable ? fp : null, left };
+  return { ...res, output, fingerprint: stable ? fp : null, left, timeouts };
 }
 
 export function test(argv) {
@@ -206,27 +259,67 @@ export function test(argv) {
   // back, so `-- sh -c 'cd sub && pwd'` runs as written (Q1 of 261113205401).
   const words = pos.slice(1);
   const custom = words.length === 1 ? words[0] : words.map(shellQuote).join(' ');
+  if (opt.last) return lastRun(board, t);
   if (custom || opt.dir) {
     // A reviewer's or worker's own run: a few tests, or a copy elsewhere. It
-    // takes its turn like any other run and records nothing.
+    // takes its turn like any other run and leaves no test result on the
+    // ticket; its output and outcome stay beside the board for `--last`.
     const cmd = custom || board.settings.test_command || die('settings.yml has no test_command; give one after --');
     const cwd = opt.dir ? path.resolve(opt.dir) : wt;
     if (!fs.existsSync(cwd)) die(`${cwd} does not exist`);
-    const go = (lockDir) => spawnSync('sh', ['-c', lockDir ? 'echo $$ > "$K2_CHILD"; exec sh -c "$K2_CMD"' : cmd], { cwd, env: { ...wtEnv(board, t.id, B.getState(board, t.id).slot), K2_CMD: cmd, K2_CHILD: lockDir ? path.join(lockDir, 'child') : '' }, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
-    const t0 = Date.now();
-    const r = board.settings.parallel_tests ? go(null) : B.withLock(board, 'test', go, { waitMs: 3 * 3600 * 1000 });
-    const out = tail((r.stdout || '') + '\n' + (r.stderr || ''), 60);
-    console.log(`${out}\n-- \`${cmd}\` in ${cwd}: exit ${r.status ?? 1} after ${fmtDuration((Date.now() - t0) / 1000)} (nothing recorded)`);
-    process.exitCode = r.status === 0 ? 0 : 1;
+    const dir = path.join(board.state, 'progress');
+    fs.mkdirSync(dir, { recursive: true });
+    const outFile = path.join(dir, `${t.id}.own.log`);
+    const r = limitedRun(board, t, { cmd, cwd, outFile, pidFile: path.join(dir, `${t.id}.own.pid`) });
+    const output = fs.readFileSync(outFile, 'utf8');
+    fs.writeFileSync(path.join(dir, `${t.id}.own.json`), JSON.stringify({ t: now(), command: cmd, cwd, ...r }));
+    if (r.timedOut) console.log(timeoutText(board, t, output, noteTimeout(board, t, 'own', cmd)));
+    else console.log(`${tail(output, 60)}\n-- \`${cmd}\` in ${cwd}: exit ${r.exit} after ${fmtDuration(r.seconds)} (nothing recorded)`);
+    process.exitCode = r.exit === 0 ? 0 : 1;
     return;
   }
   const r = runTests(board, t, wt, 'manual');
   if (r.none) return console.log('settings.yml has no test_command: nothing to run');
-  if (r.exit === 0) console.log(`TESTS PASSED in ${fmtDuration(r.seconds)}${r.fingerprint ? '' : ' (on uncommitted changes: submit will run them again on what is committed)'}`);
+  if (r.timedOut) {
+    console.log(timeoutText(board, t, r.output, r.timeouts));
+    process.exitCode = 1;
+  } else if (r.exit === 0) console.log(`TESTS PASSED in ${fmtDuration(r.seconds)}${r.fingerprint ? '' : ' (on uncommitted changes: submit will run them again on what is committed)'}`);
   else {
     console.log(`TESTS FAILED (exit ${r.exit}) after ${fmtDuration(r.seconds)}. Last lines:\n${tail(r.output, 40)}`);
     process.exitCode = 1;
   }
+}
+
+// `k2 test <id> --last`: where the ticket's runs stand, for an agent that
+// stopped for a while and lost the output of a run it started.
+function lastRun(board, t) {
+  const dir = path.join(board.state, 'progress');
+  const alive = (f) => {
+    const pid = Number(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : 0);
+    if (!pid) return false;
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const read = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '');
+  const lines = [];
+  for (const [what, base] of [['test_command', t.id], ['own run', `${t.id}.own`]]) {
+    if (!alive(path.join(dir, `${base}.pid`))) continue;
+    const since = fs.statSync(path.join(dir, `${base}.pid`)).mtimeMs;
+    lines.push(`RUNNING  ${what} of ${t.id}, for ${fmtDuration((Date.now() - since) / 1000)} (it stops by itself at ${+(limitMs(board) / 60000).toFixed(2)} min). Output so far:\n${tail(read(path.join(dir, `${base}.log`)), 15)}`);
+  }
+  const how = (e) => (e.timedOut ? 'TIMED OUT at the time limit' : e.exit === 0 ? 'PASSED' : `FAILED (exit ${e.exit})`);
+  const rec = B.readLog(board, t.id).reverse().find((e) => e.event === 'test');
+  if (rec) lines.push(`LAST test_command run ${rec.t} (${rec.by}): ${how(rec)} after ${fmtDuration(rec.seconds)}.${rec.exit !== 0 && read(path.join(dir, `${t.id}.log`)) ? ` Last lines:\n${tail(read(path.join(dir, `${t.id}.log`)), 30)}` : ''}`);
+  const own = read(path.join(dir, `${t.id}.own.json`));
+  if (own) {
+    const o = JSON.parse(own);
+    lines.push(`LAST own run ${o.t}: \`${o.command}\` in ${o.cwd}: ${how(o)} after ${fmtDuration(o.seconds)}. Last lines:\n${tail(read(path.join(dir, `${t.id}.own.log`)), 30)}`);
+  }
+  console.log(lines.length ? lines.join('\n\n') : `${t.id} has no test run on record.`);
 }
 
 // A word as sh reads it back: bare when nothing in it is special to the shell.
@@ -394,6 +487,11 @@ export function submit(argv) {
     if (earlier) ran = `carried from the run of ${earlier.t} on exactly this content`;
     else {
       const r = runTests(board, t, wt, 'submit');
+      if (r.timedOut) {
+        console.log(`${timeoutText(board, t, r.output, r.timeouts)}\nNothing was handed over.`);
+        process.exitCode = 1;
+        return;
+      }
       if (r.exit !== 0) {
         console.log(`TESTS FAILED (exit ${r.exit}) after ${fmtDuration(r.seconds)}${merged.moved ? `, with ${main} merged in` : ''}. Fix, commit, submit again. Last lines:\n${tail(r.output, 40)}${r.left.length ? `\nThe run also left files git neither tracks nor ignores: ${r.left.slice(0, 8).join(', ')}. ${UNTRACKED}` : ''}`);
         process.exitCode = 1;
@@ -672,6 +770,7 @@ export function land(argv) {
       if (!fp) return hold(`its worktree ${wt} holds uncommitted changes`);
       if (!passedOn(board, t.id, fp)) {
         const r = runTests(board, t, wt, 'land');
+        if (r.timedOut) return back(false, `INTEGRATE ${t.id}: the tests reached the ${+(limitMs(board) / 60000).toFixed(2)}-minute time limit on what would enter ${main}${r.timeouts >= 2 ? `; it is time ${r.timeouts}, so the ticket waits for the owner` : ''}.\nNothing was merged. Run \`${K()} next\`.`);
         if (r.exit !== 0) return back(false, `INTEGRATE ${t.id}: the tests fail on what would enter ${main} (exit ${r.exit})${behind ? `, with ${main} merged in` : ''}.\nNothing was merged. Run \`${K()} next\`: its worker fixes it.`);
         ran = `; tests passed on the merged state in ${fmtDuration(r.seconds)}`;
       }
@@ -901,7 +1000,8 @@ export function history(argv) {
     switch (e.event) {
       case 'started': return `worktree on ${e.branch}, from ${e.base}`;
       case 'agent': return `${e.role} is agent ${e.agent}`;
-      case 'test': return `tests ${e.exit === 0 ? 'passed' : `failed (exit ${e.exit})`} in ${fmtDuration(e.seconds)} (${e.by})`;
+      case 'test': return `tests ${e.timedOut ? 'stopped at the time limit' : e.exit === 0 ? 'passed' : `failed (exit ${e.exit})`} in ${fmtDuration(e.seconds)} (${e.by})`;
+      case 'timeout': return `a test run (${e.run}) reached the ${e.minutes}-minute time limit: \`${e.command}\``;
       case 'submitted': return `submitted at ${e.commit}, lane ${e.lane}, ${e.files} file(s)`;
       case 'verdict': return `${e.integration ? 'conflict resolution' : `round ${e.round}`} ${e.result === 'pass' ? 'passed' : 'sent back'} at ${e.commit}`;
       case 'conflict': return `conflict with main in ${(e.files || []).join(', ')}`;

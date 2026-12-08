@@ -31,11 +31,15 @@ Rules that hold throughout:
   another agent must know goes into the ticket and your report.
 - Commit on your branch as you go, naming the files. Never `git push`, never
   merge into `{main}`, never switch branches, never rewrite history.
-- Wait for long commands (tests, builds, `{k2} submit`) in the foreground,
-  with the longest timeout allowed: a test run may queue behind another
-  ticket's. One moved to the background: wait for its completion notice;
-  never start it twice, never poll with sleep. Before you report, stop
-  everything you started.
+- Run tests with `{k2} test {id}` (a few: `{k2} test {id} -- <command>`)
+  and `{k2} submit` in the foreground, with the longest timeout allowed:
+  each run ends by itself, at the time limit at the latest. One moved to the
+  background: wait for its completion notice, never start it twice; its
+  result is in `{k2} test {id} --last`. Never wait with a sleep loop,
+  `tail -f`, or a command with nothing to read (`cat > f` with no heredoc):
+  they never end, and are refused. A run that reached the time limit: find what
+  never ends (a server left open, a test waiting for input) before running it
+  again. Before you report, stop everything you started.
 - Scratch files go in a folder of your own; run Python with `-I`; leave no
   script that calls `{k2}`.
 - Give every Bash call a `description` in {language}: a few words on what

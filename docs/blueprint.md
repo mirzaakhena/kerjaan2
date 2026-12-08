@@ -1494,3 +1494,126 @@ keputusan 7 Desember 2026 tentang 6.250 kata (bagian "Mandor menjelaskan
 mulai dari situasi", tiket 261202104501 Q1), dan kebiasaan "aturan baru
 menyebut aturan yang digantikannya" (bagian paket perbaikan kecil dari
 `kerjaan`).
+
+## Perintah yang tidak pernah berakhir (tiket 261202135501)
+
+Pemilik, 8 Desember 2026: "perlu ada satu cara standard yang aman bagi
+worker untuk membuat tes background yang berjalan dan anti macet." Yang
+dibayar mahal adalah **waktu**: agen yang menunggu sesuatu yang tidak akan
+datang tampak sibuk berjam-jam. Penjaganya mesin, berlapis tiga, karena
+aturan teks terbukti diabaikan.
+
+### Kriteria: pola yang membuat perintah tidak pernah berakhir
+
+Agen menjalankan perintah di shell tanpa papan ketik, dan tidak ada yang
+menekan Ctrl-C. Perintah yang menunggu sesuatu dari luar menunggu selamanya.
+
+1. **Membaca papan ketik tanpa sumber.** `cat` atau `tee` tanpa berkas,
+   tanpa pipa, tanpa `<` atau heredoc menunggu ketikan yang tidak datang.
+   Contoh nyata: skeleto, 2 Desember 2026, tiket 261201203304. Pekerja
+   menulis `...; git diff skills | head; cat > /tmp/x 2>/dev/null; k2 test
+   261201203304 ...`. `cat` menggantung, `k2 test` sesudahnya tidak pernah
+   jalan, Claude Code memindahkan perintah itu ke latar, pekerja menjalankan
+   tes lagi secara terpisah dan menyerahkan tiket enam menit kemudian; perintah lama
+   tetap "running" sampai dihentikan dengan tangan. **Inilah kasus yang
+   dilihat pemilik** ("tes tidak mengeluarkan keluaran karena skripnya
+   menggantung, tetapi semua pekerjaan worker sudah selesai"): bukan server
+   yang tidak ditutup, melainkan `cat` tanpa sumber yang menjadi sisa
+   setelah penyerahan (pola 5). Pola yang sama di kerjaan2, 18 November
+   2026, tiket 261118121501 (`pkill -f "cat$"` untuk menghentikannya).
+   *Solusi:* pengait menolak perintah itu sebelum jalan; berkas ditulis
+   dengan heredoc.
+2. **Putaran cek-dan-tidur yang menunggu berkas atau proses.** `until [ -s
+   out ]; do sleep 5; done`, `until grep -q "^# fail" out; do sleep 5;
+   done`, `until ! pgrep -f "k2 submit"; do sleep 5; done`. Bila penulis
+   berkas sudah mati atau barisnya tidak pernah tercetak, putaran hidup
+   selamanya. Contoh nyata: nukitu, 7 Desember 2026 (kejadian 1 audit):
+   empat putaran hidup 1,5 sampai 3 jam, satu pekerja tertahan 3,5 jam;
+   pencatat-keuangan, 15 November 2026, tiket 261115105301: enam putaran
+   seperti itu mengelilingi satu `k2 submit`. *Solusi:* pengait menolak
+   `while`/`until` berisi `sleep` yang tidak menghitung (`-lt`, `((`,
+   `$SECONDS`, `seq`); `tail -f` dan `watch` ditolak juga. Agen tidak perlu
+   menunggu sendiri: `k2 test` dan `k2 submit` dijalankan di latar depan dan
+   selalu berakhir; yang terlanjur pindah ke latar ditunggu lewat
+   pemberitahuan selesainya, dan hasilnya bisa ditanyakan lagi dengan `k2
+   test <id> --last`.
+3. **Menunggu giliran tes tanpa batas.** Kunci tes bersama boleh ditunggu
+   sampai 3 jam, dan dipegang selama proses tes masih hidup, juga bila k2
+   yang memulainya sudah mati. Contoh nyata: nukitu, 7 Desember 2026: `k2
+   test` hanya sempat mencetak "waiting for the test lock"; pesan itu ada di
+   23% transkrip agen (audit, [M-testLockWait]). *Solusi:* tunggu giliran
+   dibatasi dua kali batas jalan tes (Q2), lalu berakhir dengan "TESTS NOT
+   RUN" yang jelas; jalan tes yang ditinggal k2-nya dihentikan oleh
+   pengawasnya sendiri, dan yang lolos dari itu dihentikan oleh penunggu
+   berikutnya setelah tenggat yang ditulis di kunci.
+4. **Proses atau server yang tidak ditutup.** Tes yang membuka server,
+   pengamat berkas, atau pewaktu tanpa menutupnya membuat proses tes tidak
+   pernah berakhir, juga bila semua tesnya lulus (`node --test` menunggu
+   selama ada pegangan terbuka). Server yang dijalankan di latar juga
+   tertinggal setelah tes selesai. Contoh nyata: kerjaan2, 18 November
+   2026, tiket 261118121501: server coba `serve.mjs` tertinggal dan harus
+   dimatikan dengan `pkill`; pelajarannya ("beri --test-timeout supaya uji
+   yang menunggu selamanya tidak menggantung") ada di `lessons.md`.
+   pencatat-keuangan, 15 November 2026, tiket 261115105301: satu jalan tes
+   lulus setelah 7.064 detik, padahal jalan sehatnya 15 sampai 20 menit;
+   penyebabnya tidak lagi bisa dilacak (keluaran jalan yang lulus dibuang).
+   *Solusi:* setiap jalan tes punya batas waktu `test_timeout_minutes`
+   (bawaan 15, Q1). Tes berjalan dalam kelompok proses sendiri; saat batas
+   tercapai seluruh kelompok dihentikan, hasilnya "gagal: batas waktu", dan
+   bila keluarannya menyatakan lulus, pesannya menyebut "lulus tetapi tidak
+   berakhir: ada yang masih terbuka". Setelah setiap jalan, juga yang lulus,
+   sisa kelompoknya dihentikan.
+5. **Perintah sisa yang menggantung setelah pekerjaan diserahkan.** Perintah
+   yang sudah pindah ke latar (pola 1 sampai 4) tetap hidup setelah agen
+   melapor; panel tetap "running", dan Claude Code menganggap agen masih
+   punya pekerjaan. Contoh nyata: kasus skeleto di pola 1; nukitu, 7
+   Desember 2026: satu pekerja baru menyerahkan tiket begitu keempat
+   putarannya dimatikan. *Solusi:* pola 1 dan 2 tidak bisa dimulai lagi;
+   jalan tes berakhir sendiri paling lambat di batas waktu, dan berhenti
+   bersama k2 yang memulainya; peran tetap menyuruh menghentikan semua yang
+   dimulai sebelum melapor.
+
+### Cara standar
+
+`k2 test <id>`, `k2 test <id> -- <perintah>`, `k2 test <id> --dir <salinan>`
+dan `k2 submit <id>` adalah satu-satunya cara agen menjalankan tes, di latar
+depan dengan batas waktu terpanjang. Setiap jalan berakhir dengan **lulus**,
+**gagal**, atau **gagal karena batas waktu** yang disebut jelas. `k2 test
+<id> --last` menjawab bagaimana jalan terakhir tiket itu (atau bahwa ia
+masih berjalan, dengan keluarannya sejauh ini), untuk agen yang sempat
+berhenti dan kehilangan keluarannya. Pelaksananya `core/testrun.mjs`:
+proses kecil yang memegang jam, karena k2 sendiri sinkron.
+
+- **Batas waktu kena** (Q2): tes dihentikan paksa dengan semua turunannya,
+  kunci langsung berpindah ke yang antre (tanpa coba ulang otomatis),
+  kejadiannya dicatat di jejak tiket (`timeout`, terlihat di `k2 history`)
+  dan muncul di `k2 inbox` selama tiket masih dikerjakan; worker
+  menyelidikinya sendiri. Kedua kalinya untuk tiket yang sama (dihitung
+  sejak `k2 retry` terakhir), tiket berhenti dan menunggu pemilik, dan
+  pekerjanya boleh berakhir tanpa ditahan hook. Jalan tes milik agen sendiri
+  (`--` dan `--dir`) ikut dihitung: itu tetap tes tiket ini.
+- **Pengait** (Q3) memeriksa setiap perintah Bash agen kerjaan2 (worker,
+  reviewer, planner), juga di papan yang mematikan `role_guard`, dan menolak
+  pola 1 dan 2 dengan alasan dan petunjuk ke cara standar. Teks dalam tanda
+  kutip dan isi heredoc dibuang dulu, sehingga pesan commit atau catatan
+  tiket yang menyebut pola itu tidak ikut ditolak.
+- **Deteksi macet** (Q4): `stuck_after_minutes` bawaan turun dari 60 ke 30.
+
+### Yang tidak dikenali pengait, dan alasannya
+
+Pengait bukan pengurai shell; yang berikut lolos, dan batas waktu tes yang
+menangkapnya bila terjadi di dalam tes:
+
+- Pola di dalam `sh -c "..."`, `bash -c`, `eval`, atau skrip berkas: isi
+  tanda kutip dan berkas tidak dibaca (membaca berkas di setiap perintah
+  mahal, dan kutipan juga berisi teks biasa).
+- Program lain yang membaca masukan bila tanpa berkas (`grep pola`, `sort`,
+  `wc`, `read`, `python3` tanpa skrip): sah dipakai dengan pipa atau berkas,
+  dan membedakannya butuh tahu setiap opsi setiap program.
+- Editor dan pager yang menunggu orang (`git commit` tanpa `-m`, `git rebase
+  -i`, `less`): bergantung pada setelan mesin; tidak terlihat di papan.
+- Putaran yang menunggu tanpa `sleep`, atau `sleep` yang sangat panjang:
+  Claude Code sendiri menolak `sleep` panjang di latar depan.
+- Proses tes yang memisahkan diri dari kelompoknya (`setsid`, daemon): tidak
+  ikut dihentikan; k2 yang dimatikan dengan SIGKILL bersama pengawasnya
+  meninggalkan tes yang hidup sampai penunggu berikutnya melewati tenggatnya.
