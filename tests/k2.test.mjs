@@ -9,6 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as T from '../core/ticket.mjs';
 import { boardMark } from '../core/roles.mjs';
+import * as W from '../core/cmd-work.mjs';
 
 const K2 = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'k2');
 
@@ -720,12 +721,72 @@ test('the stop hook sends back a worker that ends before handing over, and lets 
   assert.match(JSON.parse(start).hookSpecificOutput.additionalContext, /1 item\(s\) wait for the owner/);
 });
 
-test('the rules an agent reads stay under 6,250 words', () => {
+// The word budget is per reader: what one agent reads in one step (owner,
+// 2026-12-08, audit K5). It replaced the total of 6,250 words.
+const FOREMAN_LIMIT = 2500; // skills/kerjaan2/: SKILL.md and every file beside it
+const BRIEF_LIMIT = 1500; // agents/<role>.md and the blocks of roles/<role>.md one brief prints
+const LESSONS_ALLOWANCE = 400; // lessons, printed on top of BRIEF_LIMIT; held by the lessons audit, not here
+const countWords = (text) => text.split(/\s+/).filter(Boolean).length;
+const readerLoads = (root) => {
+  const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+  const skill = fs.readdirSync(path.join(root, 'skills/kerjaan2')).map((f) => `skills/kerjaan2/${f}`);
+  const loads = [{ reader: 'foreman', lane: '-', mode: '-', words: skill.reduce((n, f) => n + countWords(read(f)), 0), limit: FOREMAN_LIMIT, files: skill }];
+  for (const [role, lane, mode, tags] of W.briefCombos())
+    loads.push({ reader: role, lane: lane || '-', mode: mode || '-', words: countWords(read(`agents/${role}.md`)) + countWords(W.roleText(role, tags, {}, root)), limit: BRIEF_LIMIT });
+  return loads;
+};
+const overBudget = (root) => readerLoads(root).filter((l) => l.words > l.limit).map((l) => `${l.reader}, lane ${l.lane}, mode ${l.mode}: ${l.words} words, over the limit of ${l.limit}`);
+const pluginCopy = () => {
   const root = path.join(path.dirname(K2), '..');
-  const files = ['skills/kerjaan2', 'roles', 'agents'].flatMap((d) => fs.readdirSync(path.join(root, d)).map((f) => `${d}/${f}`));
-  assert.ok(files.includes('skills/kerjaan2/explaining.md'), 'every file beside the skill counts');
-  const words = files.reduce((n, f) => n + fs.readFileSync(path.join(root, f), 'utf8').split(/\s+/).filter(Boolean).length, 0);
-  assert.ok(words <= 6250, `${words} words`);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'k2-budget-'));
+  made.push(dir);
+  for (const d of ['skills', 'roles', 'agents']) fs.cpSync(path.join(root, d), path.join(dir, d), { recursive: true });
+  return dir;
+};
+const addToBlock = (dir, role, tag, n) => {
+  const f = path.join(dir, 'roles', `${role}.md`);
+  const text = fs.readFileSync(f, 'utf8');
+  assert.ok(text.includes(`\n@@ ${tag}\n`), tag);
+  fs.writeFileSync(f, text.replace(`\n@@ ${tag}\n`, `\n@@ ${tag}\n${'extra '.repeat(n)}\n`));
+};
+
+test('every reader stays under its word budget: the foreman, and every brief k2 can print', () => {
+  const root = path.join(path.dirname(K2), '..');
+  const loads = readerLoads(root);
+  assert.ok(loads[0].files.includes('skills/kerjaan2/explaining.md'), 'every file beside the skill counts');
+  for (const role of ['worker', 'reviewer']) for (const lane of T.ENUMS.lane) assert.ok(role === 'reviewer' && lane === 'light' ? !loads.some((l) => l.reader === role && l.lane === lane) : loads.some((l) => l.reader === role && l.lane === lane), `${role} ${lane}`);
+  assert.ok(loads.some((l) => l.reader === 'planner'));
+  assert.ok(FOREMAN_LIMIT === 2500 && BRIEF_LIMIT === 1500 && LESSONS_ALLOWANCE === 400);
+  assert.deepEqual(overBudget(root), []);
+});
+
+test('the budget test knows every mode a brief can be printed in', () => {
+  const src = fs.readFileSync(path.join(path.dirname(K2), '..', 'core', 'cmd-work.mjs'), 'utf8') + fs.readFileSync(path.join(path.dirname(K2), '..', 'core', 'cmd-record.mjs'), 'utf8');
+  const set = [...src.matchAll(/mode: '(\w+)'/g)].map((m) => m[1]);
+  assert.ok(set.length >= 4);
+  for (const m of set) assert.ok(W.BRIEF_MODES.worker.includes(m), m);
+  for (const m of ['integrate', 'round2']) assert.match(src, new RegExp(`mode = '${m}'`));
+});
+
+test('the word budget fails on the one brief that grows too long, and only on it', () => {
+  const longest = (dir, role, lane, mode) => readerLoads(dir).find((l) => l.reader === role && l.lane === lane && l.mode === mode).words;
+  const grown = pluginCopy();
+  addToBlock(grown, 'worker', 'mode:fix', BRIEF_LIMIT - longest(grown, 'worker', 'strict', 'fix') + 1);
+  const over = overBudget(grown);
+  assert.ok(over.length >= 1);
+  assert.ok(over.every((m) => /^worker, lane \w+, mode fix: \d+ words, over the limit of 1500$/.test(m)), over.join('\n'));
+  assert.ok(over.includes(`worker, lane strict, mode fix: ${BRIEF_LIMIT + 1} words, over the limit of 1500`), over.join('\n'));
+
+  // No total any more: a block never read with the longest one may grow while every brief fits.
+  const wide = pluginCopy();
+  const before = readerLoads(wide);
+  const room = BRIEF_LIMIT - Math.max(...before.filter((l) => l.reader === 'worker' && l.mode === 'integrate').map((l) => l.words));
+  assert.ok(room > 20, `room left in worker integrate: ${room}`);
+  addToBlock(wide, 'worker', 'mode:integrate', room);
+  const total = ['skills/kerjaan2', 'roles', 'agents'].flatMap((d) => fs.readdirSync(path.join(wide, d)).map((f) => path.join(wide, d, f))).reduce((n, f) => n + countWords(fs.readFileSync(f, 'utf8')), 0);
+  assert.ok(total > 6250, `the files together hold ${total} words, past the old total of 6,250`);
+  assert.deepEqual(overBudget(wide), []);
+  assert.equal(readerLoads(wide).filter((l) => l.reader === 'worker' && l.mode === 'integrate').reduce((m, l) => Math.max(m, l.words), 0), BRIEF_LIMIT);
 });
 
 test('every agent is told: scratch files in a folder of its own, Python with -I, no script left that calls k2', () => {
