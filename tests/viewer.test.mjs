@@ -3538,3 +3538,45 @@ test('a worker or reviewer may view a scratch board in the temporary folder, on 
   const x = spawnSync('sh', ['-c', `export K2_ROLE=worker K2_AGENT=a-1 K2_BOARD=${boardMark(own.dir)} K2_HOME='${scratch}/coba'; "$K" view --port 0 --root '${path.dirname(own.dir)}' & P=$!; sleep 3; if kill -0 $P 2>/dev/null; then kill $P; exit 0; fi; wait $P; exit $?`], { cwd: own.dir, encoding: 'utf8', timeout: 15000, env: { ...cleanEnv(), K: K2 } });
   assert.equal(x.status, 6, `the folder holding the board its shell names: ${x.stdout}${x.stderr}`);
 });
+
+test('a review card has a foot of three lamps, and exactly the one that is true is lit', async () => {
+  const root = workspace();
+  const r = repo(root, 'toko');
+  const id = plainTicket(r, 'Tombol simpan');
+  const s = await serve(root);
+  const look = async () => { const st = await stateOf(s, 'toko'); return st.tickets.find((x) => x.id === id); };
+  const patch = (p) => {
+    const f = path.join(r.dir, '.kerjaan2', '.state', 'tickets', `${id}.json`);
+    fs.writeFileSync(f, JSON.stringify({ ...JSON.parse(fs.readFileSync(f, 'utf8')), ...p }));
+  };
+  assert.equal(r.k('start', id).code, 0);
+  assert.equal((await look()).lamp, undefined, 'a ticket not in review has no lamps');
+  const wt = wtOf(r, id);
+  fs.writeFileSync(path.join(wt, 'baru.txt'), 'baru\n');
+  sh(wt, 'git', ['add', '-A']);
+  sh(wt, 'git', ['commit', '-qm', 'work']);
+  r.k('check', id, '1', 'terlihat');
+  r.k('handoff', id, 'Satu berkas baru.');
+  assert.equal(sh(wt, K2, ['submit', id]).code, 0);
+  assert.equal((await look()).lamp, 'checked', 'waiting for the reviewer');
+  assert.equal(r.k('agent', id, 'reviewer', 'rv').code, 0);
+  assert.equal((await look()).lamp, 'checked', 'being checked');
+  assert.equal(r.k('verdict', id, 'pass', '--note', '1: terlihat').code, 0);
+  assert.equal((await look()).lamp, 'ready', 'passed and in the merge queue');
+  patch({ needs: 'reviewer' });
+  assert.equal((await look()).lamp, 'checked', 'passed, main brought in, checked again');
+  patch({ needs: 'worker' });
+  assert.equal((await look()).lamp, 'checked', 'passed, main being brought in');
+  patch({ needs: null, held: 'has Q1 open' });
+  assert.equal((await look()).lamp, 'owner', 'passed and held');
+  patch({ held: null, stopped: 'the reviewer gave up' });
+  assert.equal((await look()).lamp, 'owner', 'stopped, waits for the owner');
+  patch({ stopped: null });
+  assert.equal((await look()).lamp, 'ready', 'let go: ready again');
+  // the page draws them: three cells, labelled, one lit; the queue number stays on the card
+  const code = fs.readFileSync(path.join(path.dirname(K2), '..', 'viewer', 'web', 'app.js'), 'utf8');
+  assert.match(code, /\[\['checked', 'in review'\], \['owner', 'waits for you'\], \['ready', 'ready to land'\]\]/);
+  assert.match(code, /t\.status === 'review' && t\.lamp \? lamps\(t\.lamp\)/);
+  assert.match(code, /merge queue no\. \$\{i \+ 1\}/);
+  assert.doesNotMatch(code.slice(code.indexOf('function replayCard')), /lamps\(/, 'a replay card has none');
+});

@@ -242,6 +242,9 @@
     if (t.status === 'todo') { const i = D.queue.order.indexOf(t.id); return i >= 0 ? `<span class="state">queue no. ${i + 1}</span>` : ''; }
     return '';
   }
+  // The foot of a review card: three cells, the one that is true lit.
+  const LAMPS = [['checked', 'in review'], ['owner', 'waits for you'], ['ready', 'ready to land']];
+  const lamps = (on) => `<span class="lamps" role="img" aria-label="${LAMPS.find(([k]) => k === on)[1]}">${LAMPS.map(([k, label]) => `<span class="lamp ${k} ${k === on ? 'on' : ''}" data-lamp="${k}"><i></i>${label}</span>`).join('')}</span>`;
   // The board's columns: the live board, or, in a replay, the board as it was.
   function columns(rs) {
     const needle = ui.q.toLowerCase();
@@ -265,6 +268,7 @@
             <span class="row">${lane(t.fm.lane)}${t.fm.solo === 'true' ? '<span class="tag">solo</span>' : ''}${pills(t)}</span>
             ${badges(t, true) ? `<span class="row">${badges(t, true)}</span>` : ''}
             ${cardState(t)}
+            ${t.status === 'review' && t.lamp ? lamps(t.lamp) : ''}
           </button>`)).join('') || '<p class="empty">nothing here</p>'}
           ${shown.length < list.length ? `<button class="more" data-done-all>Show ${list.length - shown.length} more</button>` : ''}</div>
       </section>`;

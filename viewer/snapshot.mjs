@@ -316,6 +316,8 @@ export function boardState(project) {
       out.worktree = rel(board, B.worktreeOf(board, t.id));
       out.state = { round: st.round || 1, rejections: st.rejections || 0, slot: st.slot || null, passed: !!st.passed, held: st.held || null, needs: st.needs || null, stopped: st.stopped || null, conflict: st.conflict || null };
       out.last = facts.last;
+      // The light on a review card's foot: 'checked' (reviewer, or main being brought in), 'owner', or 'ready'.
+      if (t.status === 'review') out.lamp = out.state.held || out.state.stopped ? 'owner' : out.state.passed && !out.state.needs && mq.some((m) => m.id === t.id) ? 'ready' : 'checked';
       if (role) out.run = { role, agent: st[role].agent, since: st[role].at || null, model: C.modelFor(board, role, t.fm.lane) };
     }
     return out;
