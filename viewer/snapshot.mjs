@@ -7,6 +7,7 @@ import * as T from '../core/ticket.mjs';
 import * as C from '../core/cmd-board.mjs';
 import { run } from '../core/util.mjs';
 import { lastStep } from './transcript.mjs';
+import { KINDS, liveRun, testWatch } from './testruns.mjs';
 
 const IN_FLIGHT = ['in_progress', 'review'];
 const ms = (t) => (t ? new Date(String(t).replace(' ', 'T')).getTime() : null);
@@ -363,30 +364,11 @@ const readNum = (file) => {
   }
 };
 
-function tailOf(file, lines = 12, bytes = 16 * 1024) {
-  try {
-    const size = fs.statSync(file).size;
-    const fd = fs.openSync(file, 'r');
-    const buf = Buffer.alloc(Math.min(size, bytes));
-    fs.readSync(fd, buf, 0, buf.length, size - buf.length);
-    fs.closeSync(fd);
-    return buf.toString('utf8').split('\n').filter((l) => l.trim()).slice(-lines).map((l) => l.slice(0, 240));
-  } catch {
-    return [];
-  }
-}
-
-// A test run in progress: its output file, and the k2 that runs it still alive.
+// A test run in progress, of the project's test_command or of the agent's
+// own command: the newest when both are.
 function testRun(board, id) {
-  const dir = path.join(board.state, 'progress');
-  const pid = readNum(path.join(dir, `${id}.pid`));
-  if (!pidAlive(pid)) return null;
-  const out = path.join(dir, `${id}.log`);
-  try {
-    return { since: fs.statSync(path.join(dir, `${id}.pid`)).mtimeMs, lastOutput: fs.statSync(out).mtimeMs, tail: tailOf(out), pid };
-  } catch {
-    return null;
-  }
+  const runs = KINDS.map(([kind]) => liveRun(board, id, kind)).filter(Boolean);
+  return runs.sort((x, y) => y.since - x.since)[0] || null;
 }
 
 // The planner belongs to no ticket: the hook records it on the board when it
@@ -429,6 +411,13 @@ export function liveState(project, board = openProject(project)) {
 }
 
 // ----- one ticket in full -----
+
+// The test runs of one ticket, for its tests pane: asked once a second while it is open.
+export function ticketTests(project, ref) {
+  const board = openProject(project);
+  if (!/^\d{12}$/.test(String(ref)) || !B.listTickets(board).some((t) => t.id === ref)) return null;
+  return testWatch(board, ref);
+}
 
 export function ticketDetail(project, ref) {
   const board = openProject(project);

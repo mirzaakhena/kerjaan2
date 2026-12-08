@@ -32,7 +32,8 @@ driven by one CLI, `k2`. A from-scratch rewrite of
   four hooks.
 - `viewer/` — `k2 view`: `server.mjs` (GET only, never writes),
   `snapshot.mjs` (what the pages show, computed with `core/`),
-  `transcript.mjs` (the one module that knows Claude Code), `web/` (plain JS,
+  `transcript.mjs` (the one module that knows Claude Code), `testruns.mjs` +
+  `tap.mjs` (a ticket's test runs, TAP read box by box), `web/` (plain JS,
   CSS, the fonts). `web/space/` — the 3D shipyard page (`/p/<project>/space`):
   three.js and CC0 models are vendored there; `plan.js` says what the board
   means in the yard, `director.js` moves the tickets, `?demo` shows a made-up

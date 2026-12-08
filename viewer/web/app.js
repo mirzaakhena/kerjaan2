@@ -43,7 +43,7 @@
       lane: q.get('lane') || '',
       hide: new Set(q.has('hide') ? q.get('hide').split(',').filter(Boolean) : ['cancel']),
       ticket: /^\d{12}$/.test(q.get('t') || '') ? q.get('t') : null,
-      pane: ['contract', 'record', 'timeline'].includes(q.get('pane')) ? q.get('pane') : 'contract',
+      pane: ['contract', 'record', 'timeline', 'tests'].includes(q.get('pane')) ? q.get('pane') : 'contract',
     };
   };
   let ui = read();
@@ -233,6 +233,11 @@
   const DONE_SHOWN = 60;
   let doneAll = false;
   function cardState(t) {
+    const tr = D.live.tests[t.id];
+    const tests = tr ? `<span class="state testing"><span class="tglyph" aria-hidden="true"><i></i><i></i><i></i></span>tests running · <span data-since="${tr.since}"></span></span>` : '';
+    return tests + agentState(t);
+  }
+  function agentState(t) {
     if (t.run) return `<span class="state"><span class="dot blink"></span>${esc(t.run.role)}${t.run.since ? ` · <span data-since="${t.run.since}"></span>` : ''}</span>`;
     if (t.state?.stopped) return `<span class="state"><span class="dot red"></span>stopped: waits for you</span>`;
     if (t.status === 'review' && t.state?.held) return `<span class="state"><span class="dot amber"></span>held for you</span>`;
@@ -262,7 +267,7 @@
       const shown = s === 'done' && !doneAll ? list.slice(0, DONE_SHOWN) : list;
       return `<section class="panel col" data-s="${s}">
         <div class="panel-head"><h2>${s.replace('_', ' ')}</h2><span class="count">${list.length}</span></div>
-        <div class="scroll cards" data-keep="c-${s}">${shown.map((t) => (rs ? replayCard(t, rs.get(t.id)) : `<button class="card ${t.run ? 'running' : ''}" data-open="${t.id}">
+        <div class="scroll cards" data-keep="c-${s}">${shown.map((t) => (rs ? replayCard(t, rs.get(t.id)) : `<button class="card ${t.run ? 'running' : ''}${D.live.tests[t.id] ? ' testing' : ''}" data-open="${t.id}"${D.live.tests[t.id] ? ' data-pane="tests" title="Tests are running: open them"' : ''}>
             <span class="toprow"><span>${tid(t.id)}</span><span>${esc(t.fm.type)}${t.fm.priority !== 'medium' ? ' · ' + esc(t.fm.priority) : ''}</span></span>
             <span class="ctitle">${esc(t.title)}</span>
             <span class="row">${lane(t.fm.lane)}${t.fm.solo === 'true' ? '<span class="tag">solo</span>' : ''}${pills(t)}</span>
@@ -551,7 +556,52 @@
       return `${head}<li><time>${esc(String(e.t).slice(11))}</time><span class="mark ${tone || ''}"></span><div><b>${esc(what)}</b>${det ? `<div class="det">${esc(det)}</div>` : ''}${e.by ? `<div class="det">by ${esc(e.by)}</div>` : ''}</div></li>`;
     }).join('')}</ol></div>`;
   }
-  const PANES = { contract: ['Contract', (t) => sectioned(paneContract(t), 'Nothing written yet.')], record: ['Record', (t) => sectioned(paneRecord(t), 'Nothing recorded yet.')], timeline: ['Timeline', paneTimeline] };
+  // ----- the tests pane: asked once a second while it is open -----
+  let TS = null; // { id, data, sel, saw, seen, rawOpen, follow }
+  const testsFresh = (id) => ({ id, data: null, sel: null, saw: {}, seen: {}, rawOpen: {}, follow: true });
+  const paneTests = (t) => {
+    if (!TS || TS.id !== t.id) TS = testsFresh(t.id);
+    return `<div class="drawer-body tests-body" id="tests-body">${window.K2Tests.paneHtml(TS.data, TS)}</div><button class="tfollow" id="t-follow" ${TS.follow || !TS.data?.runs?.some((r) => r.running) ? 'hidden' : ''}>↓ Follow the newest test</button>`;
+  };
+  let testsAsking = false;
+  function askTests() {
+    if (!PROJECT || !ui.ticket || ui.pane !== 'tests' || testsAsking) return;
+    const id = ui.ticket;
+    if (!TS || TS.id !== id) TS = testsFresh(id);
+    testsAsking = true;
+    api(`/api/p/${encodeURIComponent(PROJECT)}/tests/${id}`).then((d) => {
+      if (!TS || TS.id !== id) return;
+      TS.data = d;
+      for (const r of d.runs) if (r.running) { TS.saw[r.kind] = r.since; if (r.output?.tap) TS.seen[r.kind] = r.output; }
+      paintTests();
+    }).catch((e) => { if (TS && TS.id === id) { TS.data = { error: e.message }; paintTests(); } }).finally(() => { testsAsking = false; });
+  }
+  // The pane is drawn again in place: where it was scrolled stays, and while
+  // it follows, the newest test is kept in view.
+  function paintTests() {
+    const body = $('#tests-body');
+    if (!body || !TS) return;
+    for (const d of body.querySelectorAll('[data-traw]')) TS.rawOpen[d.dataset.traw] = d.open;
+    const top = body.scrollTop;
+    body.innerHTML = window.K2Tests.paneHtml(TS.data, TS);
+    body.scrollTop = top;
+    if (TS.follow) $('[data-newest]', body)?.scrollIntoView({ block: 'nearest' });
+    tick();
+  }
+  // Following stops while the newest test is scrolled out of view, and comes back with it.
+  function followed() {
+    const body = $('#tests-body'), newest = body && $('[data-newest]', body);
+    if (!body || !TS) return;
+    if (newest) {
+      const b = body.getBoundingClientRect(), n = newest.getBoundingClientRect();
+      TS.follow = n.bottom <= b.bottom + 2 && n.top >= b.top - 2;
+    }
+    const btn = $('#t-follow');
+    if (btn) btn.hidden = TS.follow || !newest || !TS.data?.runs?.some((r) => r.running);
+  }
+  setInterval(askTests, 1000);
+
+  const PANES = { contract: ['Contract', (t) => sectioned(paneContract(t), 'Nothing written yet.')], record: ['Record', (t) => sectioned(paneRecord(t), 'Nothing recorded yet.')], timeline: ['Timeline', paneTimeline], tests: ['Tests', paneTests] };
   function renderDrawer(focus) {
     const root = $('#drawer-root');
     if (!ui.ticket) { root.innerHTML = ''; return; }
@@ -567,11 +617,12 @@
       <aside class="drawer" role="dialog" aria-modal="true" aria-label="Ticket ${t.id}">
         <div class="drawer-top"><div><p class="idline">${tid(t.id)}<button class="copy" data-copy="${esc(t.id)}" title="Copy ticket ID" aria-label="Copy ticket ID ${esc(t.id)}">${COPY}</button></p><h2>${esc(t.title)}</h2></div><span class="status" data-s="${t.status}">${t.status.replace('_', ' ')}</span><button class="xbtn" data-close aria-label="Close">✕</button></div>
         <div class="drawer-meta">${lane(t.fm.lane)} ${badges(lightT || t, true)}</div>
-        <div class="dtabs" role="tablist">${Object.entries(PANES).map(([k, [label]]) => `<button class="dtab" role="tab" aria-selected="${ui.pane === k}" data-pane-tab="${k}">${label}${k === 'record' && open ? `<span class="n">${open} open</span>` : ''}${k === 'timeline' ? `<span class="n">${t.log.length}</span>` : ''}</button>`).join('')}</div>
+        <div class="dtabs" role="tablist">${Object.entries(PANES).map(([k, [label]]) => `<button class="dtab" role="tab" aria-selected="${ui.pane === k}" data-pane-tab="${k}">${label}${k === 'record' && open ? `<span class="n">${open} open</span>` : ''}${k === 'timeline' ? `<span class="n">${t.log.length}</span>` : ''}${k === 'tests' && D?.live.tests[t.id] ? '<span class="dot blink" title="tests are running"></span>' : ''}</button>`).join('')}</div>
         <div class="drawer-main">${PANES[ui.pane][1](t)}</div>
       </aside>`;
     if (focus) $('.xbtn', root).focus(); else $('.drawer-body', root).scrollTop = keep;
     spy();
+    if (ui.pane === 'tests') { if (TS?.follow) $('[data-newest]', root)?.scrollIntoView({ block: 'nearest' }); if (!TS?.data) askTests(); }
   }
   function openDrawer(focus = true) {
     if (detail?.id !== ui.ticket) pinned = null;
@@ -645,7 +696,16 @@
       if (es.readyState === EventSource.CLOSED) { es.close(); setTimeout(follow, 3000); loadState(); }
     };
     es.addEventListener('board', () => { if (R) R.newer = true; loadState().then(() => { if (ui.ticket) openDrawer(false); }); });
-    es.addEventListener('live', (e) => { if (!D) return; D.live = JSON.parse(e.data); skew = D.live.now - Date.now(); if (ui.tab === 'control') render(); else { renderTop(); tick(); } });
+    es.addEventListener('live', (e) => {
+      if (!D) return;
+      const testing = Object.keys(D.live.tests).sort().join();
+      D.live = JSON.parse(e.data);
+      skew = D.live.now - Date.now();
+      // A card says its tests run: the board is drawn again when that changes.
+      const changed = testing !== Object.keys(D.live.tests).sort().join();
+      if (ui.tab === 'control' || (changed && ui.tab === 'board')) redraw(); else { renderTop(); tick(); }
+      if (changed && ui.ticket && detail?.id === ui.ticket) { renderDrawer(); tick(); }
+    });
   }
 
   document.addEventListener('click', (e) => {
@@ -666,6 +726,18 @@
       }, () => { cp.title = 'Could not copy'; });
       return;
     }
+    const box = e.target.closest('[data-tbox]');
+    if (box && TS) {
+      const key = box.dataset.tbox;
+      const fromList = !!box.closest('[data-tfails]');
+      TS.sel = TS.sel === key && !fromList ? null : key;
+      if (fromList) TS.follow = false;
+      paintTests();
+      if (fromList) $(`#tests-body [data-tdetail="${key}"]`)?.scrollIntoView({ block: 'nearest' });
+      followed();
+      return;
+    }
+    if (e.target.closest('#t-follow') && TS) { TS.follow = true; paintTests(); followed(); return; }
     const j = e.target.closest('[data-jump]');
     if (j) { jump(j.dataset.jump); return; }
     const tab = e.target.closest('[data-tab]');
@@ -683,7 +755,7 @@
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.ticket) { go({ ticket: null }); openDrawer(); } });
   // A jump keeps its icon lit until the reader scrolls the pane by hand.
-  document.addEventListener('scroll', (e) => { if (e.target.classList?.contains('drawer-body')) spy(); }, true);
+  document.addEventListener('scroll', (e) => { if (e.target.id === 'tests-body') followed(); else if (e.target.classList?.contains('drawer-body')) spy(); }, true);
   for (const ev of ['wheel', 'touchmove', 'keydown', 'pointerdown']) document.addEventListener(ev, (e) => {
     if (pinned && e.target.closest?.('.drawer-body') && !(ev === 'keydown' && e.key === 'Escape')) { pinned = null; spy(); }
   }, { passive: true });

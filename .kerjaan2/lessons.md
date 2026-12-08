@@ -19,3 +19,5 @@ What earlier tickets learned about this project. Newest last; a lesson leaves on
 - Teks bebas yang ditulis k2 ke dalam kontrak tiket (Background dsb.) ditolak bila ada baris diawali # atau <!--, seperti handoff: baris itu terbaca sebagai bagian atau penanda record dan memotong tiket.
 - Tes yang menjalankan dua tiket bersamaan harus menulis pasangan dulu (pembantu together/alongside di tests/*.test.mjs): tanpa itu k2 start menolak tiket kedua.
 - Sesi claude -p yang dijalankan dari shell worker mewarisi K2_ROLE lewat baris perintah leluhur: hook session-start plugin ditolak di sesi itu, jadi uji pemicu skill hanya mengukur deskripsi.
+- Tes yang menjalankan node --test di dalam suite harus membuang NODE_TEST_CONTEXT dari env: tanpa itu keluarannya bukan TAP melainkan format untuk proses induk.
+- Asumsi tentang apa yang pemilik lihat di halaman (kotak pengganti, keluaran mana jadi kotak) dicatat business, bukan technical; angka di halaman dibandingkan dalam satuan yang sama.

@@ -3580,3 +3580,218 @@ test('a review card has a foot of three lamps, and exactly the one that is true 
   assert.match(code, /merge queue no\. \$\{i \+ 1\}/);
   assert.doesNotMatch(code.slice(code.indexOf('function replayCard')), /lamps\(/, 'a replay card has none');
 });
+
+// ----- the tests pane: test runs as they go, box by box -----
+
+import { tapParser, readTap } from '../viewer/tap.mjs';
+function testsPage() {
+  const box = {};
+  vm.runInNewContext(fs.readFileSync(path.join(path.dirname(K2), '..', 'viewer', 'web', 'tests.js'), 'utf8'), { window: box });
+  return box.K2Tests;
+}
+const testsOf = async (s, name, id) => (await get(s, `/api/p/${name}/tests/${id}`)).body;
+const runOf = (body, kind) => body.runs.find((r) => r.kind === kind);
+async function until(what, fn, ms = 15000) {
+  const end = Date.now() + ms;
+  for (;;) {
+    const v = await fn();
+    if (v) return v;
+    if (Date.now() > end) assert.fail(`never: ${what}`);
+    await wait(100);
+  }
+}
+
+test('TAP from node --test is read into one box per test, grouped, the same whether read whole or a piece at a time', () => {
+  const dir = workspace();
+  fs.writeFileSync(path.join(dir, 'a.test.mjs'), `import test, { describe, it } from 'node:test';
+import assert from 'node:assert';
+test('lepas', () => {});
+describe('buku besar', () => {
+  it('lulus', () => {});
+  it('gagal', () => { assert.strictEqual(1, 2); });
+  it.skip('nanti', () => {});
+  it.todo('belum');
+});
+`);
+  // Not as a child of this test run: node:test talks to its parent in another format.
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const r = spawnSync(process.execPath, ['--test', 'a.test.mjs'], { cwd: dir, encoding: 'utf8', env });
+  const tap = r.stdout;
+  const v = readTap(tap);
+  assert.equal(v.tap, true);
+  assert.deepEqual(v.groups.map((g) => [g.name, g.tests.map((t) => `${t.name}:${t.status}`)]), [['', ['lepas:pass']], ['buku besar', ['lulus:pass', 'gagal:fail', 'nanti:skip', 'belum:todo']]]);
+  const failed = v.groups[1].tests[1];
+  assert.match(failed.error, /1 !== 2/);
+  assert.equal(typeof failed.ms, 'number');
+  assert.equal(v.groups[1].tests[0].error, null, 'a test that passed keeps no message');
+  assert.deepEqual(v.counts, { pass: 2, fail: 1, skip: 1, todo: 1 });
+  // node's plan counts the top level (one test, one describe), not the boxes: it is not set beside them.
+  assert.equal(v.plan, null);
+  const counts = testsPage().paneHtml({ runs: [{ kind: 'test', running: false, result: { at: 1, exit: 1, timedOut: false, seconds: 1 }, tail: ['x'], output: v }] }, {});
+  assert.match(counts, /<span class="dim">5 reported<\/span>/);
+  assert.doesNotMatch(counts, /planned/);
+  // In pieces of 7 bytes, as a file is read while it is written.
+  const p = tapParser();
+  for (let i = 0; i < tap.length; i += 7) p.feed(tap.slice(i, i + 7));
+  p.feed('\n');
+  assert.deepEqual(p.view(), v);
+  // Halfway: a test whose Subtest line came and whose result did not is under way.
+  const half = readTap(tap.slice(0, tap.indexOf('# Subtest: gagal') + '# Subtest: gagal\n'.length + 4));
+  assert.deepEqual(half.groups.at(-1).tests.map((t) => `${t.name}:${t.status}`), ['lulus:pass', 'gagal:running']);
+});
+
+test('TAP from another runner: no Subtest lines, children before their parent, SKIP with no name; and output that is not TAP', () => {
+  const v = readTap('1..3\nok 1 - satu\n    ok 1 - dalam\n    not ok 2 - rusak\n      ---\n      message: pecah\n      ...\n    1..2\nnot ok 2 - induk\nok 3 # SKIP tidak di sini\n');
+  assert.equal(v.plan, null, 'a plan beside nested tests counts the top level only');
+  // A flat plan counts the boxes: what is still to come shows.
+  const flat = readTap('1..3\nok 1 - a\nnot ok 2 - b\n');
+  assert.equal(flat.plan, 3);
+  assert.match(testsPage().paneHtml({ runs: [{ kind: 'own', running: true, since: 1, lastOutput: 1, tail: ['x'], output: flat }] }, {}), /2 reported of 3 planned/);
+  assert.deepEqual(v.groups.map((g) => [g.name, g.tests.map((t) => `${t.name}:${t.status}`)]), [['', ['satu:pass', '(unnamed):skip']], ['induk', ['dalam:pass', 'rusak:fail']]]);
+  assert.equal(v.groups[1].tests[1].error, 'message: pecah');
+  // A group that failed with nothing failing inside it says so on the group.
+  assert.equal(readTap('    ok 1 - dalam\nnot ok 1 - induk\n  ---\n  error: hook before gagal\n  ...\n').groups[0].error, 'error: hook before gagal');
+  const plain = readTap('> app@1.0.0 test\nmenjalankan 3 pemeriksaan\nok  \tcontoh/kas\t0.2s\n');
+  assert.equal(plain.tap, false);
+  assert.deepEqual(plain.groups, []);
+});
+
+test('a real k2 test run of TAP output shows box by box while it runs, marks its card, and says how it ended', async () => {
+  const root = workspace();
+  const r = repo(root, 'toko');
+  // A runner of its own that writes TAP slowly, the way a long suite does.
+  fs.writeFileSync(path.join(r.dir, 'check.js'), `const lines = ['TAP version 13', '# Subtest: kas', '    # Subtest: saldo awal', '    ok 1 - saldo awal', '    # Subtest: saldo akhir', '    not ok 2 - saldo akhir', '      ---', '      duration_ms: 12.5', "      error: 'selisih 100'", '      ...', '    1..2', 'not ok 1 - kas', '# Subtest: laporan', 'ok 2 - laporan', '1..2'];
+let i = 0;
+const next = () => { if (i < lines.length) { console.log(lines[i++]); setTimeout(next, i === 4 ? 1500 : 60); } else process.exit(process.env.LULUS ? 0 : 1); };
+next();
+`);
+  r.git('commit', '-qam', 'tap check');
+  const id = plainTicket(r, 'Tombol simpan');
+  assert.equal(r.k('start', id).code, 0);
+  const s = await serve(root);
+  const page = testsPage();
+  const run = spawn(K2, ['test', id], { cwd: r.dir, env: cleanEnv(), stdio: 'ignore' });
+  const ended = new Promise((ok) => run.on('exit', ok));
+  // While it runs: the card's mark comes from what is live, the pane from the tests address.
+  const first = await until('a box while the run goes on', async () => { const b = await testsOf(s, 'toko', id); const x = runOf(b, 'test'); return x?.running && x.output?.tap && x.output.counts.pass >= 1 ? x : null; });
+  const live = (await stateOf(s, 'toko')).live.tests[id];
+  assert.deepEqual([live.kind, live.what], ['test', 'test']);
+  assert.deepEqual(first.output.groups.map((g) => [g.name, g.tests.map((t) => `${t.name}:${t.status}`)]), [['kas', ['saldo awal:pass']]]);
+  let html = page.paneHtml({ runs: [first] }, {});
+  assert.match(html, /class="tbox pass" data-tbox="test:0:0"/);
+  assert.match(html, /class="tbox running" data-tbox="test:0:1" data-newest/, 'one box stands for the test under way');
+  assert.match(html, /<h4>kas<span class="n">1<\/span>/, 'the box under way is not counted as reported');
+  assert.match(html, /data-since="\d+/);
+  assert.match(html, /data-quiet="\d+/);
+  assert.doesNotMatch(html, /data-tfails/);
+  // More boxes arrive while it still runs.
+  const later = await until('more boxes', async () => { const x = runOf(await testsOf(s, 'toko', id), 'test'); return x?.output?.groups.length === 2 ? x : null; });
+  assert.equal(later.running, true);
+  assert.equal(await ended, 1);
+  assert.deepEqual((await stateOf(s, 'toko')).live.tests, {}, 'the mark on the card is gone');
+  const done = runOf(await testsOf(s, 'toko', id), 'test');
+  assert.equal(done.running, false);
+  assert.deepEqual([done.result.exit, done.result.timedOut, done.result.by], [1, false, 'manual']);
+  assert.deepEqual(done.output.groups.map((g) => [g.name, g.tests.map((t) => `${t.name}:${t.status}`)]), [['kas', ['saldo awal:pass', 'saldo akhir:fail']], ['', ['laporan:pass']]]);
+  const state = { saw: { test: first.since }, seen: { test: later.output } };
+  html = page.paneHtml({ runs: [done] }, state);
+  assert.match(html, /failed \(exit 1\) after/);
+  assert.match(html, /<section class="tfails" data-tfails><h4>Failed · 1<\/h4>/);
+  assert.match(html, /kas › <b>saldo akhir<\/b>/);
+  assert.match(html, /error: 'selisih 100'/);
+  assert.doesNotMatch(html, /tbox running/, 'nothing runs any more');
+  // A box chosen opens its details under its group: name, time, message.
+  html = page.paneHtml({ runs: [done] }, { ...state, sel: 'test:0:1' });
+  const detail = html.slice(html.indexOf('data-tdetail="test:0:1"'));
+  assert.match(detail, /failed<\/span> <b>saldo akhir<\/b>/);
+  assert.match(detail, /took 13 ms/);
+  assert.match(detail, /selisih 100/);
+  assert.ok(html.indexOf('data-tdetail="test:0:1"') < html.indexOf('<h4>Outside any group'), 'under its own group, before the next');
+  // A run that passes leaves no output: the boxes the page saw stay, with the result.
+  const pass = spawnSync(K2, ['test', id], { cwd: r.dir, env: { ...cleanEnv(), LULUS: '1' }, encoding: 'utf8' });
+  assert.equal(pass.status, 0, pass.stdout);
+  const ok = runOf(await testsOf(s, 'toko', id), 'test');
+  assert.deepEqual([ok.result.exit, ok.output], [0, null]);
+  html = page.paneHtml({ runs: [ok] }, state);
+  assert.match(html, /passed in/);
+  assert.match(html, /class="tbox fail"/);
+  assert.match(page.paneHtml({ runs: [ok] }, {}), /A run that passed leaves no output behind/);
+  // A result from before the run the page watched is not this run's.
+  assert.match(page.paneHtml({ runs: [ok] }, { saw: { test: Date.now() + 60000 } }), /its result is not recorded yet/);
+});
+
+test('an own command and a copy elsewhere show raw output while they run, then passed, failed or timed out', async () => {
+  const root = workspace();
+  const r = repo(root, 'toko');
+  const id = plainTicket(r, 'Tombol simpan');
+  assert.equal(r.k('start', id).code, 0);
+  const s = await serve(root);
+  const page = testsPage();
+  const own = spawn(K2, ['test', id, '--', "node -e \"console.log('memeriksa jurnal'); setTimeout(() => {}, 1500)\""], { cwd: r.dir, env: cleanEnv(), stdio: 'ignore' });
+  const ownEnded = new Promise((ok) => own.on('exit', ok));
+  const going = await until('the own run with its output', async () => { const x = runOf(await testsOf(s, 'toko', id), 'own'); return x?.running && x.tail.length ? x : null; });
+  assert.equal((await stateOf(s, 'toko')).live.tests[id].kind, 'own');
+  assert.equal(going.output.tap, false);
+  let html = page.paneHtml({ runs: [going] }, {});
+  assert.match(html, /<h3>own command<\/h3>/);
+  assert.match(html, /Not TAP output: shown as it is/);
+  assert.match(html, /<pre class="traw">memeriksa jurnal<\/pre>/);
+  assert.match(html, /data-since="\d+[^"]*"><\/span> <span class="dim">·<\/span> <span class="q" data-quiet="\d+/, 'how long it runs, and how long since its last output');
+  assert.doesNotMatch(html, /tbox/);
+  assert.equal(await ownEnded, 0);
+  assert.deepEqual((await stateOf(s, 'toko')).live.tests, {});
+  html = page.paneHtml(await testsOf(s, 'toko', id), { saw: { own: going.since } });
+  assert.match(html, /passed in 1s|passed in 2s/);
+  assert.match(html, /memeriksa jurnal/);
+  // A copy elsewhere, past its time limit.
+  const copy = workspace();
+  const slow = spawn(K2, ['test', id, '--dir', copy, '--', 'echo mulai; sleep 30'], { cwd: r.dir, env: { ...cleanEnv(), K2_TEST_TIMEOUT_SECONDS: '2' }, stdio: 'ignore' });
+  const slowEnded = new Promise((ok) => slow.on('exit', ok));
+  await until('the copy elsewhere shows running', async () => (await stateOf(s, 'toko')).live.tests[id]?.kind === 'own');
+  assert.equal(await slowEnded, 1);
+  const out = runOf(await testsOf(s, 'toko', id), 'own');
+  assert.deepEqual([out.result.timedOut, out.result.cwd], [true, copy]);
+  html = page.paneHtml({ runs: [out] }, {});
+  assert.match(html, /timed out after 2s|timed out after 3s/);
+  assert.match(html, new RegExp(`in ${copy.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+  // A run of test_command, then one of an own command that failed: the one that ended last comes first.
+  assert.equal(r.k('test', id).code, 0);
+  await wait(1100);
+  assert.equal(sh(r.dir, K2, ['test', id, '--', 'echo rusak; exit 3']).code, 1);
+  const both = page.paneHtml(await testsOf(s, 'toko', id), {});
+  assert.match(both, /failed \(exit 3\)/);
+  assert.ok(both.indexOf('<h3>own command</h3>') < both.indexOf('<h3>test_command'), 'the own run that just ended is on top');
+});
+
+test('a run of submit, and one of the merge, are named on the tests pane; the card that runs tests opens it', async () => {
+  const root = workspace();
+  const r = repo(root, 'toko');
+  const id = ticket(r, 'Tombol simpan');
+  assert.equal(r.k('start', id).code, 0);
+  const s = await serve(root);
+  const page = testsPage();
+  const dir = path.join(r.dir, '.kerjaan2', '.state', 'progress');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, `${id}.log`), 'TAP version 13\nok 1 - satu\n');
+  fs.writeFileSync(path.join(dir, `${id}.pid`), String(process.pid));
+  // A merge marks no run of its own.
+  let x = runOf(await testsOf(s, 'toko', id), 'test');
+  assert.equal(x.what, 'merge');
+  assert.match(page.paneHtml({ runs: [x] }, {}), /<h3>test_command · merge<\/h3>/);
+  fs.writeFileSync(path.join(dir, `${id}.run.${process.pid}.json`), JSON.stringify({ pid: process.pid, what: 'submit', role: 'worker' }));
+  x = runOf(await testsOf(s, 'toko', id), 'test');
+  assert.equal(x.what, 'submit');
+  assert.match(page.paneHtml({ runs: [x] }, {}), /<h3>test_command · submit by worker<\/h3>/);
+  assert.equal((await stateOf(s, 'toko')).live.tests[id].what, 'submit');
+  for (const f of fs.readdirSync(dir)) fs.rmSync(path.join(dir, f));
+  assert.deepEqual((await testsOf(s, 'toko', id)).runs, []);
+  assert.match(page.paneHtml({ runs: [] }, {}), /No test run on record/);
+  assert.equal((await get(s, '/api/p/toko/tests/991231235901')).status, 404);
+  // The board's card: marked while its tests run, and opened on the tests pane.
+  const code = fs.readFileSync(path.join(path.dirname(K2), '..', 'viewer', 'web', 'app.js'), 'utf8');
+  assert.match(code, /D\.live\.tests\[t\.id\] \? ' data-pane="tests"/);
+  assert.match(code, /tests running · <span data-since/);
+  assert.match(code, /tests: \['Tests', paneTests\]/);
+  assert.match(fs.readFileSync(path.join(path.dirname(K2), '..', 'viewer', 'web', 'index.html'), 'utf8'), /<script src="\/assets\/tests\.js"><\/script>\n<script src="\/assets\/app\.js">/);
+});

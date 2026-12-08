@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash, randomBytes } from 'node:crypto';
 import { die, parseArgs, run } from '../core/util.mjs';
-import { scanProjects, isBoard, MAX_DEPTH, openProject, boardSignature, boardState, liveState, ticketDetail, projectCard, trailSince, samePoint, boardHistory } from './snapshot.mjs';
+import { scanProjects, isBoard, MAX_DEPTH, openProject, boardSignature, boardState, liveState, ticketDetail, ticketTests, projectCard, trailSince, samePoint, boardHistory } from './snapshot.mjs';
 import { DEFAULT_PORT } from '../core/autoview.mjs';
 
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), 'web');
@@ -181,6 +181,10 @@ export function startServer({ root, port = DEFAULT_PORT, lan = false, depth = 1,
           // The whole history at once, for the replay of the board; the trail above stays short.
           if (parts[3] === 'history' && parts.length === 4) return json(res, boardHistory(p));
           if (parts[3] === 'timeline' && parts.length === 4) return json(res, timeline(p, url.searchParams.get('since')));
+          if (parts[3] === 'tests' && parts.length === 5) {
+            const t = ticketTests(p, parts[4]);
+            return t ? json(res, t) : json(res, { error: `no ticket ${parts[4]}` }, 404);
+          }
           if (parts[3] === 'ticket' && parts.length === 5) {
             const t = ticketDetail(p, parts[4]);
             return t ? json(res, t) : json(res, { error: `no ticket ${parts[4]}` }, 404);

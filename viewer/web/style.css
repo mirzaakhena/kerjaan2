@@ -231,6 +231,38 @@ tr.day td { font-weight: 600; background: var(--sunk); font-size: 12.5px; paddin
 .timeline .mark.good { background: var(--ok); border-color: var(--ok) } .timeline .mark.warn { background: var(--in_progress); border-color: var(--in_progress) } .timeline .mark.bad { background: var(--bad); border-color: var(--bad) }
 .timeline .det { color: var(--muted); font-size: 13.5px; overflow-wrap: anywhere } .timeline .dayhead { grid-template-columns: 1fr; font: 600 12px var(--mono); color: var(--muted) }
 
+/* tests: a card whose tests run, and the tests pane of the drawer */
+.card.testing { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent) }
+.card .state.testing { color: var(--accent); font-weight: 500 }
+.tglyph { display: inline-grid; grid-template-columns: repeat(3, 4px); gap: 1px } .tglyph i { width: 4px; height: 7px; border-radius: 1px; background: currentColor; animation: tglyph 1.2s steps(1) infinite }
+.tglyph i:nth-child(2) { animation-delay: .4s } .tglyph i:nth-child(3) { animation-delay: .8s } @keyframes tglyph { 50% { opacity: .3 } }
+.dtab .dot { margin-left: 6px; vertical-align: middle; background: var(--accent) }
+.drawer-main { position: relative }
+.tests-body { display: block } .tests-body > * + * { margin-top: 18px }
+.trun > * + * { margin-top: 10px }
+.thead { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13.5px } .thead h3 { margin: 0 6px 0 0 }
+.thead .badge .dot { width: 6px; height: 6px; vertical-align: middle }
+.trun .dim, .tgroup .dim, .tdetail .dim { color: var(--muted) }
+.trun .cmd { font: 12px var(--mono); color: var(--muted); background: var(--sunk); border-radius: 5px; padding: 3px 8px; overflow-wrap: anywhere; max-width: none }
+.trun pre { margin: 0; font: 11.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); background: var(--sunk); border-radius: 6px; padding: 8px 10px; max-height: 320px; overflow: auto }
+.trun .notice { color: var(--warn-ink); font-weight: 600 }
+.tcounts { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 13.5px }
+.tc { display: inline-flex; gap: 5px; align-items: center } .tc i { width: 9px; height: 9px; border-radius: 2px; background: var(--faint) }
+.tc.pass i { background: var(--ok) } .tc.fail i { background: var(--bad) } .tc.skip i, .tc.todo i { background: var(--faint) } .tc.running i { background: var(--accent) }
+.tfails { border: 1px solid var(--bad); background: var(--bad-bg); border-radius: 8px; padding: 8px 11px } .tfails > * + * { margin-top: 8px }
+.tfails h4, .tgroup h4 { margin: 0; font-size: 13px; font-weight: 600 } .tfails h4 { color: var(--bad) }
+.tfail { font-size: 13.5px } .tfail > * + * { margin-top: 4px } .tfail pre { max-height: 200px; background: var(--panel) }
+.tgroup > * + * { margin-top: 6px } .tgroup h4 { color: var(--muted); overflow-wrap: anywhere } .tgroup h4 .n { font: 11px var(--mono); margin-left: 6px }
+.tboxes { display: flex; flex-wrap: wrap; gap: 3px }
+.tbox { width: 14px; height: 14px; padding: 0; border: 0; border-radius: 2px; background: var(--faint) }
+.tbox.pass { background: var(--ok) } .tbox.fail { background: var(--bad) } .tbox.skip, .tbox.todo { background: transparent; box-shadow: inset 0 0 0 1.5px var(--faint) }
+.tbox.running { background: var(--accent); animation: blink 1s ease-in-out infinite }
+.tbox:hover { outline: 2px solid var(--ink); outline-offset: 1px } .tbox.on { outline: 2px solid var(--accent); outline-offset: 1px }
+.tdetail { border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; background: var(--panel); font-size: 14px } .tdetail > * + * { margin-top: 4px }
+.trawd summary { cursor: pointer; font-size: 13px; color: var(--muted) } .trawd pre { margin-top: 6px }
+.tfollow { position: absolute; right: 22px; bottom: 16px; z-index: 2; border: 1px solid var(--accent); background: var(--panel); color: var(--accent); border-radius: 999px; padding: 4px 12px; font-size: 13px; box-shadow: var(--shadow) }
+@media (prefers-reduced-motion: reduce) { .tglyph i, .tbox.running { animation: none } }
+
 @media (max-width: 1100px), (max-height: 560px) {
   body { height: auto; overflow: visible } #view { display: block } #view > * { margin-bottom: 12px }
   .room, .hist { grid-template-columns: minmax(0, 1fr) }
