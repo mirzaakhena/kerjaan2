@@ -647,7 +647,7 @@ test('a failing worktree_setup puts the ticket back in todo, and the board is fr
 
 test('tickets born in one session are listed together', () => {
   const r = repo();
-  const env = (sid) => ({ ...process.env, CLAUDE_SESSION_ID: sid, CLAUDE_CODE_SESSION_ID: sid });
+  const env = (sid) => ({ ...cleanEnv(), CLAUDE_SESSION_ID: sid, CLAUDE_CODE_SESSION_ID: sid });
   const mk = (title, sid) => spawnSync(K2, ['new', title], { cwd: r.dir, encoding: 'utf8', env: env(sid) }).stdout;
   mk('Dari sesi satu A', 'aaaa1111-0000');
   mk('Dari sesi satu B', 'aaaa1111-0000');
