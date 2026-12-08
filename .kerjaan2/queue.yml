@@ -1,7 +1,5 @@
 goal: Keputusan pemilik 8 Desember yang siap dibangun: kotak masuk dan proses (asumsi, pertanyaan bisnis, cek manual, tindak lanjut, backlog ringkas, sasaran dan keberatan planner, paralel dengan alasan, audit pelajaran) satu per satu lewat blocked_by, ditambah papan coba-coba dan viewer menyala sendiri yang berjalan berdampingan
 order:
-  - 261208132801   # Pertanyaan ke pemilik hanya keputusan bisnis yang terbuka
-  - 261208140601   # Cek manual hanya yang disetujui pemilik saat perencanaan
   - 261208155401   # Saran tindak lanjut dipisah cacat langsung jadi tiket, saran perbaikan ke kotak masuk
   - 261208093001   # Ide di backlog dicatat ringkas, kontrak dilengkapi saat menuju todo
   - 261208102901   # Planner bekerja pada sasaran pemilik, menjawab saran pialang, dan bisa menyatakan keberatan

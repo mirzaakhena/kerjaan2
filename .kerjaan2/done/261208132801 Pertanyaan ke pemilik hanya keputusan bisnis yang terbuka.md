@@ -25,11 +25,11 @@ Pemilik hanya ditanya keputusan bisnis yang sungguh terbuka: hal yang dilihat at
 
 ## Done when
 
-- [ ] Peran worker menyatakan: `k2 ask` hanya untuk keputusan bisnis yang terbuka; kewajiban teknis dan hal yang jawabannya jelas diputuskan sendiri dan dicatat sebagai keputusan atau asumsi.
-- [ ] Peran planner menyatakan aturan yang sama, menggantikan "catat setiap celah sebagai pertanyaan"; celah teknis yang ia temukan ia putuskan sendiri dan ia catat sebagai keputusan di tiket (`k2 decide`), tidak di Done when (Q1).
-- [ ] Skill pialang menyatakan aturan yang sama untuk pertanyaan pialang sendiri kepada pemilik.
-- [ ] Teks itu memuat contoh nyata nukitu (Customer menarik Offer bersamaan dengan Mitra menerimanya) sebagai kewajiban teknis yang tidak ditanyakan, dan satu contoh keputusan bisnis yang tetap ditanyakan.
-- [ ] Teks aturan tetap dalam anggaran kata per pembaca; aturan yang diganti atau dipangkas disebut di tiket. Seluruh tes lulus.
+- [x] Peran worker menyatakan: `k2 ask` hanya untuk keputusan bisnis yang terbuka; kewajiban teknis dan hal yang jawabannya jelas diputuskan sendiri dan dicatat sebagai keputusan atau asumsi.
+- [x] Peran planner menyatakan aturan yang sama, menggantikan "catat setiap celah sebagai pertanyaan"; celah teknis yang ia temukan ia putuskan sendiri dan ia catat sebagai keputusan di tiket (`k2 decide`), tidak di Done when (Q1).
+- [x] Skill pialang menyatakan aturan yang sama untuk pertanyaan pialang sendiri kepada pemilik.
+- [x] Teks itu memuat contoh nyata nukitu (Customer menarik Offer bersamaan dengan Mitra menerimanya) sebagai kewajiban teknis yang tidak ditanyakan, dan satu contoh keputusan bisnis yang tetap ditanyakan.
+- [x] Teks aturan tetap dalam anggaran kata per pembaca; aturan yang diganti atau dipangkas disebut di tiket. Seluruh tes lulus.
 
 <!-- k2:record — written by k2 only; do not edit by hand -->
 
@@ -40,3 +40,6 @@ Pemilik hanya ditanya keputusan bisnis yang sungguh terbuka: hal yang dilihat at
 ## Decisions
 - Lane light: hanya teks peran dan skill, murah dibatalkan.
 - Berjalan satu per satu dengan tiket teks aturan lain lewat blocked_by: hampir semuanya mengubah skill pialang, yang saat perencanaan tinggal 179 kata dari 2.500 (2.321 terpakai); dua tiket yang berjalan bersamaan masing-masing akan mengira ruang itu miliknya. Rantai: 261208135601, 261208132801, 261208140601, 261208155401, 261208093001, 261208102901, 261127131301, 261208162001. Menunggu 261208135601 karena memakai definisi 'hal bisnis' yang sama di paragraf asumsi/pertanyaan peran worker dan planner.
+
+## Handoff
+Aturan bertanya ke pemilik kini hanya untuk keputusan bisnis terbuka, di worker.md, planner.md dan SKILL.md. Kewajiban teknis dan hal jelas diputuskan sendiri (k2 decide/assume); planner tidak lagi menulis celah teknis di Done when. Contoh nukitu (tarik Offer vs terima Mitra) dan contoh bisnis (refund biaya mitra) ada di ketiganya. Jangan hilangkan blok asumsi bisnis/teknis planner.

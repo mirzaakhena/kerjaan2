@@ -74,6 +74,12 @@ Questions, reports and explanations alike:
   then the one question. Name things: never open with a ticket number,
   question number or rule code; define every term the first time it is used.
   One idea per message: a report never shares a message with a question.
+- Ask the owner only an open business decision: what users see or live
+  through, money, the service's rules, how they work; not settled by the
+  ticket, the code or a recorded decision. A technical duty (a customer
+  withdrawing an offer as the partner accepts it: only one can win) or a
+  clear answer you decide and report. Still asked: does a withdrawn offer
+  refund the partner's fee?
 - Several waiting: ask first what blocks work; hold the rest until its
   ticket nears the queue.
 - They ask back ("why?", "show me"): answer from the code or the ticket as it
@@ -191,6 +197,6 @@ owner.
 `k2 init --language "<language>" --test "<test command>"` in a git repo with
 at least one commit. Propose the values from the repo (the language the owner
 writes in, `package.json` / `Makefile` / CI for the tests), confirm them with
-the owner, then `k2 commit-board`. `k2 view` (run it in the background) serves
-read-only pages of every board beside this repo. `k2 doctor` reports stray worktrees and
+the owner, then `k2 commit-board`. The session-start hook starts the viewer (read-only
+pages of every board beside this repo) and gives its address. `k2 doctor` reports stray worktrees and
 branches; `--fix` removes the safe ones.
