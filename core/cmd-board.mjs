@@ -5,6 +5,7 @@ import path from 'node:path';
 import { die, git, gitTry, now, parseArgs } from './util.mjs';
 import * as B from './board.mjs';
 import * as T from './ticket.mjs';
+import { lessonWords, LESSONS_AUDIT_WORDS } from './cmd-record.mjs';
 
 const K = () => B.k2Name();
 
@@ -624,6 +625,7 @@ export function next() {
     if (idle) {
       console.log('IDLE   no agent has anything to do: everything left waits for the owner. Put the OWNER lines and the inbox to them now.');
       bornFromDefects(board);
+      auditOffer(board);
     }
     return;
   }
@@ -634,7 +636,15 @@ export function next() {
   console.log(`IDLE   nothing to dispatch.${todo ? ` ${todo} in todo wait for a blocker to land.` : ''}`);
   if (items.length) console.log(`       ${items.length} item${items.length === 1 ? '' : 's'} wait for the owner: \`${K()} inbox\`, and put them to the owner.`);
   bornFromDefects(board);
+  auditOffer(board);
   if (backlog && !todo) console.log(`       ${backlog} ticket${backlog === 1 ? '' : 's'} in backlog: offer to fill the queue (planner).`);
+}
+
+// At IDLE: the lessons audit, offered while the lessons every worker and
+// planner reads run past the trigger; the count never cuts a lesson.
+function auditOffer(board) {
+  const words = lessonWords(board);
+  if (words > LESSONS_AUDIT_WORDS) console.log(`       Lessons: ${words} words in ${path.join(board.dir, 'lessons.md')}, past ${LESSONS_AUDIT_WORDS}; every worker and planner reads them all. Offer the owner a lessons audit (skill: "Auditing the lessons").`);
 }
 
 // At IDLE: the backlog tickets the board made from defects found during this
