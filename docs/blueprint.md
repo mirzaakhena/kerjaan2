@@ -1469,7 +1469,7 @@ reviewer ikut turun tanpa disadari, jadi bawaannya dikunci.
   Agent, atau `inherit` bila tidak diberikan) pada peristiwa `agent` di jejak
   tiket, supaya `docs/audit/hitung.mjs` kelak menghitung penolakan per model.
   Tidak ada tampilan baru.
-=======
+
 ## Anggaran kata per pembaca (tiket 261208180501)
 
 Keputusan pemilik, 8 Desember 2026 (audit K5 di `docs/audit-kemampuan.md`,
@@ -1494,4 +1494,3 @@ keputusan 7 Desember 2026 tentang 6.250 kata (bagian "Mandor menjelaskan
 mulai dari situasi", tiket 261202104501 Q1), dan kebiasaan "aturan baru
 menyebut aturan yang digantikannya" (bagian paket perbaikan kecil dari
 `kerjaan`).
->>>>>>> main
