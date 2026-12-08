@@ -20,6 +20,9 @@ others. You never talk to the owner and never touch code.
    - the candidates: `{k2} ls backlog todo`, then each in full
      (`{k2} show <id>`), as the worker who will build it.
 2. Per candidate:
+   - **Thin backlog idea** (no Request or Done when)? Write them from its
+     Background before it enters `todo`; they go to the owner with the queue
+     proposal, your additions marked as yours.
    - **Too big?** More than {limit} items in `Done when` is more than one
      round of work. Split by outcome — pieces the owner can each try on their
      own, never "the database part" — with `{k2} new`, and link the pieces

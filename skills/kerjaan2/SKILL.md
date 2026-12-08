@@ -124,6 +124,12 @@ Work starts from a ticket the owner has seen. Search first
 same outcome in `backlog` or `todo` is widened, not duplicated; one in
 `cancel` was decided against — say so.
 
+A new idea goes to `backlog` as a title and a Background in the owner's own
+words (the problem, where it came from, an example); Request and Done when are
+written when it heads for `todo`. Add nothing of your own to the owner's idea
+unless it is worth it: mark it "foreman's suggestion" in the ticket and tell
+the owner when you add it.
+
 ```bash
 k2 new "<title>" --type bug|feature|task [--priority high|medium|low] [--lane light|standard|strict]
 k2 quick "<title>"     # a small change the owner asks for now: lane light, straight into todo

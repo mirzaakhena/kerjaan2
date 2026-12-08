@@ -2451,3 +2451,21 @@ test('a port another program holds does not fail or hold up the session: it says
   // Nothing in flight on the board: the viewer's line is the whole note.
   assert.doesNotMatch(said, /in flight/);
 });
+
+test('a backlog idea may be only a title and a Background: the board reads it, k2 new does not ask for the rest, and todo refuses it', () => {
+  const r = repo();
+  const made1 = r.k('new', 'Ide mentah');
+  assert.equal(made1.code, 0, made1.out);
+  assert.doesNotMatch(made1.out, /Fill in Background, Request and Done when/);
+  assert.match(made1.out, /Background/);
+  const id = path.basename(made1.out.split('\n')[0]).slice(0, 12);
+  const next = r.k('next');
+  assert.doesNotMatch(next.out, /cannot read|FIX/, next.out);
+  const status = r.k('status');
+  assert.doesNotMatch(status.out, /cannot read|!!/, status.out);
+  const mv = r.k('move', id, 'todo');
+  assert.notEqual(mv.code, 0);
+  assert.match(mv.out, /Request is empty/);
+  assert.match(mv.out, /Done when has no item/);
+  assert.match(r.k('quick', 'Kecil').out, /Request and Done when/);
+});
