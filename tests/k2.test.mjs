@@ -1507,9 +1507,9 @@ test('a defect found outside the ticket becomes a backlog ticket at once; an imp
   r.k('start', id);
   const wt = work(r, id, 'x.txt', 'x\n');
   assert.equal(r.kIn(wt, 'submit', id).code, 0);
-  assert.match(r.k('followup', id, 'defect', 'Total salah hitung').err, /usage: followup <id> defect "<title>"/, 'a defect needs its title and the problem');
+  assert.match(r.k('followup', id, 'defect', 'Total salah hitung').out, /usage: followup <id> defect "<title>"/, 'a defect needs its title and the problem');
   const said = r.k('followup', id, 'defect', 'Total salah hitung: diskon ganda', 'Dua baris diskon 10% memotong 40%.\nContoh: faktur 100 jadi 60.');
-  assert.equal(said.code, 0, said.err);
+  assert.equal(said.code, 0, said.out);
   const born = said.out.match(/backlog ticket: (\d{12})/)[1];
   assert.equal(r.k('followup', id, 'Pesan galat bisa lebih jelas').code, 0);
   // the new ticket: in backlog, a bug, related to its origin, in the finder's words, with the origin sentence
