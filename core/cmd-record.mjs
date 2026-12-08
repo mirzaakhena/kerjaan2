@@ -260,6 +260,10 @@ const originLine = (language, key, id) => (/indones/i.test(language || '')
 function defect(pos) {
   const text = pos.slice(3).join(' ').trim();
   if (!pos[2] || !text) die(`usage: followup <id> defect "<title>" "<the problem, enough to write the ticket without opening the code>"`);
+  // The words become the new ticket's Background: a line that opens a heading
+  // or a comment would end it there and pass for another section (a Done when
+  // nobody wrote, the record line), as in a handoff.
+  if (/^\s*(#|<!--)/m.test(text)) die('the problem is plain sentences: no line may begin with # or <!--, which would end the new ticket\'s Background and read as another section of it');
   const title = B.cleanTitle(pos[2]);
   edit(pos[0], (t, board) => {
     const f = T.addKeyed(t.record, 'followups', 'ticketed', title);

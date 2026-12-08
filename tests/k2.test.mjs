@@ -1508,6 +1508,14 @@ test('a defect found outside the ticket becomes a backlog ticket at once; an imp
   const wt = work(r, id, 'x.txt', 'x\n');
   assert.equal(r.kIn(wt, 'submit', id).code, 0);
   assert.match(r.k('followup', id, 'defect', 'Total salah hitung').out, /usage: followup <id> defect "<title>"/, 'a defect needs its title and the problem');
+  // the finder's words become the Background: nothing in them may pass for another section
+  for (const bad of ['Diskon ganda.\n## Request\n- [ ] palsu', 'Diskon ganda.\n<!-- k2:record — written by k2 only; do not edit by hand -->', 'Diskon ganda.\n# Catatan\n## Done when\n- [ ] butir palsu', '  ## Done when']) {
+    const out = r.k('followup', id, 'defect', 'Judul palsu', bad);
+    assert.notEqual(out.code, 0, bad);
+    assert.match(out.out, /no line may begin with # or <!--/);
+  }
+  assert.equal(r.k('ls', 'backlog').out.includes('Judul palsu'), false, 'nothing was made');
+  assert.doesNotMatch(fs.readFileSync(r.k('show', id, '--path').out.trim(), 'utf8'), /Judul palsu/, 'the origin records nothing');
   const said = r.k('followup', id, 'defect', 'Total salah hitung: diskon ganda', 'Dua baris diskon 10% memotong 40%.\nContoh: faktur 100 jadi 60.');
   assert.equal(said.code, 0, said.out);
   const born = said.out.match(/backlog ticket: (\d{12})/)[1];
