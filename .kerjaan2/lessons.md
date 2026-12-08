@@ -21,3 +21,4 @@ What earlier tickets learned about this project. Newest last; k2 keeps the last 
 - Viewer: bilah atas digambar ulang tiap kejadian live (renderTop); elemen terbuka di sana (seperti #pick-list) harus menyimpan dan memulihkan scrollTop-nya sendiri.
 - Anggaran kata teks agen tinggal sekitar 2 kata setelah tiket 261202104501: setiap aturan baru harus memangkas teks lain di SKILL.md atau roles.
 - Aturan CLAUDE.md (mis. anggaran 6.000 kata untuk teks di skills/, roles/, agents/) tidak boleh dikecualikan lewat asumsi; tanyakan pemilik, dan jangan tulis asumsi yang belum dilihat sebagai 'Keputusan pemilik' di blueprint
+- Penjaga peran membaca awalan hook dari baris perintah proses leluhur: tes yang meniru shell agen harus menjaga shell itu hidup (akhiri dengan '; exit $?'); env -i di mesin ini butuh HOME agar git jalan.
