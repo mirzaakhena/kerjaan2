@@ -147,7 +147,27 @@ k2 view [--port 4322] [--root <folder of projects>] [--lan]
 
 Read-only pages for every board in the folder this repo sits in (or under
 `--root`): a new board shows without a restart, and the pages follow the
-board as it changes. Per project:
+board as it changes.
+
+You do not need to run it. A Claude Code session opened on a repo with a
+board starts `k2 view` in the background when none runs yet on port 4322,
+and its opening note gives the address (`http://127.0.0.1:4322/`). Later
+sessions find that one and start no second; a session whose board it does
+not show (a board outside the folder it serves) is told so, and so is one
+that finds port 4322 taken by another program: start a viewer by hand then,
+with `k2 view --port <another port>`. The viewer started this way is the
+same `k2 view`: read-only, on `127.0.0.1` only, the boards beside the repo
+that started it. It stays up until the machine shuts down or you stop it;
+there is no setting to turn this off. To stop it (or ask an agent to):
+
+```
+kill $(lsof -ti tcp:4322 -sTCP:LISTEN)
+```
+
+The next session starts it again. After `/plugin update kerjaan2`, stop it
+once so the next session starts the new version.
+
+Per project:
 
 - **Board** (the page a project opens on): the six columns, with a badge for each thing that waits for you.
 - **Control room** (`?tab=control`): what waits for you (questions, held merges, manual

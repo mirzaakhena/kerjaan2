@@ -7,6 +7,7 @@ import * as B from './board.mjs';
 import { nextActions, inboxItems, bind } from './cmd-board.mjs';
 import { boardMark } from './roles.mjs';
 import { hangReason, hangMessage } from './hang.mjs';
+import { ensureViewer } from './autoview.mjs';
 
 function input() {
   try {
@@ -25,8 +26,9 @@ function boardAt(cwd) {
 }
 
 // What a session needs to know when it starts, resumes, or was just summarized:
-// the work in flight and its agents live on disk, not in anyone's memory.
-function sessionStart(inp) {
+// the work in flight and its agents live on disk, not in anyone's memory; and
+// where the viewer is, started here if none runs yet.
+async function sessionStart(inp) {
   let board;
   try {
     board = B.openBoard({ cwd: inp.cwd || process.cwd() });
@@ -35,17 +37,26 @@ function sessionStart(inp) {
     if (/problem|settings/.test(e.message || '')) console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: `kerjaan2: the board here cannot be read. ${e.message}` } }));
     return;
   }
+  const k = B.k2Name();
+  let viewer = null;
+  try {
+    viewer = await ensureViewer(board.root, k);
+  } catch {
+    // the board's own news is said all the same
+  }
   const actions = nextActions(board);
   const inbox = inboxItems(board);
   const live = actions.filter((a) => !a.startsWith('START') && !a.startsWith('OWNER'));
-  if (!live.length && !inbox.length) return;
-  const k = B.k2Name();
   const text = [
-    `kerjaan2 board at ${board.dir}: work is in flight or waits for the owner. You are the foreman (skill kerjaan2).`,
-    ...(live.length ? ['What to do next, from the board itself:', ...live] : []),
-    ...(inbox.length ? [`${inbox.length} item(s) wait for the owner: run \`${k} inbox\` and put them to the owner.`] : []),
-    `Run \`${k} status\` for the full picture before starting anything new.`,
+    ...(live.length || inbox.length ? [
+      `kerjaan2 board at ${board.dir}: work is in flight or waits for the owner. You are the foreman (skill kerjaan2).`,
+      ...(live.length ? ['What to do next, from the board itself:', ...live] : []),
+      ...(inbox.length ? [`${inbox.length} item(s) wait for the owner: run \`${k} inbox\` and put them to the owner.`] : []),
+      `Run \`${k} status\` for the full picture before starting anything new.`,
+    ] : []),
+    ...(viewer ? [viewer] : []),
   ].join('\n');
+  if (!text) return;
   console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: text } }));
 }
 
@@ -221,7 +232,7 @@ function guard(inp) {
 export function hook(argv) {
   try {
     const inp = input();
-    if (argv[0] === 'session-start') sessionStart(inp);
+    if (argv[0] === 'session-start') return sessionStart(inp).catch(() => {});
     else if (argv[0] === 'subagent-stop') subagentStop(inp);
     else if (argv[0] === 'agent-sent') agentSent(inp);
     else if (argv[0] === 'guard') guard(inp);
