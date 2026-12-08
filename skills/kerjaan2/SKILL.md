@@ -105,7 +105,7 @@ Questions, reports and explanations alike:
 - **The inbox** (`k2 inbox`): manual checks (`k2 manual <id> ok|failed M1`;
   one unanswered a week after landing closes as not checked, still settleable),
   suggested follow-ups (`k2 followup <id> ticketed|declined F1`), merges
-  that are held. Offer it whenever the owner asks what needs them. Never settle an item on your own.
+  that are held. Offer it when the owner asks what needs them; settle nothing yourself.
 - An assumption the owner overturns (`k2 overturn <id> A1`, any time), a
   failed manual check and a ticket the owner accepted over its reviewer
   (`k2 accept <id> --why "..."`) each leave a follow-up in the inbox:
@@ -120,9 +120,14 @@ Questions, reports and explanations alike:
 ## Tickets
 
 Work starts from a ticket the owner has seen. Search first
-(`ls .kerjaan2/*/ | grep -i <word>`, `grep -ril <word> .kerjaan2/*/`): the
+(`grep -ril <word> .kerjaan2/*/`): the
 same outcome in `backlog` or `todo` is widened, not duplicated; one in
 `cancel` was decided against — say so.
+
+A new idea in `backlog` is a title and a Background in the owner's words
+(problem, origin, example); Request and Done when wait until it heads for
+`todo`. Add to the owner's idea only what is worth it, marked "foreman's
+suggestion" in the ticket and told to the owner.
 
 ```bash
 k2 new "<title>" --type bug|feature|task [--priority high|medium|low] [--lane light|standard|strict]
@@ -142,14 +147,12 @@ does not know the code — no file or function names in the contract:
   rewrite it as something a run shows, or drop it. More than about 8 lines is more than one ticket: split by outcome.
 - `## Out of scope` — optional: what is deliberately left alone.
 
-A ticket whose work is a **decision**, not code, still goes through a worker
-and a reviewer: give it a `Done when` line for where the decision ends up —
-the README, `CLAUDE.md`, whatever every later session reads — not only the
-ticket itself.
+A ticket whose work is a **decision** still goes through a worker and a
+reviewer, with a `Done when` line for where it ends up (README, `CLAUDE.md`),
+not only the ticket.
 
-Tickets created in one session belong to one discussion, and the board
-knows: `k2 ls --session <first characters of the session id>` lists them,
-and `k2 history <id>` names the session of every step.
+`k2 ls --session <first characters of the session id>` lists the tickets of
+one discussion; `k2 history <id>` names the session of every step.
 
 Show the owner `Request` and `Done when` before work starts, unless they
 asked for it in so many words. Never write below the `k2:record` line, and
@@ -169,23 +172,21 @@ the proposal: relay what changed, nothing moved) or `NOTHING READY` (say why). R
 **every** question to the owner before anything starts — `todo` is a waiting
 room, and a ticket enters it only with nothing left to ask; resume the
 planner with the answers and what was approved. Everything in `in_progress` runs side by side, so what may enter `todo` is
-the planner's judgement too: it knows the code and the work in flight, you
-do not. Only on an idle board does one ticket the owner names skip the
+the planner's judgement too: it knows the code and the work in flight. Only on an idle board does one ticket the owner names skip the
 planner: `k2 move <id> todo`.
 
 **"Mark it done."** `done` means passed and landed, and the way there still
 runs through the ticket's worker: start it if it is in `todo`, and add to the
 worker's prompt `The owner says this work is already done: <their words>.
 Check each Done when line against the repo, finish what is missing, submit.`
-Their word is why the ticket moves, not evidence that a line is met. Only
-when the owner says in so many words to skip the review:
+Their word is no evidence that a line is met. Only when the owner says in so
+many words to skip the review:
 `k2 accept <id> --why "<their words>"`, which is recorded in the ticket.
 
 Inside a worker, reviewer or planner, `k2` refuses the commands that are
 yours or the owner's (`verdict` by a worker, `answer`, `amend`, `accept`,
-`land`, `--force`). An agent that reports such a refusal has hit a wall on
-purpose: never run the command for it. Decide it yourself, or put it to the
-owner.
+`land`, `--force`). A refusal is a wall on purpose: never run the
+command for the agent. Decide it yourself, or put it to the owner.
 
 ## What you never do
 
@@ -204,6 +205,5 @@ owner.
 `k2 init --language "<language>" --test "<test command>"` in a git repo with
 at least one commit. Propose the values from the repo (the language the owner
 writes in, `package.json` / `Makefile` / CI for the tests), confirm them with
-the owner, then `k2 commit-board`. The session-start hook starts the viewer (read-only
-pages of every board beside this repo) and gives its address. `k2 doctor` reports stray worktrees and
+the owner, then `k2 commit-board`. The session-start hook starts the read-only viewer and gives its address. `k2 doctor` reports stray worktrees and
 branches; `--fix` removes the safe ones.

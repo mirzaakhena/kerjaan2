@@ -23,15 +23,19 @@ Ide di backlog cukup dicatat dengan judul dan latar belakang berisi kata-kata pe
 
 ## Done when
 
-- [ ] Skill pialang menyatakan bahwa ide baru di backlog cukup berisi judul dan latar belakang dengan kata-kata pemilik; permintaan dan Done when ditulis saat tiket menuju todo.
-- [ ] Skill pialang menyatakan bahwa tambahan pialang pada ide pemilik hanya masuk bila layak, ditandai sebagai usulan pialang di tiket, dan disebut kepada pemilik saat ditambahkan.
-- [ ] Peran perencana menyatakan bahwa tiket backlog tanpa permintaan atau Done when dilengkapi sebelum masuk todo, dan isinya diajukan ke pemilik bersama usulan antrean.
-- [ ] Tiket backlog tanpa permintaan atau Done when tidak dianggap rusak oleh `k2`, dan tiket seperti itu tetap ditolak masuk todo.
-- [ ] Keluaran `k2 new` tidak lagi menyuruh mengisi semua bagian sekaligus.
-- [ ] Teks aturan tetap dalam anggaran kata; aturan yang diganti disebut di tiket. Seluruh tes lulus.
+- [x] Skill pialang menyatakan bahwa ide baru di backlog cukup berisi judul dan latar belakang dengan kata-kata pemilik; permintaan dan Done when ditulis saat tiket menuju todo.
+- [x] Skill pialang menyatakan bahwa tambahan pialang pada ide pemilik hanya masuk bila layak, ditandai sebagai usulan pialang di tiket, dan disebut kepada pemilik saat ditambahkan.
+- [x] Peran perencana menyatakan bahwa tiket backlog tanpa permintaan atau Done when dilengkapi sebelum masuk todo, dan isinya diajukan ke pemilik bersama usulan antrean.
+- [x] Tiket backlog tanpa permintaan atau Done when tidak dianggap rusak oleh `k2`, dan tiket seperti itu tetap ditolak masuk todo.
+- [x] Keluaran `k2 new` tidak lagi menyuruh mengisi semua bagian sekaligus.
+- [x] Teks aturan tetap dalam anggaran kata; aturan yang diganti disebut di tiket. Seluruh tes lulus.
 
 <!-- k2:record — written by k2 only; do not edit by hand -->
 
 ## Decisions
 - Lane light: teks skill dan peran planner, satu baris keluaran k2 new.
 - Berjalan satu per satu dengan tiket teks aturan lain lewat blocked_by: hampir semuanya mengubah skill pialang, yang saat perencanaan tinggal 179 kata dari 2.500 (2.321 terpakai); dua tiket yang berjalan bersamaan masing-masing akan mengira ruang itu miliknya. Rantai: 261208135601, 261208132801, 261208140601, 261208155401, 261208093001, 261208102901, 261127131301, 261208162001. Menunggu 261208155401: tiket cacat yang dibuat reviewer adalah tiket backlog ringkas, bentuk yang tiket ini tetapkan untuk semua ide backlog.
+- Anggaran pialang: kalimat diringkas (tanpa mengubah aturan) di Tickets, sesi, keputusan, inbox, planner, viewer untuk memberi ruang aturan baru.
+
+## Handoff
+Ide baru di backlog cukup judul dan Background berisi kata pemilik; Request dan Done when ditulis saat menuju todo. Skill pialang (bagian Tickets) memuat aturan itu dan aturan tambahan pialang hanya bila layak, ditandai 'foreman's suggestion' dan disebut ke pemilik. Planner melengkapi tiket tipis sebelum todo dan mengajukannya bersama usulan antrean. k2 new backlog tidak lagi menyuruh mengisi semua bagian; k2 quick tetap. Kesiapan todo tidak diubah (tetap menolak tanpa Request/Done when). Anggaran kata skill dijaga dengan memangkas kalimat di bagian Tickets, keputusan, penolakan, viewer.

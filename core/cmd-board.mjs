@@ -114,7 +114,7 @@ export function create(argv, { quick = false } = {}) {
     return ticket;
   });
   console.log(t.file);
-  console.log(`Fill in Background, Request and Done when in that file${quick ? `, then: ${K()} start ${t.id}` : ''}.`);
+  console.log(quick ? `Fill in Background, Request and Done when in that file, then: ${K()} start ${t.id}.` : 'Fill in the Background in that file, in the owner\'s words; Request and Done when come when it heads for todo.');
 }
 
 const listArg = (v) => (v ? String(v).split(',').map((x) => x.trim()).filter(Boolean) : []);
