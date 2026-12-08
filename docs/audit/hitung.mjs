@@ -27,6 +27,7 @@ const BOARDS = ['bot-squad', 'infinite-coridor', 'k2-akunting', 'kerjaan2', 'mir
 // Two boards are copies of another one: same ticket ids, one log a prefix of
 // the other. A ticket is counted once, from the longer log.
 const COPY_OF = { 'mirbot/bot-squad': 'bot-squad', 'nukitu-flutter-sumber': 'nukitu' };
+const SELF = '261208081901'; // the audit's own ticket: counting it would move the numbers it reports
 const STATUSES = ['backlog', 'todo', 'in_progress', 'review', 'done', 'cancel'];
 
 const out = (label, text) => console.log(`[${label}] ${text}`);
@@ -50,10 +51,11 @@ for (const b of BOARDS) {
   for (const s of STATUSES) {
     const d = path.join(dir, s);
     if (!fs.existsSync(d)) continue;
-    for (const f of fs.readdirSync(d)) if (f.endsWith('.md')) files[f.slice(0, 12)] = { status: s, text: fs.readFileSync(path.join(d, f), 'utf8') };
+    for (const f of fs.readdirSync(d)) if (f.endsWith('.md') && !(b === 'kerjaan2' && f.startsWith(SELF))) files[f.slice(0, 12)] = { status: s, text: fs.readFileSync(path.join(d, f), 'utf8') };
   }
   const logs = {};
   for (const f of fs.readdirSync(path.join(dir, 'log'))) {
+    if (b === 'kerjaan2' && f.startsWith(SELF)) continue;
     const evs = [];
     for (const line of fs.readFileSync(path.join(dir, 'log', f), 'utf8').split('\n')) {
       if (!line.trim()) continue;
@@ -155,27 +157,55 @@ const dur = landed.map((t) => {
   const l = t.events.filter((e) => e.event === 'landed').at(-1);
   return s && l ? (time(l.t) - time(s.t)) / 3600000 : null;
 }).filter((x) => x !== null);
-out('H3', `hours from start to land: median=${median(dur).toFixed(2)}; submits per landed ticket ${fmt(count(landed.map((t) => t.events.filter((e) => e.event === 'submitted').length)))}`);
+out('H3', `hours from start to land: median=${median(dur).toFixed(2)} (${Math.round(median(dur) * 60)} minutes); submits per landed ticket ${fmt(count(landed.map((t) => t.events.filter((e) => e.event === 'submitted').length)))}`);
+const per = (n) => (n / landed.length).toFixed(2);
+const pqN = qs.filter((e) => role(e) === 'planner').length, wqN = qs.filter((e) => role(e) === 'worker').length, fN = (entries['F:ticketed'] || 0) + (entries['F:declined'] || 0) + (entries['F:open'] || 0);
+out('O1', `items for the owner per landed ticket: planner questions ${per(pqN)} + worker questions ${per(wqN)} + assumptions ${per(as.length)} + manual checks ${per(ev('manual').length)} + follow-ups ${per(fN)} = ${per(pqN + wqN + as.length + ev('manual').length + fN)}`);
 out('H4', `event writers: ${fmt(count(E.map(role)))}`);
 
 // ---- settings and lessons -------------------------------------------------------
 for (const b of BOARDS) {
   const s = fs.readFileSync(path.join(WS, b, '.kerjaan2/settings.yml'), 'utf8');
   const get = (k) => (s.match(new RegExp(`^${k}:(.*)$`, 'm')) || [])[1]?.trim() ?? '(absent)';
-  const lessons = fs.readFileSync(path.join(WS, b, '.kerjaan2/lessons.md'), 'utf8').split('\n').filter((l) => l.startsWith('- ')).length;
-  out(`I-${b}`, `max_parallel=${get('max_parallel')} stuck_after_minutes=${get('stuck_after_minutes')} light_max_files=${get('light_max_files')} parallel_tests=${get('parallel_tests')} strict_paths=${get('strict_paths')} role_guard=${get('role_guard')} worktree_setup=${get('worktree_setup') ? 'set' : 'empty'} worktree_teardown=${get('worktree_teardown') ? 'set' : 'empty'} model_worker=${get('model_worker')} lessons=${lessons}`);
+  const lessonLines = fs.readFileSync(path.join(WS, b, '.kerjaan2/lessons.md'), 'utf8').split('\n').filter((l) => l.startsWith('- '));
+  const lessons = `${lessonLines.length} (${lessonLines.join(' ').split(/\s+/).filter(Boolean).length} words, as printed in a brief)`;
+  const qf = path.join(WS, b, '.kerjaan2/queue.yml');
+  const pauses = fs.existsSync(qf) ? (fs.readFileSync(qf, 'utf8').match(/\bpause\b/g) || []).length : 0;
+  out(`I-${b}`, `max_parallel=${get('max_parallel')} stuck_after_minutes=${get('stuck_after_minutes')} light_max_files=${get('light_max_files')} parallel_tests=${get('parallel_tests')} strict_paths=${get('strict_paths')} role_guard=${get('role_guard')} worktree_setup=${get('worktree_setup') ? 'set' : 'empty'} worktree_teardown=${get('worktree_teardown') ? 'set' : 'empty'} model_worker=${get('model_worker')} pause marks in queue.yml=${pauses} lessons=${lessons}`);
+}
+
+{
+  const l = fs.readFileSync(path.join(WS, 'kerjaan2/.kerjaan2/lessons.md'), 'utf8').split('\n').filter((x) => x.startsWith('- '));
+  const yard = /galangan|derek|perahu|ruang pamer/i;
+  out('I-kerjaan2-yard', `lessons of the kerjaan2 board=${l.length}; about the 3D shipyard (${yard.source})=${l.filter((x) => yard.test(x)).length}`);
 }
 
 // ---- cost: words agents read, lines of code ---------------------------------------
 const words = (s) => s.split(/\s+/).filter(Boolean).length;
 for (const f of ['skills/kerjaan2/SKILL.md', 'skills/kerjaan2/explaining.md', 'agents/worker.md', 'agents/reviewer.md', 'agents/planner.md']) out(`J-${f}`, `words=${words(fs.readFileSync(path.join(REPO, f), 'utf8'))}`);
+const blocksOf = {};
 for (const r of ['worker', 'reviewer', 'planner']) {
   const blocks = fs.readFileSync(path.join(REPO, 'roles', `${r}.md`), 'utf8').split(/^@@ /m).slice(1);
-  out(`J-roles/${r}.md`, blocks.map((b) => { const [h, ...rest] = b.split('\n'); return `${h}=${words(rest.join('\n'))}`; }).join(' '));
+  blocksOf[r] = blocks.map((b) => { const [h, ...rest] = b.split('\n'); return { tags: h.trim().split(','), words: words(rest.join('\n')) }; });
+  out(`J-roles/${r}.md`, blocksOf[r].map((b) => `${b.tags.join(',')}=${b.words}`).join(' '));
 }
+// The budget as tests/k2.test.mjs counts it: every file of skills/kerjaan2, roles, agents, whole.
+const budgetFiles = ['skills/kerjaan2', 'roles', 'agents'].flatMap((d) => fs.readdirSync(path.join(REPO, d)).map((f) => `${d}/${f}`));
+const budget = budgetFiles.reduce((n, f) => n + words(fs.readFileSync(path.join(REPO, f), 'utf8')), 0);
+out('J-total', `words counted by the budget test=${budget} of 6250; left=${6250 - budget}`);
+// What one agent reads from roles/ in one step: the blocks k2 brief picks for it.
+const step = (r, tags) => blocksOf[r].filter((b) => b.tags.some((t) => t === 'always' || tags.includes(t))).reduce((n, b) => n + b.words, 0);
+out('J-step', `worker standard first=${step('worker', ['mode:first'])} reviewer standard first=${step('reviewer', ['lane:standard', 'mode:first'])} planner=${step('planner', [])} foreman (SKILL.md + explaining.md)=${['skills/kerjaan2/SKILL.md', 'skills/kerjaan2/explaining.md'].reduce((n, f) => n + words(fs.readFileSync(path.join(REPO, f), 'utf8')), 0)}`);
 const lines = (f) => fs.readFileSync(path.join(REPO, f), 'utf8').split('\n').length - 1;
 const ls = (d, re) => fs.readdirSync(path.join(REPO, d)).filter((f) => re.test(f)).map((f) => `${d}/${f}`);
 for (const f of [...ls('core', /\.mjs$/), ...ls('viewer', /\.mjs$/), ...ls('viewer/web', /\.(js|css|html)$/), ...ls('viewer/web/space', /\.(js|css|html)$/), ...ls('tests', /\.mjs$/), 'bin/k2-guard', 'hooks/hooks.json']) out(`K-${f}`, `lines=${lines(f)}`);
+const sizeOf = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((n, x) => n + (x.isDirectory() ? sizeOf(path.join(d, x.name)) : fs.statSync(path.join(d, x.name)).size), 0);
+const spaceOwn = ls('viewer/web/space', /\.(js|css|html)$/);
+out('K-space', `own code lines=${spaceOwn.reduce((n, f) => n + lines(f), 0)}; vendored bytes (three/ and kits/)=${['three', 'kits'].reduce((n, d) => n + sizeOf(path.join(REPO, 'viewer/web/space', d)), 0)}; whole folder bytes=${sizeOf(path.join(REPO, 'viewer/web/space'))}`);
+// Viewer tests about the shipyard: a test whose name names a part of it.
+const vt = [...fs.readFileSync(path.join(REPO, 'tests/viewer.test.mjs'), 'utf8').matchAll(/^\s*test\((['"`])(.*?)\1/gm)].map((m) => m[2]);
+const yardRe = /yard|space|shipyard|boat|crane|hull|dock|director|scene|draughtsman|architect|foreman|ship/i;
+out('K-viewer-tests', `tests=${vt.length}; named after the shipyard (${yardRe.source})=${vt.filter((n) => yardRe.test(n)).length}`);
 // Each top-level function of core/, so a capability's code can be named.
 for (const f of ls('core', /^cmd-.*\.mjs$/)) {
   const src = fs.readFileSync(path.join(REPO, f), 'utf8').split('\n');
@@ -194,11 +224,13 @@ if (TR !== '-' && fs.existsSync(TR)) {
     stopBlocked: /is still yours and not handed over/g,
     testLockWait: /waiting for the test lock/g,
     stuck: /STUCK  \d{12}/g,
-    endedWithoutHandover: /ended without handing over: finish the step/g, // the RESUME line of `k2 next`, not the hint in its WAIT line
+    endedWithoutHandover: /RESUME (\d{12}) (\w+) (\S+) — it ended without handing over: finish the step/g, // the RESUME line of `k2 next`, not the hint in its WAIT line
   };
   const seen = {};
   const cmds = {};
   const ran = {};
+  const resumed = new Set();
+  let skipped = 0;
   const calls = new Set();
   const KNOWN = new Set(fs.readFileSync(path.join(REPO, 'core/cli.mjs'), 'utf8').match(/const COMMANDS = \{([\s\S]*?)\n\};/)[1].match(/^\s+'?([a-z-]+)'?[:,]/gm).map((x) => x.trim().replace(/['\:,]/g, '')));
   let subFiles = 0;
@@ -210,8 +242,13 @@ if (TR !== '-' && fs.existsSync(TR)) {
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? walk(path.join(d, x.name)) : x.name.endsWith('.jsonl') ? [path.join(d, x.name)] : []));
   for (const file of dirs.flatMap(walk)) {
     const sub = path.basename(file).startsWith('agent-');
-    if (sub) subFiles++;
     const body = fs.readFileSync(file, 'utf8');
+    // The audit's own sessions quote the messages it counts: they are left out.
+    if (body.includes('docs/audit/hitung.mjs')) {
+      skipped++;
+      continue;
+    }
+    if (sub) subFiles++;
     // Which k2 commands the agents and the foreman ran: the Bash calls they wrote.
     for (const line of body.split('\n')) {
       if (!line.includes('"tool_use"') || !line.includes('k2')) continue;
@@ -241,18 +278,20 @@ if (TR !== '-' && fs.existsSync(TR)) {
             const key = `${file}|${o.uuid}|${m[0]}`;
             if ((seen[k] ||= new Set()).has(key)) continue;
             seen[k].add(key);
+            if (k === 'endedWithoutHandover') resumed.add(`${m[1]} ${m[2]} ${m[3]}`);
             if (k === 'refused') cmds[`${m[2]}:${m[1]}`] = (cmds[`${m[2]}:${m[1]}`] || 0) + 1;
           }
         }
       }
     }
   }
-  out('M1', `subagent transcripts=${subFiles}`);
+  out('M1', `subagent transcripts counted=${subFiles}; transcripts of this audit itself, left out=${skipped}`);
   for (const [k, s] of Object.entries(seen)) {
     const files = new Set([...s].map((x) => x.split('|')[0]));
     out(`M-${k}`, `messages=${s.size} in files=${files.size} (subagent transcripts ${[...files].filter((f) => path.basename(f).startsWith('agent-')).length})`);
   }
   out('M-refused-commands', fmt(cmds));
+  out('M-resumed-agents', `distinct ticket+role+agent named in those RESUME lines=${resumed.size}; distinct agents released (event 'released')=${new Set(ev('released').map((e) => e.agent)).size}`);
   out('N-main', `Bash calls of the main sessions naming each k2 command: ${fmt(Object.fromEntries(Object.entries(ran).filter(([k]) => k.startsWith('main:')).map(([k, v]) => [k.slice(5), v])))}`);
   out('N-agent', `Bash calls of subagents naming each k2 command: ${fmt(Object.fromEntries(Object.entries(ran).filter(([k]) => k.startsWith('agent:')).map(([k, v]) => [k.slice(6), v])))}`);
 }
