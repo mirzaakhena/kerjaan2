@@ -23,12 +23,12 @@ Model bawaan per peran: planner dan reviewer Opus; worker lajur light dan standa
 
 ## Done when
 
-- [ ] Bawaan di kode dan di `settings.yml` yang ditulis `k2 init`: `model_planner: opus`, `model_reviewer: opus`, `model_worker: sonnet`, `model_worker_light: sonnet`, dan setelan baru untuk worker strict dengan bawaan `opus`; semua tetap bisa diubah per proyek, termasuk ke `inherit`.
-- [ ] Baris DISPATCH `k2 next` mencetak model sesuai peran dan lajur tiket, termasuk worker strict.
-- [ ] Papan yang sudah ada yang masih memakai `inherit` ditanya sekali soal model per peran, lewat pengingat OWNER `k2 next` yang sama dan bersama pertanyaan isolasi tes dari tiket 261208174501, sampai `settings.yml` dijawab; papan baru langsung mendapat bawaan baru dan tidak ditanya (jawaban Q1, pilihan c).
-- [ ] Saat agen dikirim, modelnya dicatat di jejak tiket, sehingga `docs/audit/hitung.mjs` kelak bisa menghitung penolakan per model; tidak ada tampilan baru (jawaban Q2).
-- [ ] README dan blueprint mencatat keputusan ini (pemilik, 8 Desember 2026).
-- [ ] Ada uji otomatis untuk model tiap peran dan lajur; seluruh tes lulus.
+- [x] Bawaan di kode dan di `settings.yml` yang ditulis `k2 init`: `model_planner: opus`, `model_reviewer: opus`, `model_worker: sonnet`, `model_worker_light: sonnet`, dan setelan baru untuk worker strict dengan bawaan `opus`; semua tetap bisa diubah per proyek, termasuk ke `inherit`.
+- [x] Baris DISPATCH `k2 next` mencetak model sesuai peran dan lajur tiket, termasuk worker strict.
+- [x] Papan yang sudah ada yang masih memakai `inherit` ditanya sekali soal model per peran, lewat pengingat OWNER `k2 next` yang sama dan bersama pertanyaan isolasi tes dari tiket 261208174501, sampai `settings.yml` dijawab; papan baru langsung mendapat bawaan baru dan tidak ditanya (jawaban Q1, pilihan c).
+- [x] Saat agen dikirim, modelnya dicatat di jejak tiket, sehingga `docs/audit/hitung.mjs` kelak bisa menghitung penolakan per model; tidak ada tampilan baru (jawaban Q2).
+- [x] README dan blueprint mencatat keputusan ini (pemilik, 8 Desember 2026).
+- [x] Ada uji otomatis untuk model tiap peran dan lajur; seluruh tes lulus.
 
 ## Out of scope
 
@@ -46,3 +46,10 @@ Model sesi mandor; mengubah `settings.yml` papan mana pun, termasuk papan repo i
 - Lane light: nilai bawaan setelan dan satu catatan di jejak; mudah dibalik
 - Tidak menunggu apa pun dan tidak mengubah teks aturan: bisa berjalan bersamaan dengan tiket kode lain
 - Menunggu 261208174501 (jawaban pemilik Q1, pilihan c): pertanyaan model untuk papan lama memakai pengingat OWNER yang dibangun tiket itu
+
+## Handoff
+Bawaan model: planner/reviewer opus, worker sonnet (light dan standard), model_worker_strict baru opus; modelFor memilihnya per lajur. Entri OWNER_SETTINGS.models hanya ditanya bila ada setelan model berisi inherit (OWNER_ASKS_WHEN), jadi papan baru tidak ditanya. Hook agent-sent mencatat model pada peristiwa agent di jejak (inherit bila tak diberikan; k2 agent manual tidak mencatat). Daftar kunci 'a, b and c' kini ditulis dengan koma. Jangan ubah settings.yml papan mana pun di tiket ini.
+
+## Review
+- 2026-12-08 conflict resolution, at 20734b2: passed.
+  Bentrok hanya di blueprint: bagian model per peran (tiket ini) dan anggaran kata (261208180501) kini berurutan, penanda bentrok dibuang (git grep kosong). diff fcdac7e..HEAD sama dengan diff tiket terhadap merge-base (6 berkas, 128+/14-): perubahan main utuh, tak ada tambahan.

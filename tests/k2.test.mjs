@@ -1711,3 +1711,70 @@ test('labels are gone from new tickets; an old ticket that has them still reads,
   assert.match(r.k('set', id, 'labels=x').out, /"labels" is not a field that can be set/);
   assert.doesNotMatch(r.k('next').out, /FIX/);
 });
+
+// ----- model per role (ticket 261208104301) -----
+
+const modelOf = (out, role) => out.match(new RegExp(`DISPATCH ${role} .*\\n.*subagent_type=kerjaan2:${role}( model=(\\S+))? run_in_background`))?.[2] ?? null;
+
+test('a new board holds the per-role models, and next dispatches each role and lane with its own', () => {
+  const r = repo();
+  const text = fs.readFileSync(path.join(r.dir, '.kerjaan2', 'settings.yml'), 'utf8');
+  for (const line of ['model_worker_light: sonnet', 'model_worker: sonnet', 'model_worker_strict: opus', 'model_reviewer: opus', 'model_planner: opus']) assert.match(text, new RegExp(`^${line}$`, 'm'));
+  assert.doesNotMatch(r.k('next').out, /models \(now/, 'a new board is not asked');
+  assert.match(r.k('brief', '--role', 'planner').out, /^# k2 brief/m);
+  const seen = {};
+  for (const lane of ['light', 'standard', 'strict']) {
+    const id = ticket(r, `Tiket ${lane}`, { lane });
+    r.k('start', id);
+    seen[lane] = modelOf(r.k('next').out.split('\n').filter((l, i, a) => a.slice(0, i + 4).some((x) => x.includes(id))).join('\n'), 'worker');
+    r.k('release', id, 'worker');
+  }
+  assert.deepEqual(seen, { light: 'sonnet', standard: 'sonnet', strict: 'opus' });
+});
+
+test('the reviewer is dispatched on the reviewer model, and a setting can go back to inherit', () => {
+  const r = repo();
+  const id = ticket(r, 'Ubah baris kedua');
+  r.k('start', id);
+  r.k('agent', id, 'worker', 'w1');
+  const wt = work(r, id, 'app.txt', 'line one\nline 2\nline three\n');
+  assert.match(r.kIn(wt, 'submit', id).out, /It is in review/);
+  assert.equal(modelOf(r.k('next').out, 'reviewer'), 'opus');
+  const file = path.join(r.dir, '.kerjaan2', 'settings.yml');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^model_reviewer: opus$/m, 'model_reviewer: inherit'));
+  assert.equal(modelOf(r.k('next').out, 'reviewer'), null, 'inherit prints no model');
+});
+
+test('a board that still says inherit is asked about models once, with the other questions, until answered', () => {
+  const r = repo({ settings: { model_worker: 'inherit', model_reviewer: 'inherit', model_planner: 'inherit' } });
+  const file = path.join(r.dir, '.kerjaan2', 'settings.yml');
+  const next = r.k('next').out;
+  assert.equal(next.match(settingsAsk)?.[1], 'parallel_tests, strict_paths and models were');
+  assert.match(next, /models \(now .*worker: inherit.*reviewer: inherit.*planner: inherit\)/);
+  assert.match(next, /add parallel_tests, strict_paths, models to its `answered:` list/);
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^answered: \[\]$/m, 'answered: [parallel_tests, strict_paths]'));
+  assert.equal(r.k('next').out.match(settingsAsk)?.[1], 'models was');
+  // Answered by keeping inherit: not asked again.
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^answered: .*$/m, 'answered: [parallel_tests, strict_paths, models]'));
+  assert.doesNotMatch(r.k('next').out, /OWNER/);
+  // A board from before model_worker_strict existed gets the new default for it.
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^model_worker_strict:.*\n/m, ''));
+  const id = ticket(r, 'Tiket strict', { lane: 'strict' });
+  r.k('start', id);
+  assert.equal(modelOf(r.k('next').out, 'worker'), 'opus');
+});
+
+test('the hook records the model an agent was sent with in the ticket log, for the audit', () => {
+  const r = repo();
+  const id = ticket(r, 'Dicatat modelnya');
+  r.k('start', id);
+  const sent = (payload) => sh(r.dir, K2, ['hook', 'agent-sent'], JSON.stringify({ cwd: r.dir, ...payload }));
+  const events = () => fs.readFileSync(path.join(r.dir, '.kerjaan2', 'log', `${id}.jsonl`), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((e) => e.event === 'agent');
+  sent({ tool_name: 'Agent', tool_input: { subagent_type: 'kerjaan2:worker', model: 'sonnet', prompt: `Ticket ${id}.` }, tool_response: { agentId: 'pekerja1' } });
+  assert.deepEqual(events().map((e) => [e.role, e.agent, e.model]), [['worker', 'pekerja1', 'sonnet']]);
+  r.k('release', id, 'worker');
+  sent({ tool_name: 'Agent', tool_input: { subagent_type: 'kerjaan2:worker', prompt: `Ticket ${id}.` }, tool_response: { agentId: 'pekerja2' } });
+  assert.equal(events().at(-1).model, 'inherit', 'no model given: the session\'s, written as inherit');
+  r.k('agent', id, 'reviewer', 'rv1');
+  assert.equal(events().at(-1).model, undefined, 'k2 agent by hand records none');
+});

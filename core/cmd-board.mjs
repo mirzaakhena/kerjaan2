@@ -61,9 +61,10 @@ export function init(argv) {
       '',
       '# Model per role: sonnet, opus, haiku, a full model id, or inherit (the session\'s model).',
       'model_worker_light: sonnet',
-      'model_worker: inherit',
-      'model_reviewer: inherit',
-      'model_planner: inherit',
+      'model_worker: sonnet',
+      'model_worker_strict: opus',
+      'model_reviewer: opus',
+      'model_planner: opus',
       '',
       '# Settings the owner has answered, by name. Not yet: parallel_tests and strict_paths, which',
       '# hold the safe values k2 init chose. `k2 next` asks about each one not listed here.',
@@ -379,7 +380,7 @@ const IN_FLIGHT = ['in_progress', 'review'];
 
 export function modelFor(board, role, lane) {
   const s = board.settings;
-  const m = role === 'worker' ? (lane === 'light' ? s.model_worker_light : s.model_worker) : s[`model_${role}`];
+  const m = role === 'worker' ? (lane === 'light' ? s.model_worker_light : lane === 'strict' ? s.model_worker_strict : s.model_worker) : s[`model_${role}`];
   return m && m !== 'inherit' ? m : null;
 }
 
@@ -534,7 +535,7 @@ export function settingsLine(board) {
   const keys = B.unansweredSettings(board);
   if (!keys.length) return null;
   return [
-    `OWNER  settings.yml: ${keys.join(' and ')} ${keys.length === 1 ? 'was' : 'were'} never put to the owner; until then the board keeps the safe value${keys.length === 1 ? '' : 's'}. Ask once:`,
+    `OWNER  settings.yml: ${keys.length > 1 ? `${keys.slice(0, -1).join(', ')} and ${keys.at(-1)}` : keys[0]} ${keys.length === 1 ? 'was' : 'were'} never put to the owner; until then the board keeps the safe value${keys.length === 1 ? '' : 's'}. Ask once:`,
     ...keys.map((k) => `       - ${B.OWNER_SETTINGS[k](board.settings)}`),
     `       Then write the answer in ${path.join(board.dir, 'settings.yml')} and add ${keys.join(', ')} to its \`answered:\` list.`,
   ].join('\n');
@@ -587,7 +588,7 @@ export function status() {
 
 // `transcript` is where the agent's own record of its work is kept, when the
 // adapter that sent it knows: the viewer reads the agent's current step there.
-export function bind(board, t, role, agentId, transcript) {
+export function bind(board, t, role, agentId, transcript, model) {
   const st = B.getState(board, t.id);
   const step = stepOf(t, st);
   if (st[role]?.agent === agentId && st[role].step === step && !st[role].ended) {
@@ -596,7 +597,7 @@ export function bind(board, t, role, agentId, transcript) {
   }
   const where = transcript || (st[role]?.agent === agentId ? st[role].transcript : undefined);
   B.setState(board, t.id, { [role]: { agent: agentId, step, at: Date.now(), ...(where ? { transcript: where } : {}) } });
-  B.log(board, t.id, 'agent', { role, agent: agentId, step });
+  B.log(board, t.id, 'agent', { role, agent: agentId, step, ...(model ? { model } : {}) });
   return true;
 }
 
