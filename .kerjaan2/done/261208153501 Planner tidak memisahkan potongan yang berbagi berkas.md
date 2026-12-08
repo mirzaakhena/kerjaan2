@@ -25,10 +25,10 @@ Aturan fondasi planner yang sudah ada ("When a ticket hides groundwork inside a 
 
 ## Done when
 
-- [ ] Peran planner menyatakan: sebelum memecah tiket, planner memeriksa berkas dan data yang akan disentuh setiap potongan; potongan yang berbagi berkas atau data tidak dipisah: bagian bersama menjadi tiket fondasi lebih dulu (dengan `blocked_by` dari potongan lain), atau tiketnya tetap satu.
-- [ ] Tiket yang tetap satu karena alasan itu boleh melebihi 8 butir `Done when`, dengan alasan dicatat lewat `k2 decide`.
-- [ ] Kalimat yang ada diganti, bukan ditambah; yang diganti disebut di tiket, dan teks tetap dalam batas per pembaca dari tiket 261208180501.
-- [ ] Seluruh tes lulus.
+- [x] Peran planner menyatakan: sebelum memecah tiket, planner memeriksa berkas dan data yang akan disentuh setiap potongan; potongan yang berbagi berkas atau data tidak dipisah: bagian bersama menjadi tiket fondasi lebih dulu (dengan `blocked_by` dari potongan lain), atau tiketnya tetap satu.
+- [x] Tiket yang tetap satu karena alasan itu boleh melebihi 8 butir `Done when`, dengan alasan dicatat lewat `k2 decide`.
+- [x] Kalimat yang ada diganti, bukan ditambah; yang diganti disebut di tiket, dan teks tetap dalam batas per pembaca dari tiket 261208180501.
+- [x] Seluruh tes lulus.
 
 ## Out of scope
 
@@ -39,3 +39,7 @@ Berkas bersama yang baru ketahuan saat kode disentuh (tetap lewat pertanyaan wor
 ## Decisions
 - Lane light: mengganti satu kalimat di peran planner
 - Menunggu 261208180501 (ruang kata) dan 261208091101 (rantai tiket teks aturan, tidak berjalan bersamaan)
+- Kalimat 'When a ticket hides groundwork inside a feature, split the groundwork out.' di roles/planner.md diganti kalimat yang mewajibkan daftar berkas/data per potongan; potongan yang berbagi tidak dipisah, bagian bersama jadi fondasi dengan blocked_by, atau tiket tetap satu melebihi batas butir dengan k2 decide.
+
+## Handoff
+Satu kalimat aturan fondasi di roles/planner.md (bagian Dependencies) diganti: sebelum memecah, planner mendaftar berkas dan data tiap potongan; potongan yang berbagi tidak dipisah. Bagian bersama menjadi tiket fondasi lebih dulu (blocked_by dari yang lain), atau tiket tetap satu walau melebihi batas butir Done when, dengan alasan lewat k2 decide. Tidak ada aturan baru di tempat lain. Jangan merusak batas kata per pembaca (tes anggaran).
