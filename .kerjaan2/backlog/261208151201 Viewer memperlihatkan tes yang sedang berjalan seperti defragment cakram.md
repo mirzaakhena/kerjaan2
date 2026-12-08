@@ -21,4 +21,6 @@ Catatan pialang (urutan, 2026-12-08): kelompok viewer (261127174101, 26120815120
 
 Catatan pialang (urutan, 2026-12-08): menampilkan tes agen butuh cara standar menjalankan tes (261202135501) lebih dulu.
 
+Catatan pialang (2026-12-08, titipan sesi skeleto-205120): pemilik memutuskan di sesi skeleto bahwa tampilan tes langsung (reporter node:test di skeleto-explorer) dihapus dari Skeleto setelah kerjaan2 mengambil alih cara kerjanya ("A. Tapi tunggu kerjaan2 mengambilnya."); sementara itu kodenya tetap di repo Skeleto sebagai contoh. Saat tiket ini masuk main, kabari sesi Skeleto (atau catat untuk sesi skeleto berikutnya) supaya reporter itu dihapus di sana.
+
 Permintaan dan Done when ditulis saat tiket ini menuju todo (keputusan pemilik untuk butir 2, 8 Desember 2026).

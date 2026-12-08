@@ -3,9 +3,9 @@ type: feature
 priority: medium
 lane: standard
 labels: []
-blocked_by: []
+blocked_by: [261208102901]
 related: []
-touches: []
+touches: [core/cmd-board.mjs, core/cmd-work.mjs, core/ticket.mjs, roles/planner.md, skills/kerjaan2/SKILL.md, README.md, docs/blueprint.md, tests/k2.test.mjs]
 created: 2026-11-27 13:13
 ---
 
@@ -30,17 +30,23 @@ Keputusan pemilik (2026-12-08, agenda butir 4 dokumen definisi ulang, "A4-1"): p
 
 ## Request
 
-kerjaan2 menjadikan serial sebagai bawaan: tiket berikutnya baru mulai setelah tiket sebelumnya selesai, kecuali ada alasan tercatat bahwa keduanya boleh berjalan bersamaan. Aturan ini tertulis jelas di skill foreman dan peran planner, dan aturan eksklusif khusus proyek bisa ditulis di papan sendiri.
+Kerja paralel dipertahankan (keputusan pemilik A4-1, 8 Desember 2026), tetapi sebuah tiket hanya mulai di samping tiket lain yang sedang dikerjakan bila alasan bahwa keduanya tidak saling mengganggu tercatat di antrean: bagian `together:` di queue.yml berisi pasangan atau kelompok tiket, masing-masing dengan alasan satu kalimat (ide pemilik, jawaban Q1). Tanpa itu, tiket menunggu sampai tiket yang sedang dikerjakan masuk main. Aturan khusus proyek ditulis di CLAUDE.md proyek dan dibaca planner, tanpa setelan baru (Q2).
 
 ## Done when
 
-- [ ] Skill foreman dan peran planner punya satu bagian yang menyatakan kaidah "serial bawaan, paralel potensi": kapan dua tiket boleh berjalan bersamaan, siapa yang memutuskannya, dan di mana alasannya dicatat.
-- [ ] Tanpa alasan tercatat, `k2 next` tidak menyuruh START tiket kedua selagi tiket lain sedang berjalan, walaupun `max_parallel` masih ada ruang.
-- [ ] Papan bisa menyimpan aturan eksklusif khusus proyek (misalnya "path ini hanya satu tiket sekaligus"), dan `k2 next` menahan START yang melanggarnya.
-- [ ] `k2 quick` dan `k2 new` mengingatkan foreman bila tiket baru menyentuh path yang sama dengan tiket yang sedang berjalan.
-- [ ] README dan docs/blueprint.md menjelaskan perubahan ini, termasuk makna baru `touches` dan `max_parallel`.
+- [ ] queue.yml bisa memuat bagian `together:` berisi pasangan atau kelompok tiket, masing-masing dengan alasan satu kalimat; `k2 queue set` bisa menuliskannya, `k2 queue` dan `k2 status` menampilkannya, dan antrean lama tanpa bagian itu tetap terbaca tanpa galat.
+- [ ] Tanpa pasangan tercatat, `k2 next` tidak menyuruh START sebuah tiket selagi tiket lain sedang dikerjakan (tiket yang hanya menunggu pemilik tidak dihitung), walaupun `max_parallel` masih ada ruang; tiket mulai di samping tiket lain hanya bila setiap tiket yang sedang dikerjakan satu pasangan atau satu kelompok dengannya.
+- [ ] Saat tiket menunggu karena itu, `k2 next` mengatakannya dalam satu baris yang menyebut tiket yang ditunggu.
+- [ ] Saat sebuah tiket dimulai, alasan pasangan atau kelompoknya disalin ke catatan keputusan tiket itu, sehingga jejaknya tetap ada setelah tiket keluar dari antrean; pasangan tetap berlaku selama tiketnya belum masuk main.
+- [ ] `solo`, `blocked_by`, dan batas `max_parallel` tetap berlaku seperti sekarang; tiket `k2 quick` dan tiket lain tanpa pasangan berjalan satu per satu, kecuali pemilik lewat pialang menulis pasangan dengan cara yang sama.
+- [ ] Peran planner dan skill pialang menyatakan kaidah ini: planner menulis pasangan saat menyusun antrean, menilai juga tiket yang sedang dikerjakan, dan membaca aturan khusus proyek di CLAUDE.md proyek.
+- [ ] README dan docs/blueprint.md menjelaskan perubahan ini, termasuk makna baru `touches` dan `max_parallel`; teks aturan tetap dalam anggaran kata per pembaca. Seluruh tes lulus.
 
-## Bahan brainstorming (belum keputusan)
+## Out of scope
+
+Setelan path eksklusif atau berkas catatan bersama di papan, dan peringatan di `k2 quick`/`k2 new` (dibuang, jawaban Q2); antrean kunci tes (sudah diatur `parallel_tests`).
+
+## Bahan brainstorming (lama, sebelum keputusan pemilik; yang bertentangan dengan Request dan Done when di atas tidak berlaku)
 
 - **Bentuk "alasan paralel".** Field baru di tiket (misalnya `parallel_with: [id]` beserta alasan satu kalimat), keputusan planner yang direkam lewat `k2 decide`, atau tanda di `queue.yml`? Siapa yang boleh mengisinya: hanya planner, atau foreman juga untuk tiket `quick`?
 - **`touches` sebagai bukti.** Apakah `touches` yang tidak bertumpuk (dan tidak menyentuh path eksklusif atau ledger) cukup sebagai alasan paralel otomatis? Bagaimana bila perkiraan `touches` salah: periksa ulang saat `k2 submit` dari diff sungguhan, dan tandai tiket yang ternyata menyentuh di luar perkiraannya?
@@ -51,3 +57,15 @@ kerjaan2 menjadikan serial sebagai bawaan: tiket berikutnya baru mulai setelah t
 - **Jalan keluar pemilik.** Perintah atau `--force` untuk pemilik yang memang ingin dua tiket berjalan bersamaan, tercatat di log.
 - **Isolasi tes (misalnya Docker) sebagai urusan proyek.** Kunci tes ada karena tes di worktree berbeda bisa memakai port atau data yang sama. Proyek yang membungkus tesnya dalam isolasi sendiri di `test_command` (misalnya `docker compose -p k2-$K2_TICKET run --rm test`) bisa menyetel `parallel_tests: true`; setelan itu menjadi pernyataan proyek bahwa tesnya terisolasi. Worker dan reviewer tidak diberi akses `docker` langsung: siapa pun yang bisa memanggil `docker run -v /:/host` lolos dari guard peran, dan run di luar `k2 test` tidak tercatat di log, viewer, maupun fingerprint `k2 submit`. Batasnya: CPU dan RAM tetap dipakai bersama (di macOS, Docker berjalan di satu VM), jadi antrean bisa berubah menjadi perlambatan dan tes yang flaky; daemon Docker juga sumber daya bersama (`container_name` yang ditulis tetap, tag image, nama network, nama project bawaan dari nama folder), jadi penamaan dengan `K2_SLOT`/`K2_TICKET` tetap perlu. Pertanyaan terbuka: apakah waktu menunggu kunci tes dicatat di log terpisah dari lama tesnya (sekarang hanya lama tes yang tercatat, jadi 10 menit di nukitu belum terurai), dan apakah `k2 land`/`k2 doctor` perlu cara membersihkan sisa isolasi seperti container, volume, dan port yang masih terpakai.
 - **Kaitan dengan backlog yang ada.** 261113211001 ("k2 next menyebut agen berakhir padahal ia menunggu ujinya sendiri") muncul berulang di nukitu justru karena antrean kunci tes saat paralel; serial bawaan akan mengurangi kejadiannya.
+
+<!-- k2:record — written by k2 only; do not edit by hand -->
+
+## Questions
+- Q1 [answered] Bentuk alasan paralel yang dicatat planner? Contoh: tiket papan coba-coba dan tiket viewer menyala sendiri boleh bersamaan karena kodenya terpisah. A: per pasangan: 'boleh bersamaan dengan tiket X dan Y, karena ...'; tiket hanya mulai di samping tiket yang disebut, tiket cepat dari Anda tak pernah ikut tanpa dinilai. B: per tiket: 'boleh di samping tiket lain, karena ...'; lebih ringkas, tetapi berlaku juga di samping tiket yang belum pernah dinilai. Rekomendasi A: keputusan Anda menyebut 'keduanya tidak saling mengganggu', dan hanya per pasangan yang menjamin tiap pasangan pernah dinilai.
+  → Per pasangan, ditulis di queue.yml (mis. bagian 'together:' berisi pasangan/kelompok tiket dengan alasan satu kalimat); pembaca dan penulis queue.yml diubah seperlunya; alasan disalin ke catatan keputusan tiket saat tiket dimulai supaya jejaknya tetap ada setelah keluar dari antrean. (Ide pemilik.) (owner, 2026-12-08)
+- Q2 [answered] Permintaan lama tiket ini juga meminta (1) setelan aturan khusus proyek ('folder src/ hanya satu tiket sekaligus', asal: nukitu) yang dijaga k2 next, dan (2) peringatan di k2 quick/new bila tiket baru menyentuh berkas tiket yang sedang berjalan. A: keduanya dibuang; aturan seperti itu ditulis di CLAUDE.md proyek dan dibaca planner saat menilai; tanpa setelan baru. B: setelan aturan khusus tetap, peringatan dibuang; k2 next menjaga walau planner keliru. C: keduanya tetap; tiket lebih besar. Rekomendasi A: dengan serial sebagai bawaan, tabrakan hanya mungkin pada pasangan yang planner nyatakan aman.
+  → A — keduanya dibuang; aturan khusus proyek ditulis di CLAUDE.md proyek dan dibaca planner. (owner, 2026-12-08)
+
+## Decisions
+- Lane standard: mengubah kapan k2 next menyuruh START; tidak menyentuh data tersimpan.
+- Berjalan satu per satu dengan tiket teks aturan lain lewat blocked_by: hampir semuanya mengubah skill pialang, yang saat perencanaan tinggal 179 kata dari 2.500 (2.321 terpakai); dua tiket yang berjalan bersamaan masing-masing akan mengira ruang itu miliknya. Rantai: 261208135601, 261208132801, 261208140601, 261208155401, 261208093001, 261208102901, 261127131301, 261208162001. Menunggu 261208102901: alasan paralel dicatat planner, dan format laporan planner yang memuatnya ditetapkan di sana. Perubahannya baru berlaku bagi antrean ini setelah rilis dan /plugin update.

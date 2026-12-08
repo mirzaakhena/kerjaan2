@@ -23,3 +23,9 @@ Prinsip 7 blueprint: "Inti netral. Format papan, CLI, dan teks peran tidak tahu 
 Akibatnya, sistem agen lain bisa memakai format papan, teks peran, dan sebagian besar `k2`, tetapi butuh adaptor sendiri dan keempat kebocoran ini dirapikan. Relevan untuk repo baru yang akan diterbitkan untuk umum.
 
 Permintaan dan Done when ditulis saat tiket ini menuju todo (keputusan pemilik untuk butir 2, 8 Desember 2026).
+
+<!-- k2:record — written by k2 only; do not edit by hand -->
+
+## Questions
+- Q1 [answered] Kapan tiket 'Inti k2 netral terhadap Claude Code' (4 kebocoran: istilah alat Claude di k2 next, nomor sesi dari variabel Claude, saran claude --resume, nama model Claude) dikerjakan? Blueprint: repo baru ditulis ulang dari kerjaan2 setelah semua tiket perbaikan audit selesai, dan kebocoran ini dicatat untuk repo baru. A: sekarang di kerjaan2; kode yang dibawa sudah netral, tetapi bisa dikerjakan ulang saat ditulis ulang, dan keluaran k2 next yang dibaca setiap sesi pialang berubah. B: tetap di backlog sebagai pegangan rancangan repo baru; tak ada kerja ganda. Rekomendasi B: keempatnya kecil dan tertulis jelas.
+  → B — tetap di backlog sebagai pegangan rancangan repo baru. (owner, 2026-12-08)

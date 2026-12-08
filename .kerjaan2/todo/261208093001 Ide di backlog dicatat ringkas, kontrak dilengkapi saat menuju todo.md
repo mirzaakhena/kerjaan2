@@ -3,9 +3,9 @@ type: task
 priority: medium
 lane: light
 labels: []
-blocked_by: [261208180501]
+blocked_by: [261208155401]
 related: []
-touches: []
+touches: [core/cmd-board.mjs, roles/planner.md, skills/kerjaan2/SKILL.md, tests/k2.test.mjs]
 created: 2026-12-08 09:30
 ---
 
@@ -29,3 +29,9 @@ Ide di backlog cukup dicatat dengan judul dan latar belakang berisi kata-kata pe
 - [ ] Tiket backlog tanpa permintaan atau Done when tidak dianggap rusak oleh `k2`, dan tiket seperti itu tetap ditolak masuk todo.
 - [ ] Keluaran `k2 new` tidak lagi menyuruh mengisi semua bagian sekaligus.
 - [ ] Teks aturan tetap dalam anggaran kata; aturan yang diganti disebut di tiket. Seluruh tes lulus.
+
+<!-- k2:record — written by k2 only; do not edit by hand -->
+
+## Decisions
+- Lane light: teks skill dan peran planner, satu baris keluaran k2 new.
+- Berjalan satu per satu dengan tiket teks aturan lain lewat blocked_by: hampir semuanya mengubah skill pialang, yang saat perencanaan tinggal 179 kata dari 2.500 (2.321 terpakai); dua tiket yang berjalan bersamaan masing-masing akan mengira ruang itu miliknya. Rantai: 261208135601, 261208132801, 261208140601, 261208155401, 261208093001, 261208102901, 261127131301, 261208162001. Menunggu 261208155401: tiket cacat yang dibuat reviewer adalah tiket backlog ringkas, bentuk yang tiket ini tetapkan untuk semua ide backlog.
