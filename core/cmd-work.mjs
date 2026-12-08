@@ -273,7 +273,7 @@ export function test(argv) {
     const output = fs.readFileSync(outFile, 'utf8');
     fs.writeFileSync(path.join(dir, `${t.id}.own.json`), JSON.stringify({ t: now(), command: cmd, cwd, ...r }));
     if (r.timedOut) console.log(timeoutText(board, t, output, noteTimeout(board, t, 'own', cmd)));
-    else console.log(`${tail(output, 60)}\n-- \`${cmd}\` in ${cwd}: exit ${r.exit} after ${fmtDuration(r.seconds)} (no test result recorded)`);
+    else console.log(`${tail(output, 60)}\n-- \`${cmd}\` in ${cwd}: exit ${r.exit} after ${fmtDuration(r.seconds)} (nothing recorded)`);
     process.exitCode = r.exit === 0 ? 0 : 1;
     return;
   }
