@@ -45,6 +45,11 @@ Rules that hold throughout:
   again. Before you report, stop everything you started.
 - Scratch files go in a folder of your own; run Python with `-I`; leave no
   script that calls `{k2}`.
+- To watch `{k2}` at work, make a git repo in `/tmp/k2-try-{id}/` and drive
+  its board with `{k2}`, each command starting `cd <repo> &&`: every command
+  is yours there, `{k2} view --root /tmp/k2-try-{id} --port 0` too (in the
+  background; stop it before you report). This board stays guarded; never
+  empty `K2_ROLE`.
 - Give every Bash call a `description` in {language}: a few words on what
   the step is for. The owner's viewer shows it live.
 - What you write into the ticket is in {language}, and is a summary: no

@@ -1,9 +1,9 @@
-import { K2Error } from './util.mjs';
 import * as board from './cmd-board.mjs';
 import * as record from './cmd-record.mjs';
 import * as work from './cmd-work.mjs';
 import { hook } from './cmd-hook.mjs';
-import { refusal, MAY, ancestorRole, boardMark } from './roles.mjs';
+import { refusal, MAY, ancestorRole, boardMark, isScratch } from './roles.mjs';
+import { K2Error, parseArgs } from './util.mjs';
 import * as B from './board.mjs';
 
 const COMMANDS = {
@@ -86,6 +86,19 @@ export function main(argv) {
       if (mark) {
         process.env.K2_ROLE = mark.role;
         process.env.K2_AGENT = mark.agent;
+      }
+      // A worker's or reviewer's scratch board is its own to drive, and to
+      // view (`isScratch`): the folder asked about is the board's, or the
+      // viewer's --root; for `init`, the repo about to hold one.
+      if (['worker', 'reviewer'].includes(process.env.K2_ROLE) && (cmd === 'view' || !mark)) {
+        let folder = null;
+        try {
+          folder = cmd === 'view' ? parseArgs(rest).opt.root || null : root || B.findRoot();
+        } catch {}
+        if (typeof folder === 'string' && isScratch(folder, [process.env.K2_HOME, mark ? root : null])) {
+          delete process.env.K2_ROLE;
+          delete process.env.K2_AGENT;
+        }
       }
     }
     // Inside a kerjaan2 subagent, the commands that belong to somebody else are refused.

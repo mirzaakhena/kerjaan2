@@ -5,6 +5,8 @@
 // a shell command line.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { parseArgs } from './util.mjs';
 
 const READ = ['help', 'brief', 'show', 'ls', 'status', 'history', 'inbox', 'next', 'ready', 'test'];
@@ -65,4 +67,41 @@ export function ancestorRole(board) {
     if (m && m[3] === board) found = { role: m[1], agent: m[2], board: m[3] };
   }
   return found;
+}
+
+// A scratch board: one a worker or reviewer makes to watch k2 at work (this
+// repo's work is k2 itself). It is free of the role, and only it: a board in
+// the system's temporary folder that is not, does not hold and is not held
+// by the board the agent was sent to (`own`: the hook's K2_HOME, and the
+// board its shell's prefix names). Any other board, the owner's real ones
+// included, is guarded as before (the owner's decision, Q1 of 261113211002).
+// The temporary folder is the system's own, never $TMPDIR, which a command
+// can set; and a path is judged by where its links really lead.
+const real = (p) => {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return null;
+  }
+};
+const inside = (dir, p) => {
+  const rel = path.relative(dir, p);
+  return !!rel && !rel.startsWith('..') && !path.isAbsolute(rel);
+};
+
+export function tempFolders() {
+  const out = ['/tmp', '/var/tmp'];
+  if (process.platform === 'darwin') {
+    const r = spawnSync('getconf', ['DARWIN_USER_TEMP_DIR'], { encoding: 'utf8' });
+    if (r.status === 0 && r.stdout.trim()) out.push(r.stdout.trim());
+  }
+  return [...new Set(out.map(real).filter(Boolean))];
+}
+
+export function isScratch(folder, own) {
+  const f = folder && real(folder);
+  const mine = own.filter(Boolean).map(real).filter(Boolean);
+  if (!f || !mine.length) return false; // whose board this is cannot be told: guarded
+  if (!tempFolders().some((t) => inside(t, f))) return false;
+  return !mine.some((o) => o === f || inside(o, f) || inside(f, o));
 }

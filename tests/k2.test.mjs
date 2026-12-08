@@ -2100,3 +2100,99 @@ test('the reviewer role: a test that passed at submit is not run again nor proof
   assert.match(strict, /break the code behind the one or two criteria that matter most/);
   assert.match(strict, /run the tests that guard it/);
 });
+
+// ----- 261113211002: a scratch board of the agent's own -----
+
+// The shell Claude Code runs an agent's command in, with the hook's prefix:
+// the agent was sent to `own`, and its command runs from `cwd`.
+const agentShell = (role, own, { home = own, mark = boardMark(own) } = {}) => (cwd, script) => {
+  const x = spawnSync('sh', ['-c', `export K2_ROLE=${role} K2_AGENT=a-1 K2_BOARD=${mark}${home ? ` K2_HOME='${home}'` : ''}; cd '${cwd}' && ${script}; exit $?`], { encoding: 'utf8', env: { ...cleanEnv(), K: K2, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
+  return { code: x.status, out: (x.stdout || '') + (x.stderr || '') };
+};
+
+function bareRepo(parent) {
+  const dir = parent || fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'k2-try-')));
+  if (!parent) made.push(dir);
+  fs.mkdirSync(dir, { recursive: true });
+  sh(dir, 'git', ['init', '-q', '-b', 'main']);
+  fs.writeFileSync(path.join(dir, 'check.js'), 'process.exit(0)\n');
+  sh(dir, 'git', ['add', '-A']);
+  sh(dir, 'git', ['commit', '-qm', 'init']);
+  return dir;
+}
+
+for (const role of ['worker', 'reviewer']) {
+  test(`a ${role} makes and drives a scratch board in the temporary folder, and the board it was sent to stays guarded`, () => {
+    const r = repo();
+    const real = ticket(r, 'Tiket papan sebenarnya');
+    const as = agentShell(role, r.dir);
+    const s = bareRepo();
+    const k = (...a) => as(s, `"$K" ${a.map((x) => `'${x}'`).join(' ')}`);
+    assert.equal(k('init', '--language', 'Bahasa Indonesia', '--test', 'node check.js').code, 0, 'init');
+    const file = k('new', 'Coba-coba', '--type', 'task', '--status', 'todo').out.split('\n')[0];
+    assert.ok(fs.existsSync(file), 'new');
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('## Request\n', '## Request\nSatu baris.\n').replace('## Done when\n', '## Done when\n- [ ] Baris ada\n'));
+    const id = path.basename(file).slice(0, 12);
+    assert.equal(k('start', id).code, 0, 'start');
+    const wt = path.join(s, '.worktrees', fs.readdirSync(path.join(s, '.worktrees'))[0]);
+    fs.writeFileSync(path.join(wt, 'baru.txt'), 'x\n');
+    sh(wt, 'git', ['add', '-A']);
+    sh(wt, 'git', ['commit', '-qm', 'baru']);
+    k('check', id, '1', 'terlihat');
+    k('handoff', id, 'Satu berkas baru.');
+    assert.equal(as(wt, `"$K" submit ${id}`).code, 0, 'submit');
+    k('agent', id, 'reviewer', 'rv');
+    { const v = k('verdict', id, 'pass', '--note', '1: berkas terlihat'); assert.equal(v.code, 0, v.out); }
+    assert.match(k('land', id).out, /LANDED|landed/i, 'land');
+    assert.ok(fs.existsSync(path.join(s, 'baru.txt')));
+    // The board it was sent to, from the same shell: refused as before.
+    for (const [cmd, ...a] of [['new', 'Jangan'], ['start', real], ['land', real], ['init']]) {
+      const x = as(r.dir, `"$K" ${cmd} ${a.map((v) => `'${v}'`).join(' ')}`);
+      assert.equal(x.code, 6, `${cmd} on the real board`);
+      assert.match(x.out, new RegExp(`not the ${role}'s to run`));
+    }
+    assert.equal(statusOf(r, real), 'todo');
+  });
+}
+
+test('only a board in the system temporary folder that is not the agent\'s own counts as scratch', async () => {
+  const r = repo();
+  const id = ticket(r, 'Papan yang sedang dikerjakan');
+  const newRefused = (as, cwd, how, cmd = 'new Jangan') => {
+    const x = as(cwd, `"$K" ${cmd}`);
+    assert.equal(x.code, 6, how);
+    assert.match(x.out, /not the \w+'s to run/, how);
+  };
+  // The board it was sent to, its worktree, and a K2_HOME that lies about it.
+  newRefused(agentShell('worker', r.dir), r.dir, 'its own board');
+  r.k('start', id);
+  newRefused(agentShell('worker', r.dir), wtOf(r, id), 'its own board, from the worktree');
+  const elsewhere = bareRepo();
+  newRefused(agentShell('worker', r.dir, { home: elsewhere }), r.dir, 'its own board, with K2_HOME pointing elsewhere');
+  // Whose agent this is cannot be told: guarded.
+  const s = bareRepo();
+  sh(s, K2, ['init', '--test', 'node check.js']);
+  newRefused(agentShell('worker', r.dir, { home: null }), s, 'no K2_HOME');
+  // A repo inside the agent's own, or one holding it.
+  const nested = bareRepo(path.join(r.dir, 'sub'));
+  sh(nested, K2, ['init', '--test', 'node check.js']);
+  newRefused(agentShell('worker', r.dir), nested, 'a board inside its own');
+  fs.mkdirSync(path.join(s, 'inner'));
+  newRefused(agentShell('worker', path.join(s, 'inner')), s, 'a board holding its own');
+  // The planner is not given a scratch board.
+  newRefused(agentShell('planner', r.dir), s, 'the planner', 'init');
+  assert.equal(agentShell('reviewer', r.dir)(s, '"$K" new Boleh').code, 0, 'the same board is free to a reviewer sent elsewhere');
+  // Outside the temporary folder (a real board anywhere on the machine),
+  // the folder itself, a link out of it, and a forged $TMPDIR.
+  const { isScratch } = await import('../core/roles.mjs');
+  const source = path.dirname(path.dirname(K2));
+  assert.equal(isScratch(source, [r.dir]), false, 'a folder outside the temporary folder');
+  assert.equal(isScratch('/tmp', [r.dir]), false, 'the temporary folder itself');
+  assert.equal(isScratch(os.tmpdir(), [r.dir]), false, 'the user temporary folder itself');
+  const link = path.join(s, 'tautan');
+  fs.symlinkSync(source, link);
+  assert.equal(isScratch(link, [r.dir]), false, 'a link that leads out of it');
+  assert.equal(isScratch(s, [r.dir]), true, 'a scratch board');
+  const forged = spawnSync(process.execPath, ['--input-type=module', '-e', `import { isScratch } from ${JSON.stringify(path.join(source, 'core', 'roles.mjs'))}; process.stdout.write(String(isScratch(${JSON.stringify(source)}, [${JSON.stringify(r.dir)}])))`], { encoding: 'utf8', env: { ...cleanEnv(), TMPDIR: path.dirname(source) } });
+  assert.equal(forged.stdout, 'false', 'a $TMPDIR set by the command');
+});

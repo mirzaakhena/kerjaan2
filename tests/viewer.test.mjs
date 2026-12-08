@@ -3452,3 +3452,48 @@ test('labels are not shown; a ticket written with them still opens (owner, 2026-
   const app = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'viewer', 'web', 'app.js'), 'utf8');
   assert.doesNotMatch(app, /labels|Labels/);
 });
+
+// ----- 261113211002: an agent views its scratch board -----
+
+test('a worker or reviewer may view a scratch board in the temporary folder, on a port of its choosing, and nothing else', async () => {
+  const own = repo(workspace(), 'sebenarnya');
+  const scratch = workspace();
+  repo(scratch, 'coba');
+  const as = (role, args) => ({ K2_ROLE: role, K2_AGENT: 'a-1', K2_HOME: own.dir, ...args });
+  for (const role of ['worker', 'reviewer']) {
+    const p = spawn(K2, ['view', '--root', scratch, '--port', '0'], { cwd: own.dir, env: { ...cleanEnv(), ...as(role) } });
+    let out = '';
+    p.stdout.on('data', (d) => (out += d));
+    p.stderr.on('data', (d) => (out += d));
+    const shown = await new Promise((res) => {
+      const t = setTimeout(() => res(null), 15000);
+      p.stdout.on('data', () => { const m = out.match(/k2 viewer: (http:\S+)/); if (m && /boards under/.test(out)) { clearTimeout(t); res(m[1]); } });
+      p.on('exit', () => { clearTimeout(t); res(null); });
+    });
+    try {
+      assert.ok(shown, `${role}: ${out}`);
+      assert.match(out, /boards under .*: coba/);
+      const page = await fetch(`${shown}api/p/coba/state`);
+      assert.equal(page.status, 200);
+    } finally {
+      p.kill();
+      await new Promise((res) => (p.exitCode !== null ? res() : p.on('exit', res)));
+    }
+  }
+  const refused = (how, args, env = as('worker')) => {
+    const x = sh(own.dir, K2, ['view', '--port', '0', ...args], undefined, env);
+    assert.equal(x.code, 6, `${how}: ${x.out}`);
+    assert.match(x.out, /not the \w+'s to run/, how);
+  };
+  refused('no --root: the folder its own repo sits in', []);
+  refused('the folder holding its own board', ['--root', path.dirname(own.dir)]);
+  refused('its own board', ['--root', own.dir]);
+  refused('a folder outside the temporary folder', ['--root', path.dirname(path.dirname(K2))]);
+  refused('the temporary folder itself', ['--root', '/tmp']);
+  refused('nobody says whose agent it is', ['--root', scratch], { K2_ROLE: 'worker', K2_AGENT: 'a-1' });
+  refused('the planner', ['--root', scratch], as('planner'));
+  // Its shell names the board it was sent to, though K2_HOME now points elsewhere.
+  const { boardMark } = await import('../core/roles.mjs');
+  const x = spawnSync('sh', ['-c', `export K2_ROLE=worker K2_AGENT=a-1 K2_BOARD=${boardMark(own.dir)} K2_HOME='${scratch}/coba'; "$K" view --port 0 --root '${path.dirname(own.dir)}'; exit $?`], { cwd: own.dir, encoding: 'utf8', timeout: 15000, env: { ...cleanEnv(), K: K2 } });
+  assert.equal(x.status, 6, `the folder holding the board its shell names: ${x.stdout}${x.stderr}`);
+});
