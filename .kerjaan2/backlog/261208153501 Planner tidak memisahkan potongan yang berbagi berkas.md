@@ -1,0 +1,18 @@
+---
+type: task
+priority: medium
+lane: light
+labels: []
+blocked_by: []
+related: []
+touches: []
+created: 2026-12-08 15:35
+---
+
+## Background
+
+Planner memecah tiket dengan lebih dari 8 butir Done when per hasil yang bisa dicoba sendiri; 367 dari 924 tiket di 13 papan dibuat planner. Contoh yang kurang mulus: nukitu 261207045603 (dashboard Admin tanpa dunia contoh), dibuat planner dengan memecah per aplikasi; latar belakangnya sendiri menyebut dunia contoh bersama dipakai ketiga aplikasi dan menunda bagian bersama ke tiket penyapuan terakhir. Satu butir Done when tiket Admin menjangkau berkas tes bersama itu, dan tiket ditolak tiga kali karenanya.
+
+Pemilik (2026-12-08): "Saya mungkin melihatnya tiket ini besar, tetapi foreman/planner mungkin lebih tahu kalau tidak dipecah akan lebih baik. Tetapi ... terkadang foreman/planner kelihatannya juga tidak bisa menjamin diawal bahwasanya ada bagian yang dipakai bersama". Keputusan pemilik: "P20 -> b": pemecahan dipertahankan, dengan aturan fondasi planner yang sudah ada ("When a ticket hides groundwork inside a feature, split the groundwork out.") dipertajam: potongan yang berbagi berkas tidak dipisah; bagian bersama menjadi tiket fondasi lebih dulu, atau potongannya tetap satu tiket. Bukan aturan baru; berkas bersama yang baru ketahuan saat kode disentuh tetap lewat pertanyaan worker atau jalur keberatan.
+
+Permintaan dan Done when ditulis saat tiket ini menuju todo (keputusan pemilik untuk butir 2, 8 Desember 2026).
