@@ -1067,3 +1067,19 @@ penjelasan ke pemilik:
   mengganti angka 6.000 di §9; tidak ada aturan lain yang dipangkas.
 - Perencana dan pekerja menulis `k2 ask` dengan situasi dan contoh, akibat
   tiap pilihan, lalu rekomendasi, agar bisa dipahami tanpa membaca tiketnya.
+
+## Audit kemampuan berdasarkan pemakaian nyata (tiket 261208081901)
+
+Atas permintaan pemilik, 8 Desember 2026, sebelum kerjaan2 diterbitkan dan
+diganti namanya: setiap kemampuan (aturan di skill dan peran, perintah `k2`,
+jenis catatan, jalur, hook, gerbang, viewer) dinilai dari pemakaiannya di 13
+papan, yaitu 665 tiket yang masuk main setelah dua papan salinan dibuang.
+Laporannya `docs/audit-kemampuan.md`; angkanya dihitung ulang dengan
+`node docs/audit/hitung.mjs`, dan keluaran yang dipakai laporan disimpan di
+`docs/audit/hasil-2026-12-08.txt`.
+
+Audit ini tidak mengubah keputusan apa pun di dokumen ini. Laporan berakhir
+dengan empat belas keputusan untuk pemilik (K1–K14), diurutkan dari yang
+paling berdampak; setiap keputusan yang diambil dicatat di bagian baru dokumen
+ini dan dikerjakan lewat tiketnya sendiri. Penggantian nama menunggu
+keputusan-keputusan itu, supaya yang dibuang tidak ikut diganti namanya.
