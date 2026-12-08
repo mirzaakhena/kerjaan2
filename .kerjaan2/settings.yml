@@ -18,7 +18,7 @@ worktree_teardown:
 # Tickets somebody is working on at once (one that only waits for the owner uses no room);
 # and true when test runs in different worktrees share nothing.
 max_parallel: 3
-parallel_tests: false
+parallel_tests: true
 
 # Lanes: a change under strict_paths (globs) makes a ticket strict;
 # a light ticket changing more files than light_max_files becomes standard.
