@@ -291,7 +291,9 @@ seberang, lalu meneruskan jawabannya.
 
 - `queue.yml` hanya daftar ID berurutan, satu baris tujuan, dan tanda jeda opsional. Tata bahasa `order.md`, grup, dan baris lands-first hilang.
 - Yang boleh berjalan bersamaan: tiket teratas yang `blocked_by`-nya sudah masuk main, sampai `max_parallel` (bawaan 3).
+  (Diganti A4-1, 8 Desember 2026: serial sebagai bawaan, paralel hanya dengan pasangan tercatat; lihat bagian "Serial sebagai bawaan".)
 - `touches` hanya saran: planner menjauhkan dua tiket yang perkiraannya bertumpuk berat, tetapi tidak melarangnya.
+  (Diganti oleh bagian yang sama: `touches` kini perkiraan planner untuk menilai pasangan.)
 
 **Uji di worktree berbeda.** Tiap worktree mendapat `K2_SLOT` dan `K2_TICKET`
 untuk menamai port dan basis datanya. Bawaannya uji bergiliran lewat satu
@@ -1617,3 +1619,50 @@ menangkapnya bila terjadi di dalam tes:
 - Proses tes yang memisahkan diri dari kelompoknya (`setsid`, daemon): tidak
   ikut dihentikan; k2 yang dimatikan dengan SIGKILL bersama pengawasnya
   meninggalkan tes yang hidup sampai penunggu berikutnya melewati tenggatnya.
+
+## Serial sebagai bawaan, paralel dengan alasan tercatat (tiket 261127131301)
+
+Keputusan pemilik 8 Desember 2026 (A4-1, dan Q1, Q2 tiket ini). Bahan: dua
+hari di papan nukitu dengan `max_parallel: 2`, tempat tiket yang menyentuh
+berkas sama, berkas catatan bernomor urut, dan aturan "satu tiket di `src/`"
+bentrok karena `k2 next` mengisi setiap ruang kosong.
+
+- **Serial bawaan.** `k2 next` tidak menyuruh `START` sebuah tiket selagi
+  tiket lain sedang dikerjakan, walau `max_parallel` masih ada ruang. Tiket
+  yang hanya menunggu pemilik (ditahan, berhenti, ditolak dua kali) tidak
+  dihitung; tiket yang lolos dan menunggu merge dihitung, karena belum masuk
+  main. `k2 start` menolak dengan aturan yang sama.
+- **Pasangan di `queue.yml`** (Q1, ide pemilik): bagian `together:` berisi
+  pasangan atau kelompok tiket, masing-masing dengan alasan satu kalimat
+  (`  - <id> <id>: <alasan>`). Tiket mulai di samping tiket lain hanya bila
+  setiap tiket yang sedang dikerjakan satu pasangan atau satu kelompok
+  dengannya. Ditulis lewat `k2 queue set ... --together "<id> <id>: <alasan>"`
+  (berulang; menggantikan seluruh bagian, `none` mengosongkannya; tanpa opsi
+  itu bagian lama dipertahankan, karena pasangan tiket yang sedang dikerjakan
+  tetap berlaku). `k2 queue` dan `k2 status` menampilkannya; `queue.yml`
+  lama tanpa bagian itu terbaca sebagai tanpa pasangan.
+- Saat tiket menunggu karena aturan ini, `k2 next` mencetak satu baris
+  `WAIT` yang menyebut tiket yang ditunggu (hanya untuk tiket pertama yang
+  menunggu begitu, agar daftar todo panjang tidak membanjiri keluaran).
+  Tiket di belakangnya yang berpasangan tetap boleh mulai; tiket berjeda
+  yang menunggu menghentikan pencarian, seperti jeda biasa.
+- **Jejak.** Saat tiket dimulai, alasan setiap pasangan atau kelompoknya
+  disalin ke `Decisions` tiket itu. Pasangan berlaku sampai tiketnya masuk
+  main: `k2 land` mengeluarkan tiket itu dari setiap pasangan (kelompok
+  tetap untuk anggota lain), begitu pula pindah ke `backlog` atau `cancel`.
+  `k2 doctor` melaporkan pasangan yang menyebut tiket yang tidak lagi di
+  todo atau sedang dikerjakan.
+- **Makna baru.** `max_parallel` hanya batas atas, bukan target yang diisi.
+  `touches` adalah perkiraan planner untuk menilai pasangan, bukan janji.
+  `solo` dan `blocked_by` tidak berubah. Tiket `k2 quick` berjalan satu per
+  satu kecuali pemilik, lewat mandor, menulis pasangan dengan cara yang sama.
+- **Aturan khusus proyek** (Q2): tidak ada setelan baru (path eksklusif,
+  berkas catatan bersama) dan tidak ada peringatan di `k2 quick`/`k2 new`.
+  Aturan seperti "satu tiket di `src/`" ditulis di `CLAUDE.md` proyek dan
+  dibaca planner saat menilai pasangan. Berkas catatan bersama bernomor urut
+  sebaiknya memakai nomor yang tidak bisa bentrok (mis. berawalan nomor
+  tiket); aturan penomorannya urusan proyek.
+- Planner menulis pasangan saat menyusun antrean, juga terhadap tiket yang
+  sedang dikerjakan; teks lama "tiket yang sekadar menyentuh berkas sama
+  boleh berdampingan, antrean merge yang menyelesaikannya" dibuang dari
+  peran planner.

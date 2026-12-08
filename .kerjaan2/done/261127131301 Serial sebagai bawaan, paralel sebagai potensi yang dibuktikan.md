@@ -34,13 +34,13 @@ Kerja paralel dipertahankan (keputusan pemilik A4-1, 8 Desember 2026), tetapi se
 
 ## Done when
 
-- [ ] queue.yml bisa memuat bagian `together:` berisi pasangan atau kelompok tiket, masing-masing dengan alasan satu kalimat; `k2 queue set` bisa menuliskannya, `k2 queue` dan `k2 status` menampilkannya, dan antrean lama tanpa bagian itu tetap terbaca tanpa galat.
-- [ ] Tanpa pasangan tercatat, `k2 next` tidak menyuruh START sebuah tiket selagi tiket lain sedang dikerjakan (tiket yang hanya menunggu pemilik tidak dihitung), walaupun `max_parallel` masih ada ruang; tiket mulai di samping tiket lain hanya bila setiap tiket yang sedang dikerjakan satu pasangan atau satu kelompok dengannya.
-- [ ] Saat tiket menunggu karena itu, `k2 next` mengatakannya dalam satu baris yang menyebut tiket yang ditunggu.
-- [ ] Saat sebuah tiket dimulai, alasan pasangan atau kelompoknya disalin ke catatan keputusan tiket itu, sehingga jejaknya tetap ada setelah tiket keluar dari antrean; pasangan tetap berlaku selama tiketnya belum masuk main.
-- [ ] `solo`, `blocked_by`, dan batas `max_parallel` tetap berlaku seperti sekarang; tiket `k2 quick` dan tiket lain tanpa pasangan berjalan satu per satu, kecuali pemilik lewat pialang menulis pasangan dengan cara yang sama.
-- [ ] Peran planner dan skill pialang menyatakan kaidah ini: planner menulis pasangan saat menyusun antrean, menilai juga tiket yang sedang dikerjakan, dan membaca aturan khusus proyek di CLAUDE.md proyek.
-- [ ] README dan docs/blueprint.md menjelaskan perubahan ini, termasuk makna baru `touches` dan `max_parallel`; teks aturan tetap dalam anggaran kata per pembaca. Seluruh tes lulus.
+- [x] queue.yml bisa memuat bagian `together:` berisi pasangan atau kelompok tiket, masing-masing dengan alasan satu kalimat; `k2 queue set` bisa menuliskannya, `k2 queue` dan `k2 status` menampilkannya, dan antrean lama tanpa bagian itu tetap terbaca tanpa galat.
+- [x] Tanpa pasangan tercatat, `k2 next` tidak menyuruh START sebuah tiket selagi tiket lain sedang dikerjakan (tiket yang hanya menunggu pemilik tidak dihitung), walaupun `max_parallel` masih ada ruang; tiket mulai di samping tiket lain hanya bila setiap tiket yang sedang dikerjakan satu pasangan atau satu kelompok dengannya.
+- [x] Saat tiket menunggu karena itu, `k2 next` mengatakannya dalam satu baris yang menyebut tiket yang ditunggu.
+- [x] Saat sebuah tiket dimulai, alasan pasangan atau kelompoknya disalin ke catatan keputusan tiket itu, sehingga jejaknya tetap ada setelah tiket keluar dari antrean; pasangan tetap berlaku selama tiketnya belum masuk main.
+- [x] `solo`, `blocked_by`, dan batas `max_parallel` tetap berlaku seperti sekarang; tiket `k2 quick` dan tiket lain tanpa pasangan berjalan satu per satu, kecuali pemilik lewat pialang menulis pasangan dengan cara yang sama.
+- [x] Peran planner dan skill pialang menyatakan kaidah ini: planner menulis pasangan saat menyusun antrean, menilai juga tiket yang sedang dikerjakan, dan membaca aturan khusus proyek di CLAUDE.md proyek.
+- [x] README dan docs/blueprint.md menjelaskan perubahan ini, termasuk makna baru `touches` dan `max_parallel`; teks aturan tetap dalam anggaran kata per pembaca. Seluruh tes lulus.
 
 ## Out of scope
 
@@ -69,3 +69,21 @@ Setelan path eksklusif atau berkas catatan bersama di papan, dan peringatan di `
 ## Decisions
 - Lane standard: mengubah kapan k2 next menyuruh START; tidak menyentuh data tersimpan.
 - Berjalan satu per satu dengan tiket teks aturan lain lewat blocked_by: hampir semuanya mengubah skill pialang, yang saat perencanaan tinggal 179 kata dari 2.500 (2.321 terpakai); dua tiket yang berjalan bersamaan masing-masing akan mengira ruang itu miliknya. Rantai: 261208135601, 261208132801, 261208140601, 261208155401, 261208093001, 261208102901, 261127131301, 261208162001. Menunggu 261208102901: alasan paralel dicatat planner, dan format laporan planner yang memuatnya ditetapkan di sana. Perubahannya baru berlaku bagi antrean ini setelah rilis dan /plugin update.
+- WAIT karena tidak berpasangan hanya dicetak untuk tiket pertama agar todo panjang tidak membanjiri; tiket di belakang yang berpasangan tetap boleh mulai, tiket berjeda yang menunggu menghentikan pencarian.
+
+## Handoff
+k2 next dan k2 start kini serial bawaan: tiket mulai di samping tiket yang sedang dikerjakan (tidak termasuk yang hanya menunggu pemilik) hanya bila bagian together: di queue.yml memasangkannya dengan setiap tiket itu. queue set --together mengganti bagian itu (none mengosongkan), tanpa opsi bagian dipertahankan. Alasan disalin ke Decisions saat start; land/move ke backlog/cancel mengeluarkan tiket dari pasangan; doctor melaporkan pasangan basi. Tes yang menjalankan dua tiket bersamaan wajib memanggil pembantu together/alongside. Jangan ubah readQueue tanpa menjaga pembacaan per bagian: baris together juga diawali '- <id>'. Anggaran teks planner tepat 1500 kata.
+
+## Review
+- 2026-12-09 standard, round 1, at d83c553: passed.
+  1: tes 'together in queue.yml' lulus di salinan (tulis lewat queue set, tampil di queue/status, queue.yml lama terbaca 'Together: none', penolakan satu tiket dan --together none); uji manual di repo coba: queue set --together menulis bagian together:, status menampilkannya
+  2: tes 'serial by default' lulus (max_parallel 4 tetap hanya satu START, tiket menunggu pemilik tidak dihitung, tiket lolos belum di main dihitung, kelompok harus mencakup setiap tiket berjalan); kode nextActions/start memakai apartFrom terhadap occupying
+  3: tes 'serial by default' memastikan satu baris WAIT yang menyebut tiket yang ditunggu, hanya satu walau beberapa menunggu
+  4: tes 'a pair outlives the queue' lulus; uji manual: start menyalin 'may run beside ... (together in queue.yml): tiga berkas berbeda' ke Decisions; land dan move ke backlog/cancel mengeluarkan tiket dari pasangan, move ke todo/review mempertahankan
+  5: tes max_parallel, solo, readiness/blocked_by, 'tickets that only wait for the owner', 'quick makes a ticket' dan 'a quick ticket waits its turn' lulus; uji manual: kelompok bertiga dengan max_parallel 2 tetap ditolak 'max_parallel is 2'
+  6: dibaca: roles/planner.md (serial bawaan, --together, menilai tiket berjalan, CLAUDE.md proyek) dan SKILL.md (tiket termasuk quick satu per satu kecuali dipasangkan planner/pemilik)
+  7: dibaca: README 'One at a time by default' dan bagian baru blueprint (makna touches dan max_parallel, dua baris lama ditandai diganti); tes anggaran kata lulus (SKILL 2277->2271, planner 1301->1304 kata); seluruh tes lulus pada fingerprint 1da1e33c6c menurut brief
+  note: --together mengganti seluruh bagian; teks pialang/planner tidak menyebut pasangan lama harus ditulis ulang (gagal aman, jadi tidak memblok) -> F1. SKILL.md memangkas kalimat deskriptif (k2 help, isi LAND) demi anggaran; bukan aturan.
+
+## Follow-ups
+- F1 [open] k2 queue set --together mengganti seluruh bagian together: di queue.yml. SKILL.md menyuruh pialang memasangkan tiket quick lewat 'k2 queue set <order> --together', dan roles/planner.md ronde kedua menulis --together, tetapi keduanya tidak menyebut bahwa pasangan yang sudah ada harus ditulis ulang; bila tidak, pasangan itu hilang diam-diam (keluaran hanya 'queue set: N tickets, 1 together'). Akibatnya aman (kembali serial), tetapi paralel yang sudah dinilai hilang tanpa peringatan. Pilihan: opsi menambah satu pasangan, atau queue set menyebut pasangan yang dibuang.

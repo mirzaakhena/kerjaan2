@@ -57,7 +57,7 @@ const HELP = `k2 — the kerjaan2 board. Run from anywhere inside the repo or on
 Board     init · new "<title>" [--type bug|feature|task] [--priority] [--lane] · quick "<title>"
           ls [status...] [--session <id>] · show <id> [--contract|--path] · history <id> · set <id> key=value... · rename <id> "<title>"
           move <id> <status> [--why "<reason>"] · status · inbox · doctor [--fix] · commit-board [-m]
-Queue     ready [<id>...] · queue [show] · queue set <id>... [--goal "..."] [--pause-before <id>] · next
+Queue     ready [<id>...] · queue [show] · queue set <id>... [--goal "..."] [--pause-before <id>] [--together "<id> <id>: <why>"|none] · next
 Work      start <id> · brief <id> --role worker|reviewer · brief --role planner · test <id> [--dir <path>] [-- <command>] · test <id> --last
           submit <id> · verdict <id> pass|reject [--fail 2,3] --note "..." · land <id>
           agent <id> worker|reviewer <agentId> (by hand only without the hook) · release <id> [worker|reviewer] [--stopped "..."] · retry <id> · accept <id> --why "..." · amend <id> --why "..." · go <id>

@@ -76,6 +76,23 @@ function ticket(r, title, { lane = 'standard', items = ['Baris baru tampil'], ex
 const wtOf = (r, id) => path.join(r.dir, '.worktrees', fs.readdirSync(path.join(r.dir, '.worktrees')).find((n) => n.startsWith(id)));
 const statusOf = (r, id) => path.basename(path.dirname(r.k('show', id, '--path').out.trim()));
 
+// Serial by default (A4-1): tickets a test works side by side are paired in
+// queue.yml first, keeping the order already set.
+function together(r, ...ids) {
+  const order = [...r.k('queue').out.matchAll(/^\s*\d+\. (\d{12})/gm)].map((m) => m[1]);
+  const res = r.k('queue', 'set', ...order, '--together', `${ids.join(' ')}: kode terpisah di tes ini`);
+  assert.equal(res.code, 0, res.out);
+}
+
+// Pairs `id` with every ticket in flight, when there is one.
+function alongside(r, id) {
+  const flight = ['in_progress', 'review'].flatMap((d) => {
+    const dir = path.join(r.dir, '.kerjaan2', d);
+    return fs.existsSync(dir) ? fs.readdirSync(dir).map((f) => f.slice(0, 12)) : [];
+  });
+  if (flight.length) together(r, ...flight, id);
+}
+
 function work(r, id, file, content, { checks = [1] } = {}) {
   const wt = wtOf(r, id);
   fs.writeFileSync(path.join(wt, file), content);
@@ -195,6 +212,7 @@ test('two tickets side by side: the first lands at once, the second is brought u
   const r = repo();
   const a = ticket(r, 'Ubah baris pertama versi A');
   const b = ticket(r, 'Ubah baris pertama versi B');
+  together(r, a, b);
   r.k('start', a);
   r.k('start', b);
   const next = r.k('next').out;
@@ -247,6 +265,7 @@ test('two tickets side by side: the first lands at once, the second is brought u
 test('the merge queue: tickets land in the order they passed, and the front keeps its turn while it is brought up to date', () => {
   const r = repo();
   const ids = ['A', 'B', 'C'].map((x) => ticket(r, `Baris pertama ${x}`, { lane: 'light' }));
+  together(r, ...ids);
   for (const id of ids) r.k('start', id);
   const wts = ids.map((id, i) => work(r, id, i === 2 ? 'c.txt' : 'app.txt', `line ${i}\n`));
   ids.forEach((id, i) => r.kIn(wts[i], 'submit', id));
@@ -288,6 +307,7 @@ test('after a conflict: a file git merged line by line on its own must stay as g
     const r = repo();
     const a = ticket(r, 'Baris pertama dan berkas c dari A', { lane: 'light' });
     const b = ticket(r, 'Baris ketiga dan berkas c dari B', { lane: 'light' });
+    together(r, a, b);
     r.k('start', a);
     r.k('start', b);
     fs.writeFileSync(path.join(wtOf(r, a), 'c.txt'), 'c dari A\n');
@@ -319,6 +339,7 @@ test('a held merge steps out of the merge queue, and rejoins at the back once cl
   const r = repo();
   const a = ticket(r, 'Berkas A tertahan', { lane: 'light' });
   const b = ticket(r, 'Berkas B lancar', { lane: 'light' });
+  together(r, a, b);
   r.k('start', a);
   r.k('start', b);
   r.kIn(work(r, a, 'a.txt', 'A\n'), 'submit', a);
@@ -341,6 +362,7 @@ test('main moved without touching the same lines: land merges, tests the merged 
   const r = repo();
   const a = ticket(r, 'Tambah berkas A', { lane: 'light' });
   const b = ticket(r, 'Tambah berkas B', { lane: 'light' });
+  together(r, a, b);
   r.k('start', a);
   r.k('start', b);
   const wa = work(r, a, 'a.txt', 'A\n');
@@ -357,6 +379,7 @@ test('submit merges main in first, and reports a conflict with the other ticket\
   const r = repo();
   const a = ticket(r, 'Tulis ulang baris tiga A', { lane: 'light' });
   const b = ticket(r, 'Tulis ulang baris tiga B', { lane: 'light' });
+  together(r, a, b);
   r.k('start', a);
   r.k('start', b);
   const wa = work(r, a, 'app.txt', 'line one\nline two\nline 3A\n');
@@ -394,6 +417,7 @@ test('the lane rises with what was really changed, and strict asks for the red-p
   assert.equal(statusOf(r, wide), 'review');
 
   const hot = ticket(r, 'Sentuh pembayaran', { lane: 'light' });
+  together(r, wide, hot);
   r.k('start', hot);
   const w2 = wtOf(r, hot);
   fs.mkdirSync(path.join(w2, 'pay'));
@@ -411,6 +435,7 @@ test('a question for the owner never stops the work: it is built on the recommen
   const r = repo();
   const a = ticket(r, 'Perlu keputusan');
   const b = ticket(r, 'Jalan terus', { lane: 'light' });
+  together(r, a, b);
   r.k('start', a);
   r.k('start', b);
   r.k('agent', a, 'worker', 'wa');
@@ -444,6 +469,7 @@ test('the reviewer brief lists each blocking question still open, judged under t
   assert.doesNotMatch(r.k('brief', plain, '--role', 'reviewer').out, /Blocking questions still open/, 'no open question, no line');
 
   const a = ticket(r, 'Pembanding sementara');
+  together(r, plain, a);
   r.k('start', a);
   r.k('ask', a, '--blocking', 'Sisa dunia contoh: pindah ke tiket lanjutan (A) atau tahan tiket (B)? Saran: A');
   r.k('ask', a, 'Nama berkas boleh diganti?');
@@ -664,6 +690,116 @@ test('a solo ticket runs with nothing beside it, and nothing starts in front of 
   r.kIn(work(r, g, 'g.txt', 'g\n'), 'submit', g);
   r.k('land', g);
   assert.match(r.k('next').out, new RegExp(`START  ${c}`));
+});
+
+// Serial by default, side by side by a reason in queue.yml (owner,
+// 2026-12-08, A4-1; ticket 261127131301).
+test('together in queue.yml: written by queue set, shown by queue and status, kept unless replaced; an old queue reads as no pairs', () => {
+  const r = repo();
+  const a = ticket(r, 'Papan coba', { lane: 'light' });
+  const b = ticket(r, 'Viewer menyala', { lane: 'light' });
+  const c = ticket(r, 'Dokumen', { lane: 'light' });
+  const qf = path.join(r.dir, '.kerjaan2', 'queue.yml');
+  fs.writeFileSync(qf, `goal: lama\norder:\n  - ${b}   # Viewer menyala\n  - ${a}\n`);
+  assert.match(r.k('queue').out, new RegExp(`1\\. ${b}[\\s\\S]*2\\. ${a}[\\s\\S]*Together: none`));
+  assert.equal(r.k('status').code, 0);
+  const set = r.k('queue', 'set', a, b, c, '--together', `${a.slice(-4)} ${b}: kodenya terpisah`, '--together', `${a},${b},${c}: tiga folder berbeda`);
+  assert.equal(set.code, 0, set.out);
+  const text = fs.readFileSync(qf, 'utf8');
+  assert.match(text, new RegExp(`^together:\\n  - ${a} ${b}: kodenya terpisah\\n  - ${a} ${b} ${c}: tiga folder berbeda$`, 'm'), text);
+  assert.match(text, /^goal: lama$/m, 'the goal is kept');
+  assert.match(r.k('queue').out, new RegExp(`Together \\(may run side by side\\):\\n  ${a} \\+ ${b}: kodenya terpisah`));
+  assert.match(r.k('status').out, new RegExp(`${a} \\+ ${b} \\+ ${c}: tiga folder berbeda`));
+  r.k('queue', 'set', c, b, a);
+  assert.match(fs.readFileSync(qf, 'utf8'), /kodenya terpisah/, 'a queue set without --together keeps the pairs');
+  assert.match(r.k('queue', 'set', a, '--together', `${a}: sendiri`).out, /names one ticket/);
+  assert.match(r.k('queue', 'set', a, '--together', `${a} ${b}`).out, /<id> <id>\.\.\.: <why/);
+  assert.match(fs.readFileSync(qf, 'utf8'), /tiga folder/, 'a refused set changes nothing');
+  r.k('queue', 'set', a, '--together', 'none');
+  assert.doesNotMatch(fs.readFileSync(qf, 'utf8'), /together/);
+  assert.match(r.k('queue').out, /Together: none/);
+});
+
+test('serial by default: nothing starts beside the work in flight without a pair, and next names the ticket it waits for', () => {
+  const r = repo({ settings: { max_parallel: '4' } });
+  const a = ticket(r, 'Pertama', { lane: 'light' });
+  const b = ticket(r, 'Kedua', { lane: 'light' });
+  const c = ticket(r, 'Ketiga', { lane: 'light' });
+  r.k('queue', 'set', a, b, c);
+  let next = r.k('next').out;
+  assert.match(next, new RegExp(`START  ${a}`));
+  assert.ok(!next.includes(`START  ${b}`) && !next.includes(`START  ${c}`), 'room for four, yet one starts');
+  assert.match(next, new RegExp(`^WAIT   ${b} waits for ${a} to be in main: no \`together\` line`, 'm'));
+  assert.equal(next.split('\n').filter((l) => /^WAIT .*together/.test(l)).length, 1, 'one line, not one per ticket in todo');
+  r.k('start', a);
+  assert.match(r.k('start', b).out, new RegExp(`${b} waits for ${a} to be in main`));
+  assert.match(r.k('next').out, new RegExp(`^WAIT   ${b} waits for ${a}`, 'm'));
+
+  // A pair lets one in; the next must be paired with each ticket in flight.
+  r.k('queue', 'set', b, c, '--together', `${a} ${b}: berkas berbeda`, '--together', `${a} ${c}: berkas berbeda juga`);
+  next = r.k('next').out;
+  assert.match(next, new RegExp(`START  ${b}`));
+  assert.match(next, new RegExp(`^WAIT   ${c} waits for ${b} to be in main`, 'm'), 'paired with a, not with b');
+  assert.match(r.k('start', b).out, /STARTED/);
+  assert.match(r.k('start', c).out, new RegExp(`${c} waits for ${b} to be in main`));
+  // A ticket that only waits for the owner holds no one back.
+  r.k('agent', b, 'worker', 'wb');
+  assert.match(r.k('release', b, 'worker', '--stopped', 'tidak bisa').out, /waits for the owner/);
+  assert.match(r.k('next').out, new RegExp(`START  ${c}`));
+  // Passed is not in main: it still holds the next one back.
+  r.kIn(work(r, a, 'a.txt', 'a\n'), 'submit', a);
+  r.k('queue', 'set', c, '--together', 'none');
+  next = r.k('next').out;
+  assert.match(next, new RegExp(`^WAIT   ${c} waits for ${a} to be in main`, 'm'), next);
+  r.k('land', a);
+  assert.match(r.k('next').out, new RegExp(`START  ${c}`));
+});
+
+test('a pair outlives the queue: its reason goes into the ticket at start, it holds until landing, and landing takes the ticket out of it', () => {
+  const r = repo();
+  const a = ticket(r, 'Papan coba', { lane: 'light' });
+  const b = ticket(r, 'Viewer menyala', { lane: 'light' });
+  const c = ticket(r, 'Ketiga', { lane: 'light' });
+  r.k('queue', 'set', a, b, c, '--together', `${a} ${b}: kodenya terpisah`, '--together', `${a} ${b} ${c}: tiga folder`);
+  assert.match(r.k('start', a).out, /STARTED/);
+  const qf = path.join(r.dir, '.kerjaan2', 'queue.yml');
+  assert.match(fs.readFileSync(qf, 'utf8'), new RegExp(`${a} ${b}: kodenya terpisah`), 'starting keeps the pair');
+  const decisions = (id) => fs.readFileSync(r.k('show', id, '--path').out.trim(), 'utf8').split('## Decisions')[1] || '';
+  assert.match(decisions(a), new RegExp(`may run beside ${b} \\(together in queue\\.yml\\): kodenya terpisah`));
+  assert.match(decisions(a), new RegExp(`may run beside ${b}, ${c} \\(together in queue\\.yml\\): tiga folder`));
+  assert.match(r.k('start', b).out, /STARTED/);
+  assert.match(decisions(b), new RegExp(`may run beside ${a} \\(together`));
+  r.kIn(work(r, a, 'a.txt', 'a\n'), 'submit', a);
+  assert.match(r.k('land', a).out, /LANDED/);
+  const text = fs.readFileSync(qf, 'utf8');
+  assert.ok(!text.includes(a), text);
+  assert.match(text, new RegExp(`^  - ${b} ${c}: tiga folder$`, 'm'), 'the group keeps its other members');
+  assert.match(r.k('start', c).out, /STARTED/, 'still paired with b');
+  r.kIn(work(r, b, 'b.txt', 'b\n'), 'submit', b);
+  r.k('land', b);
+  assert.doesNotMatch(fs.readFileSync(qf, 'utf8'), /together/, 'a group of one is no pair');
+  assert.match(r.k('doctor').out, /healthy/);
+});
+
+test('a quick ticket waits its turn like any unpaired one, and the owner pairs it the same way', () => {
+  const r = repo();
+  const a = ticket(r, 'Sedang dikerjakan', { lane: 'light' });
+  r.k('start', a);
+  const file = r.k('quick', 'Ganti satu kata').out.split('\n')[0];
+  const q = path.basename(file).slice(0, 12);
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('## Request\n', '## Request\nX\n').replace('## Done when\n', '## Done when\n- [ ] satu\n'));
+  assert.match(r.k('next').out, new RegExp(`^WAIT   ${q} waits for ${a}`, 'm'));
+  assert.match(r.k('start', q).out, /waits for/);
+  r.k('queue', 'set', '--together', `${a} ${q}: kata di berkas lain`);
+  assert.match(r.k('next').out, new RegExp(`START  ${q}`));
+  assert.match(r.k('start', q).out, /STARTED/);
+  // A ticket that left the plan leaves its pairs; doctor reports a stale one.
+  const qf = path.join(r.dir, '.kerjaan2', 'queue.yml');
+  fs.appendFileSync(qf, `  - ${a} 999999999999: hilang\n`);
+  assert.match(r.k('doctor').out, /pairs 999999999999 under together/);
+  r.k('doctor', '--fix');
+  assert.doesNotMatch(fs.readFileSync(qf, 'utf8'), /999999999999/);
+  assert.match(fs.readFileSync(qf, 'utf8'), /kata di berkas lain/);
 });
 
 test('the planner brief shows what main cannot: the work in flight and what landed last', () => {
@@ -889,6 +1025,7 @@ const lineOf = (out, id, role) => out.split('\n').find((l) => l.includes(`${id} 
 test('a worker that stops to wait for its own submit is waited for, and sent for again once that run fails or dies', async () => {
   const r = repo({ settings: { max_parallel: 4 } });
   const [a, b, c, d] = ['Uji panjang', 'Menunggu gilirannya', 'Prosesnya mati', 'Berhenti saja'].map((t) => ticket(r, t, { lane: 'light' }));
+  together(r, a, b, c, d);
   for (const id of [a, b, c, d]) r.k('start', id);
   const stop = (agent) => sh(r.dir, K2, ['hook', 'subagent-stop'], JSON.stringify({ cwd: r.dir, agent_id: agent, agent_type: 'kerjaan2:worker' })).out;
   // A run that holds the test turn, so the submits below wait in line.
@@ -1086,6 +1223,7 @@ test('the planner works on the owner\'s target, answers the foreman\'s advice an
 
 const passLight = (r, title, file, content) => {
   const id = ticket(r, title, { lane: 'light' });
+  alongside(r, id);
   r.k('start', id);
   r.kIn(work(r, id, file, content), 'submit', id);
   return id;
@@ -1157,6 +1295,7 @@ test('a fix made after the tests failed on the merged state is seen by a reviewe
   const r = repo();
   const a = passLight(r, 'Mendarat dulu', 'a.txt', 'a\n');
   const b = ticket(r, 'Rusak bila digabung');
+  alongside(r, b);
   r.k('start', b);
   r.k('agent', b, 'worker', 'wb');
   const wb = work(r, b, 'check.js', "const fs=require('fs');process.exit(fs.existsSync('a.txt')?1:0)\n");
@@ -1348,6 +1487,7 @@ test('a k2 that is killed takes its test run with it, so the turn is not held by
   const r = repo();
   const a = ticket(r, 'Uji lama', { lane: 'light' });
   const b = ticket(r, 'Uji berikutnya', { lane: 'light' });
+  together(r, a, b);
   r.k('start', a);
   r.k('start', b);
   const { spawn } = await import('node:child_process');
@@ -1626,6 +1766,7 @@ test('k2 next: an agent the hook records needs no step of the foreman; one it mi
 
   // The hook misses a dispatch: the first DISPATCH is plain, the second asks to record, not to send.
   const b = ticket(r, 'Hook gagal');
+  alongside(r, b);
   r.k('start', b);
   out = block(r.k('next').out, b);
   assert.match(out, /^DISPATCH worker for/);
@@ -1642,6 +1783,7 @@ test('k2 next: an agent the hook records needs no step of the foreman; one it mi
 
   // Other readers leave no mark: the session hook prints the line, k2 next alone remembers it.
   const c = ticket(r, 'Dibaca hook sesi');
+  alongside(r, c);
   r.k('start', c);
   for (let n = 0; n < 2; n++) assert.match(sh(r.dir, K2, ['hook', 'session-start'], JSON.stringify({ cwd: r.dir })).out, new RegExp(`DISPATCH worker for ${c}`));
   assert.doesNotMatch(block(r.k('next').out, c), again, 'only k2 next remembers');
@@ -1830,6 +1972,7 @@ test('a lane is lowered only on the owner\'s word', () => {
 test('a stopped ticket at the front of the merge queue steps aside, and the queue moves on', () => {
   const r = repo();
   const ids = ['A', 'B', 'C'].map((x) => ticket(r, `Antre ${x}`, { lane: 'light' }));
+  together(r, ...ids);
   for (const id of ids) r.k('start', id);
   const wts = ids.map((id, i) => work(r, id, i === 2 ? 'c.txt' : 'app.txt', `baris ${i}\n`));
   ids.forEach((id, i) => r.kIn(wts[i], 'submit', id));
@@ -1884,6 +2027,7 @@ test('the agent-sent hook binds the ticket the prompt is about, not the first nu
   const r = repo();
   const a = ticket(r, 'Tiket A');
   const b = ticket(r, 'Tiket B');
+  together(r, a, b);
   r.k('start', a);
   r.k('start', b);
   r.k('agent', a, 'worker', 'pekerja-a');
@@ -2122,6 +2266,7 @@ test('a worker or reviewer writes only to the ticket it was sent for', () => {
   const r = repo();
   const mine = ticket(r, 'Tiket saya');
   const theirs = ticket(r, 'Tiket orang lain');
+  together(r, mine, theirs);
   r.k('start', mine);
   r.k('start', theirs);
   r.k('agent', mine, 'worker', 'saya');
@@ -2227,6 +2372,7 @@ test('a new board holds the per-role models, and next dispatches each role and l
   const seen = {};
   for (const lane of ['light', 'standard', 'strict']) {
     const id = ticket(r, `Tiket ${lane}`, { lane });
+    alongside(r, id);
     r.k('start', id);
     seen[lane] = modelOf(r.k('next').out.split('\n').filter((l, i, a) => a.slice(0, i + 4).some((x) => x.includes(id))).join('\n'), 'worker');
     r.k('release', id, 'worker');

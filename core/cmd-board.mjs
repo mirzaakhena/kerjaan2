@@ -186,7 +186,7 @@ export function move(argv) {
     if (opt.why) t.record.decisions.push(T.makeEntry(`${now().slice(0, 10)} moved to ${to}: ${opt.why}`));
     B.save(t);
     B.moveFile(board, t, to);
-    if (to !== 'todo') B.dropFromQueue(board, t.id);
+    if (to !== 'todo') B.dropFromQueue(board, t.id, { together: !IN_FLIGHT.includes(to) });
     // Out of flight, nothing of its run is still true: no agent, no round, no pass.
     if (!IN_FLIGHT.includes(to)) B.dropState(board, t.id);
     else if (B.getState(board, t.id).passed) B.setState(board, t.id, { passed: false, needs: null, judged: null });
@@ -305,8 +305,9 @@ export function queue(argv) {
     const q = B.readQueue(board);
     const todo = orderedTodo(board);
     if (q.goal) console.log(`Goal: ${q.goal}`);
-    if (!todo.length) return console.log('todo is empty');
+    if (!todo.length) console.log('todo is empty');
     todo.forEach((t, i) => console.log(`${String(i + 1).padStart(2)}. ${t.id} ${t.title}${q.pause.includes(t.id) ? '   [pause before]' : ''}`));
+    console.log(togetherText(q));
     return;
   }
   if (sub === 'set') {
@@ -317,16 +318,41 @@ export function queue(argv) {
         return t.id;
       });
       const q = B.readQueue(board);
+      const together = all.together ? togetherArgs(board, all.together) : q.together;
       B.writeQueue(board, {
         goal: opt.goal ?? q.goal,
         order: ids,
         pause: (all['pause-before'] || []).map((p) => B.findTicket(board, p).id),
+        together,
       });
-      console.log(`queue set: ${ids.length} ticket${ids.length === 1 ? '' : 's'}`);
+      console.log(`queue set: ${ids.length} ticket${ids.length === 1 ? '' : 's'}, ${together.length} together`);
     });
     return;
   }
-  die('usage: queue [show] | queue set <id>... [--goal "<one sentence>"] [--pause-before <id>]');
+  die('usage: queue [show] | queue set <id>... [--goal "<one sentence>"] [--pause-before <id>] [--together "<id> <id>...: <why, one sentence>"]...');
+}
+
+// What may run side by side, as `k2 queue` and `k2 status` show it.
+function togetherText(q) {
+  if (!q.together.length) return 'Together: none — every ticket waits until the work in flight is in main';
+  return ['Together (may run side by side):', ...q.together.map((e) => `  ${e.ids.join(' + ')}: ${e.why}`)].join('\n');
+}
+
+// `--together` replaces the section; `--together none` empties it. Without the
+// option the section is kept: pairs of tickets in flight still hold.
+function togetherArgs(board, values) {
+  if (values.length === 1 && values[0].trim() === 'none') return [];
+  return values.map((v) => {
+    const e = B.parseTogether(v);
+    if (!e || /\n/.test(v)) die(`--together "${v}": write "<id> <id>...: <why the tickets cannot disturb each other, one sentence>"`);
+    const ids = [...new Set(e.ids.map((p) => {
+      const t = B.findTicket(board, p);
+      if (!['todo', ...IN_FLIGHT].includes(t.status)) die(`${t.id} is in ${t.status}; together names tickets in todo or in flight`);
+      return t.id;
+    }))];
+    if (ids.length < 2) die(`--together "${v}" names one ticket; a pair needs two`);
+    return { ids, why: e.why };
+  });
 }
 
 const PRI = { high: 0, medium: 1, low: 2 };
@@ -411,6 +437,9 @@ const ownerLine = (t, st) => `OWNER  ${t.id} its ${st.stoppedRole || 'worker'} s
 export function occupying(board) {
   return B.loadAll(board, IN_FLIGHT).tickets.filter((t) => !waitsForOwner(B.getState(board, t.id)));
 }
+
+// The tickets in `others` that no `together` entry pairs with `t`.
+export const apartFrom = (q, t, others) => others.filter((o) => o.id !== t.id && !B.pairsOf(q, t.id, o.id).length);
 
 // Minutes an agent has held the current step past the limit, or null.
 export function stuckFor(board, t, st, role) {
@@ -524,6 +553,10 @@ export function nextActions(board, offers) {
   const room = board.settings.max_parallel - busy.length;
   const q = B.readQueue(board);
   let started = 0;
+  // Serial by default (owner, 2026-12-08, A4-1): a ticket starts beside the
+  // work in flight only when `together` in queue.yml pairs it with each one.
+  const running = [...busy];
+  let toldApart = false;
   // A solo ticket (groundwork others stand on) runs with nothing beside it.
   const soloFlying = busy.find((t) => t.fm.solo === 'true');
   if (soloFlying && B.listTickets(board, ['todo']).length) out.push(`WAIT   ${soloFlying.id} is solo: nothing else starts until it is in main.`);
@@ -542,12 +575,20 @@ export function nextActions(board, offers) {
       continue;
     }
     if (r.waits.length) continue;
+    const apart = apartFrom(q, t, running);
+    if (apart.length) {
+      if (!toldApart) out.push(`WAIT   ${t.id} waits for ${apart.map((o) => o.id).join(', ')} to be in main: no \`together\` line in queue.yml says they can run side by side.`);
+      toldApart = true;
+      if (q.pause.includes(t.id)) break;
+      continue;
+    }
     if (q.pause.includes(t.id) && !B.getState(board, t.id).go) {
       out.push(`OWNER  ${t.id} has a pause before it: ask the owner to go on, then \`${K()} go ${t.id}\``);
       break;
     }
     out.push(`START  ${t.id} "${t.title}" (lane ${t.fm.lane}${t.fm.solo === 'true' ? ', solo' : ''}): run \`${K()} start ${t.id}\`, then \`${K()} next\``);
     started++;
+    running.push(t);
     if (t.fm.solo === 'true') break;
   }
   return out;
@@ -632,6 +673,8 @@ export function status() {
   if (mq.length) console.log(`\nMerge queue: ${mq.map((t, i) => `${i + 1}. ${t.id}${i === 0 && t.st.needs ? ' (being brought up to date)' : ''}`).join('  ')}`);
   const todo = orderedTodo(board);
   if (todo.length) console.log(`\nQueue: ${todo.map((t) => t.id).join(' → ')}`);
+  const q = B.readQueue(board);
+  if (todo.length || q.together.length) console.log(togetherText(q));
   const items = inboxItems(board);
   if (items.length) {
     const by = {};
@@ -802,6 +845,9 @@ export function doctor(argv) {
   }
   const q = B.readQueue(board);
   for (const id of q.order) if (byId.get(id)?.status !== 'todo') say(`queue.yml lists ${id}, which is not in todo`, () => B.dropFromQueue(board, id));
+  for (const id of new Set(q.together.flatMap((e) => e.ids))) {
+    if (!['todo', ...IN_FLIGHT].includes(byId.get(id)?.status)) say(`queue.yml pairs ${id} under together, which is neither in todo nor in flight`, () => B.dropFromQueue(board, id, { together: true }));
+  }
   const seen = new Map();
   for (const t of tickets) {
     if (seen.has(t.id)) say(`two tickets share the ID ${t.id}: ${seen.get(t.id)} and ${t.file}`);

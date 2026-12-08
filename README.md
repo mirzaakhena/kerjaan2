@@ -20,7 +20,7 @@ tried on real tickets.
 │   ├── settings.yml     language, test command, lanes, models
 │   ├── backlog/ todo/ in_progress/ review/ done/ cancel/     the folder is the status
 │   ├── log/<id>.jsonl   machine trail per ticket
-│   ├── queue.yml        the order of todo
+│   ├── queue.yml        the order of todo, and which tickets may run together
 │   ├── lessons.md       what earlier tickets learned
 │   └── .state/          locks and agent IDs; ignored by git
 └── .worktrees/<id>-<short-title>/     one per ticket in flight; ignored by git
@@ -63,7 +63,21 @@ k2 land <id>       into main, one at a time → done; removes the worktree and t
 - **A merge queue.** Tickets land in the order they passed, one at a time;
   the front one keeps its turn until it is in main, so a ticket is brought up
   to date at most once.
-- **Side by side by default.** Work and review run in parallel. When main
+- **One at a time by default, side by side by reason.** A ticket starts
+  beside the work in flight only when `queue.yml` pairs it with each of
+  those tickets under `together:`, with one sentence on why they cannot
+  disturb each other (separate code and data, no shared numbered file):
+  `k2 queue set <ids> --together "<id> <id>: <why>"`. The planner writes
+  these pairs, judging the tickets in flight too, and reads rules of the
+  project's own ("one ticket at a time in `src/`") in its `CLAUDE.md`; a
+  `k2 quick` ticket has none unless you ask for one. Without a pair,
+  `k2 next` says which ticket it waits for. When a ticket starts, the
+  reason is copied into its Decisions; a pair holds until its tickets are
+  in main. `max_parallel` is only a ceiling, no longer a number to fill;
+  `touches` is the planner's estimate for judging pairs, not a promise.
+  `solo` and `blocked_by` work as before. An older `queue.yml` without the
+  section reads as no pairs.
+- **Work and review run in parallel** where tickets are paired. When main
   moved, `land` merges and tests by itself; only a real conflict goes back to
   the ticket's worker, with the handoff of every ticket that landed meanwhile.
   When the worker only resolved the conflicting files (checked per file

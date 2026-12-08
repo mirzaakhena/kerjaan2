@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { die, git, gitTry, run, now, today, parseArgs, slugify, fmtDuration } from './util.mjs';
 import * as B from './board.mjs';
 import * as T from './ticket.mjs';
-import { readiness, occupying, stepOf } from './cmd-board.mjs';
+import { readiness, occupying, stepOf, apartFrom } from './cmd-board.mjs';
 import { lessons, holdReason } from './cmd-record.mjs';
 
 const K = () => B.k2Name();
@@ -63,6 +63,16 @@ export function start(argv) {
       if (t.fm.solo === 'true' && others.length) die(`${t.id} is solo: it starts once the ${others.length} ticket(s) in flight are in ${main}`);
       const flight = others.length;
       if (flight >= board.settings.max_parallel) die(`${flight} tickets are in flight and max_parallel is ${board.settings.max_parallel}. Only the owner raises it.`);
+      const q = B.readQueue(board);
+      const apart = apartFrom(q, t, others);
+      if (apart.length) die(`${t.id} waits for ${apart.map((o) => o.id).join(', ')} to be in ${main}: no \`together\` line in queue.yml says they can run side by side. The planner writes one (\`${K()} queue set ... --together "<ids>: <why>"\`), or the owner's word through the foreman.`);
+      // The reason it may run beside others outlives the queue: the ticket keeps it.
+      const have = new Set(t.record.decisions.map((d) => d.text.replace(/^\d{4}-\d{2}-\d{2} /, '')));
+      const reasons = q.together.filter((x) => x.ids.includes(t.id))
+        .map((e) => `may run beside ${e.ids.filter((x) => x !== t.id).join(', ')} (together in queue.yml): ${e.why}`)
+        .filter((text) => !have.has(text));
+      for (const text of reasons) t.record.decisions.push(T.makeEntry(`${today()} ${text}`));
+      if (reasons.length) B.save(t);
     }
     if (gitTry(board.root, 'rev-parse', '--verify', '--quiet', `refs/heads/${main}`).code !== 0) die(`main_branch "${main}" does not exist; fix it in settings.yml`);
 
@@ -806,7 +816,7 @@ export function land(argv) {
         });
         B.moveFile(board, t, 'done');
         B.log(board, t.id, 'landed', { branch, files });
-        B.dropFromQueue(board, t.id);
+        B.dropFromQueue(board, t.id, { together: true });
         const paths = [`:(glob)${B.BOARD_DIR}/*/${t.id} *`, `${B.BOARD_DIR}/log/${t.id}.jsonl`];
         for (const f of ['queue.yml', 'lessons.md']) if (fs.existsSync(path.join(board.dir, f))) paths.push(`${B.BOARD_DIR}/${f}`);
         git(board.root, 'add', '-A', '--', ...paths);

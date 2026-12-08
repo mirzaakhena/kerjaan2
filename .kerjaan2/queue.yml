@@ -1,4 +1,3 @@
 goal: Keputusan pemilik 8 Desember yang siap dibangun: kotak masuk dan proses (asumsi, pertanyaan bisnis, cek manual, tindak lanjut, backlog ringkas, sasaran dan keberatan planner, paralel dengan alasan, audit pelajaran) satu per satu lewat blocked_by, ditambah papan coba-coba dan viewer menyala sendiri yang berjalan berdampingan
 order:
-  - 261127131301   # Serial sebagai bawaan, paralel sebagai potensi yang dibuktikan
   - 261208162001   # Audit pelajaran dan memori berdasarkan relevansi, terpisah dari pengerjaan
