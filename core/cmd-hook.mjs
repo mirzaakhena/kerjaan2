@@ -6,6 +6,7 @@ import path from 'node:path';
 import * as B from './board.mjs';
 import { nextActions, inboxItems, bind } from './cmd-board.mjs';
 import { boardMark } from './roles.mjs';
+import { hangReason, hangMessage } from './hang.mjs';
 
 function input() {
   try {
@@ -67,7 +68,7 @@ function subagentStop(inp) {
     } catch {
       return;
     }
-    const mine = t.status === 'in_progress' || (t.status === 'review' && st.passed && st.needs === 'worker');
+    const mine = !st.stopped && (t.status === 'in_progress' || (t.status === 'review' && st.passed && st.needs === 'worker'));
     if (!mine) return;
     if (inp.stop_hook_active) {
       // Told once already and it ends all the same: say so on the board, so
@@ -191,6 +192,13 @@ function guard(inp) {
   if (!role) return; // only kerjaan2's own agents are touched
   const ti = inp.tool_input || {};
   if (typeof ti.command !== 'string' || !ti.command.trim()) return;
+  // A command that cannot end in an agent's shell is refused, on every board:
+  // it costs the owner hours, and a wrong refusal one rewritten command.
+  const hang = hangReason(ti.command);
+  if (hang) {
+    console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: hangMessage(hang) } }));
+    return;
+  }
   // The owner may switch the guard off for one board; with no board in sight
   // the role travels all the same (the command may `cd` into the repo).
   const board = boardAt(inp.cwd);

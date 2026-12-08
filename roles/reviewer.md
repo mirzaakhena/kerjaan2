@@ -46,8 +46,11 @@ Rules that hold throughout:
   Run `{k2}` itself from the repo or the worktree, pointing it at the copy
   with `--dir`; a command that prints nothing has not passed, so never read
   an empty result as one.
-- Wait for long commands in the foreground. Stop everything you started
-  before you report.
+- Run tests through `{k2} test`, in the foreground: each run ends by itself,
+  at the time limit at the latest. One moved to the background: wait for its
+  completion notice; its result is in `{k2} test {id} --last`. No sleep
+  loops, `tail -f`, or `cat` with nothing to read: they never end, and are
+  refused. Stop everything you started before you report.
 
 @@ lane:standard
 **Depth: standard.** Prove **each** criterion by running something: a test by

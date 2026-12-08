@@ -1096,23 +1096,143 @@ test('a new source file that was never added still stops the handover', () => {
   assert.match(r.kIn(wt, 'submit', id).out, /neither tracked nor ignored[\s\S]*lupa\.txt/);
 });
 
-test('a k2 that is killed does not free the tests\' turn while its test run still lives', async () => {
+test('a k2 that is killed takes its test run with it, so the turn is not held by an orphan', async () => {
   const r = repo();
   const a = ticket(r, 'Uji lama', { lane: 'light' });
   const b = ticket(r, 'Uji berikutnya', { lane: 'light' });
   r.k('start', a);
   r.k('start', b);
   const { spawn } = await import('node:child_process');
-  const first = spawn(K2, ['test', a, '--', 'sleep', '4'], { cwd: r.dir, stdio: 'ignore' });
+  const first = spawn(K2, ['test', a, '--', 'sleep', '30'], { cwd: r.dir, stdio: 'ignore', env: cleanEnv() });
   const child = path.join(r.dir, '.kerjaan2', '.state', 'test.lock', 'child');
   for (let i = 0; i < 100 && !fs.existsSync(child); i++) await new Promise((res) => setTimeout(res, 50));
   assert.ok(fs.existsSync(child), 'the run recorded itself in the lock');
+  const group = Number(fs.readFileSync(child, 'utf8'));
   first.kill('SIGKILL');
-  await new Promise((res) => setTimeout(res, 200));
+  await new Promise((res) => setTimeout(res, 200)); // let this process reap it
   const t0 = Date.now();
   const second = r.k('test', b, '--', 'echo', 'giliran-kedua');
   assert.match(second.out, /giliran-kedua/);
-  assert.ok(Date.now() - t0 > 2000, `the second run waited for the orphaned one (${Date.now() - t0}ms)`);
+  assert.ok(Date.now() - t0 < 10000, `the second run did not wait for the 30s one (${Date.now() - t0}ms)`);
+  assert.throws(() => process.kill(group, 0), 'the orphaned run was stopped with its k2');
+});
+
+// ----- the standard way to run tests: it always ends (261202135501) -----
+
+const guardOf = (r) => (command) => {
+  const out = sh(r.dir, path.join(path.dirname(K2), 'k2-guard'), [], JSON.stringify({ cwd: r.dir, hook_event_name: 'PreToolUse', tool_name: 'Bash', agent_id: 'a-1', agent_type: 'kerjaan2:worker', tool_input: { command } })).out;
+  return JSON.parse(out).hookSpecificOutput;
+};
+
+test('hang pattern 1: a command that reads a keyboard nobody types on is refused before it runs', () => {
+  const r = repo();
+  const guard = guardOf(r);
+  // The real case: skeleto, 2026-12-02, ticket 261201203304.
+  const real = guard('python3 - <<\'EOF\'\nprint(1)\nEOF\ngit diff skills | head; cat > /tmp/x 2>/dev/null; k2 test 261201203304 2>&1 | tail -30');
+  assert.equal(real.permissionDecision, 'deny');
+  assert.match(real.permissionDecisionReason, /`cat` here has nothing to read[\s\S]*k2 test <id>/);
+  for (const c of ['cat', 'cat -', 'tee out.txt', 'FOO=1 cat >> log']) assert.equal(guard(c).permissionDecision, 'deny', c);
+  for (const c of ['cat a.txt', 'echo x | cat > f', 'cat < in > out', 'npm test 2>&1 | tee out.txt', "cat > f <<'EOF'\ncat > x\nEOF", 'git commit -m "cat > /tmp/x"', 'x=$(cat f)']) {
+    assert.ok(guard(c).updatedInput, `${c} runs`);
+  }
+});
+
+test('hang pattern 2: a wait loop with no limit, and a follow for ever, are refused; a counted loop runs', () => {
+  const r = repo();
+  const guard = guardOf(r);
+  // The real cases: nukitu 2026-12-07 (four loops alive 1.5 to 3 hours); pencatat-keuangan 2026-11-15, ticket 261115105301.
+  for (const c of ['until grep -q "^# fail" out.txt; do sleep 5; done', 'until [ -s out ]; do sleep 5; done', 'until ! pgrep -f "k2 submit 1" >/dev/null; do sleep 5; done; tail -30 f', 'while true; do sleep 1; done']) {
+    const g = guard(c);
+    assert.equal(g.permissionDecision, 'deny', c);
+    assert.match(g.permissionDecisionReason, /no limit/);
+  }
+  for (const c of ['tail -f app.log', 'tail -n 5 -F app.log', 'watch ls']) assert.match(guard(c).permissionDecisionReason, /never ends|for ever/, c);
+  for (const c of ['for i in $(seq 30); do curl -s x && break; sleep 1; done', 'i=0; while [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done', 'while read l; do echo $l; done < f', 'tail -n 50 app.log', 'k2 learn "never until x; do sleep 1; done"']) {
+    assert.ok(guard(c).updatedInput, `${c} runs`);
+  }
+  // Even where the owner switched the role guard off.
+  const off = repo({ settings: { role_guard: 'false' } });
+  assert.equal(guardOf(off)('until [ -s out ]; do sleep 5; done').permissionDecision, 'deny');
+  assert.equal(sh(off.dir, path.join(path.dirname(K2), 'k2-guard'), [], JSON.stringify({ cwd: off.dir, tool_name: 'Bash', agent_id: 'a', agent_type: 'kerjaan2:worker', tool_input: { command: 'ls' } })).out.trim(), '', 'other commands stay untouched there');
+});
+
+test('hang pattern 3: the wait for the test turn ends, and a run whose k2 is gone is ended past its deadline', async () => {
+  const r = repo();
+  const id = ticket(r, 'Menunggu giliran', { lane: 'light' });
+  r.k('start', id);
+  const lock = path.join(r.dir, '.kerjaan2', '.state', 'test.lock');
+  // A live holder that never lets go: the wait ends at twice the time limit.
+  fs.mkdirSync(lock, { recursive: true });
+  fs.writeFileSync(path.join(lock, 'pid'), String(process.pid));
+  const waited = sh(r.dir, 'env', ['K2_TEST_TIMEOUT_SECONDS=1', K2, 'test', id]);
+  assert.notEqual(waited.code, 0);
+  assert.match(waited.out, /TESTS NOT RUN: no turn to run tests came within/);
+  // An orphan: its k2 is dead, its run lives on past the deadline it wrote.
+  // (Started through a shell that exits, so it is nobody's child here, as a real orphan.)
+  const orphan = Number(sh(r.dir, 'sh', ['-c', 'sleep 60 >/dev/null 2>&1 & echo $!']).out.trim());
+  fs.writeFileSync(path.join(lock, 'pid'), '999999');
+  fs.writeFileSync(path.join(lock, 'child'), String(orphan));
+  fs.writeFileSync(path.join(lock, 'deadline'), String(Date.now() - 1000));
+  const t0 = Date.now();
+  assert.match(r.k('test', id, '--', 'echo', 'dapat-giliran').out, /dapat-giliran/);
+  assert.ok(Date.now() - t0 < 5000);
+  await new Promise((res) => setTimeout(res, 300));
+  assert.throws(() => process.kill(orphan, 0), 'the orphan was ended');
+});
+
+test('hang pattern 4: tests that pass but never end are stopped at the time limit, with all they started', () => {
+  const r = repo({ test: `node -e 'require("http").createServer().listen(0); console.log("# pass 3"); console.log("# fail 0")'` });
+  const id = ticket(r, 'Server tidak ditutup', { lane: 'light' });
+  r.k('start', id);
+  const wt = work(r, id, 'x.txt', 'x\n');
+  const t0 = Date.now();
+  const res = sh(wt, 'env', ['K2_TEST_TIMEOUT_SECONDS=2', K2, 'submit', id]);
+  assert.ok(Date.now() - t0 < 15000, 'submit ended');
+  assert.equal(res.code, 1);
+  assert.match(res.out, /TESTS TIMED OUT[\s\S]*says the tests passed, yet the run did not end[\s\S]*Nothing was handed over/);
+  assert.equal(statusOf(r, id), 'in_progress');
+  assert.match(r.k('inbox').out, /test timeout \(1\)[\s\S]*a test run \(submit\) reached the/);
+  assert.match(r.k('history', id).out, /stopped at the time limit/);
+  // A run that ends while something it started goes on: that is ended too.
+  const marker = `k2-left-${process.pid}`;
+  r.k('test', id, '--', `sh -c 'exec -a ${marker} sleep 60' & echo dimulai`);
+  assert.equal(sh(r.dir, 'pgrep', ['-f', marker]).code, 1, 'nothing the run started outlives it');
+});
+
+test('hang pattern 5: a timed-out ticket is told to the owner, a second time stops it, and its worker may end', () => {
+  const r = repo({ test: 'sleep 60' });
+  const id = ticket(r, 'Dua kali', { lane: 'light' });
+  r.k('start', id);
+  r.k('agent', id, 'worker', 'w-1');
+  const once = sh(r.dir, 'env', ['K2_TEST_TIMEOUT_SECONDS=1', K2, 'test', id]);
+  assert.match(once.out, /TESTS TIMED OUT[\s\S]*a second time stops the ticket/);
+  assert.doesNotMatch(r.k('next').out, /OWNER  .*stopped/);
+  assert.match(r.k('test', id, '--last').out, /LAST test_command run .*TIMED OUT/);
+  const twice = sh(r.dir, 'env', ['K2_TEST_TIMEOUT_SECONDS=1', K2, 'test', id, '--', 'sleep 60']);
+  assert.match(twice.out, /time 2 for .*the ticket is stopped and waits for the owner/);
+  assert.match(r.k('next').out, new RegExp(`OWNER  ${id} its worker stopped: its tests reached the .*time limit 2 times`));
+  assert.match(r.k('inbox').out, /stopped \(1\)[\s\S]*test timeout \(2\)/);
+  assert.match(r.k('test', id, '--last').out, /LAST own run .*`sleep 60`.*TIMED OUT/);
+  const stop = sh(r.dir, K2, ['hook', 'subagent-stop'], JSON.stringify({ cwd: r.dir, agent_id: 'w-1', agent_type: 'kerjaan2:worker' })).out;
+  assert.doesNotMatch(stop, /"decision":"block"/, 'a worker whose ticket stopped for the owner may end');
+  r.k('retry', id);
+  sh(r.dir, 'env', ['K2_TEST_TIMEOUT_SECONDS=1', K2, 'test', id]);
+  assert.doesNotMatch(r.k('next').out, /OWNER  .*stopped/, 'after the owner\'s retry the count starts again');
+});
+
+test('every board has a test time limit of 15 minutes and calls an agent stuck after 30', () => {
+  const r = repo();
+  const s = fs.readFileSync(path.join(r.dir, '.kerjaan2', 'settings.yml'), 'utf8');
+  assert.match(s, /^test_timeout_minutes: 15$/m);
+  assert.match(s, /^stuck_after_minutes: 30$/m);
+  const zero = repo({ settings: { test_timeout_minutes: '0' } });
+  assert.match(zero.k('status').out, /test_timeout_minutes must be at least 1/);
+  const old = repo();
+  const f = path.join(old.dir, '.kerjaan2', 'settings.yml');
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/^(test_timeout_minutes|stuck_after_minutes):.*\n/gm, ''));
+  const id = ticket(old, 'Papan lama', { lane: 'light' });
+  old.k('start', id);
+  assert.match(old.k('test', id, '--last').out, /no test run on record/);
 });
 
 test('quick makes a ticket that can start; an unknown option is refused; a short blocker ID is stored in full', () => {

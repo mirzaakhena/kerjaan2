@@ -80,7 +80,23 @@ k2 land <id>       into main, one at a time → done; removes the worktree and t
   whenever a test did not run to its end. Options that force a runner to exit
   once it thinks it is done (`--test-force-exit`, `--forceExit`, `--exit`) can
   end a process before its results are out, and a run then passes with tests
-  missing. Stop a hung test with a time limit instead.
+  missing. A hung test is stopped by k2's time limit instead (below).
+- **Every test run ends.** k2 runs the tests in a process group of their
+  own and stops the whole group at `test_timeout_minutes` (15 by default):
+  the run fails with the limit named, its turn passes to the next run in
+  line, and whatever the tests started (a server, a watcher) is stopped with
+  them, as it is after any run. A run whose k2 is killed ends too. Waiting
+  for the turn is bounded at twice the limit. Each timeout is recorded on
+  the ticket and shown in `k2 inbox`; the second one stops the ticket for
+  you (`k2 retry` to go on). A suite slower than 15 minutes needs a higher
+  `test_timeout_minutes` in `.kerjaan2/settings.yml`. `k2 test <id> --last`
+  tells where a ticket's runs stand. Inside kerjaan2's agents, a hook
+  refuses commands that cannot end: a wait loop with `sleep` and no limit,
+  `tail -f`, `watch`, and `cat` or `tee` with nothing to read.
+- **An agent is called stuck** by `k2 next` when it has held one step for
+  `stuck_after_minutes` (30 by default) without handing over. Set it per
+  project in `.kerjaan2/settings.yml`: higher where tickets are large and
+  slow, lower to hear of trouble sooner.
 - **Test runs take turns** across worktrees unless `parallel_tests: true`:
   worktrees separate files, not ports, local databases or fixed temp paths.
   A project whose tests choose those per worktree may run them at once. Each

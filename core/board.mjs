@@ -30,7 +30,8 @@ export const DEFAULTS = {
   parallel_tests: false,
   strict_paths: [],
   light_max_files: 8,
-  stuck_after_minutes: 60,
+  test_timeout_minutes: 15,
+  stuck_after_minutes: 30,
   role_guard: true,
   done_when_limit: 8,
   model_worker_light: 'sonnet',
@@ -117,6 +118,7 @@ export function readSettings(board) {
     } else s[key] = raw.replace(/^"(.*)"$/, '$1');
   }
   if (s.max_parallel < 1) bad.push('max_parallel must be at least 1');
+  if (s.test_timeout_minutes < 1) bad.push('test_timeout_minutes must be at least 1: every test run has a time limit');
   if (bad.length) die(`${file} has ${bad.length} problem${bad.length === 1 ? '' : 's'}, and k2 will not guess at limits:\n- ${bad.join('\n- ')}`);
   return s;
 }
@@ -146,7 +148,7 @@ const readPid = (file) => {
 // free the tests' turn while its test run goes on.
 // The board lock may be held through a project's own commit hooks or a
 // checkout, so others wait long rather than fail: thirty minutes.
-export function withLock(board, name, fn, { waitMs = 30 * 60 * 1000 } = {}) {
+export function withLock(board, name, fn, { waitMs = 30 * 60 * 1000, tooLong } = {}) {
   fs.mkdirSync(board.state, { recursive: true });
   const dir = path.join(board.state, `${name}.lock`);
   const start = Date.now();
@@ -164,6 +166,17 @@ export function withLock(board, name, fn, { waitMs = 30 * 60 * 1000 } = {}) {
       try {
         age = Date.now() - fs.statSync(dir).mtimeMs;
       } catch {}
+      // A test run whose k2 is gone is ended by whoever waits, once past the
+      // deadline its runner wrote: an orphan never holds the turn for ever.
+      const deadline = readPid(path.join(dir, 'deadline'));
+      if (child && deadline && Date.now() > deadline && !pidAlive(holder) && pidAlive(child)) {
+        for (const p of [-child, child]) {
+          try {
+            process.kill(p, 'SIGKILL');
+          } catch {}
+        }
+        sleep(100);
+      }
       const alive = pidAlive(holder) || pidAlive(child);
       if (!alive && (holder || age > 2000)) {
         // Take the dead lock away under a name of our own; if what we took
@@ -177,7 +190,7 @@ export function withLock(board, name, fn, { waitMs = 30 * 60 * 1000 } = {}) {
         } catch {}
         continue;
       }
-      if (Date.now() - start > waitMs) die(`the ${name} lock is held by process ${holder || child} and did not free up in ${Math.round(waitMs / 1000)}s`);
+      if (Date.now() - start > waitMs) die(tooLong ? tooLong(holder || child) : `the ${name} lock is held by process ${holder || child} and did not free up in ${Math.round(waitMs / 1000)}s`);
       if (!told && (name === 'test' || name === 'land' || (name === 'board' && Date.now() - start > 2500))) {
         process.stderr.write(name === 'board'
           ? `waiting for the board (process ${holder || child} holds it: another k2 command, perhaps a merge whose commit hooks are running). This command goes on by itself when it is free.\n`

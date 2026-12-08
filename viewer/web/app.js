@@ -142,7 +142,7 @@
     ['manual', '✋', 'Manual checks', true, ['manual check']],
     ['assumptions', '≈', 'New assumptions', true, ['assumption']],
     ['followups', '→', 'Follow-up proposals', false, ['follow-up']],
-    ['trouble', '!', 'Stuck, stopped or rejected twice', false, ['stuck', 'stopped', 'rejected twice', 'contract changed']],
+    ['trouble', '!', 'Stuck, stopped, timed out or rejected twice', false, ['stuck', 'stopped', 'test timeout', 'rejected twice', 'contract changed']],
   ];
   function viewControl() {
     const ids = byId();
