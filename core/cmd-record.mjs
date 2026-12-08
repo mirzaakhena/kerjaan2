@@ -82,44 +82,44 @@ export function holdReason(t) {
   return keys.length ? HOLD(keys) : null;
 }
 
+// No assumption waits for the owner. A business one (what users see or go
+// through, money, the rules of the service) is told to them when its ticket
+// lands; a technical one is read by the reviewer alone.
 export function assume(argv) {
-  const { pos, opt } = parseArgs(argv);
+  const { pos, opt } = parseArgs(argv, ['business', 'technical']);
+  if (!opt.business === !opt.technical) die('mark the assumption --business (what users see or go through, money, the rules of the service: the owner hears of it when the ticket lands) or --technical (how it is built: only the reviewer reads it)');
   if (!opt.why) die('an assumption needs --why "<why this reading>" (and --undo "<what to change if it is wrong>")');
   edit(pos[0], (t, board) => {
     const sub = [`Why: ${opt.why}`];
     if (opt.undo) sub.push(`If wrong: ${opt.undo}`);
-    const e = T.addKeyed(t.record, 'assumptions', 'unseen', pos.slice(1).join(' '), sub);
-    B.log(board, t.id, 'assumption', { key: e.key });
+    const kind = opt.business ? 'business' : 'technical';
+    const e = T.addKeyed(t.record, 'assumptions', kind, pos.slice(1).join(' '), sub);
+    B.log(board, t.id, 'assumption', { key: e.key, kind });
     return `${t.id} ${e.key} recorded. Carry on as assumed.`;
   });
 }
 
-function settleAssumption(argv, status) {
+// The owner overturns any assumption, at any time; confirming one is gone
+// (owner, 2026-12-08, Q2 of ticket 261208135601).
+export function overturn(argv) {
   const { pos, opt } = parseArgs(argv);
   edit(pos[0], (t, board) => {
-    const keys = pos[1] === 'all' ? t.record.assumptions.filter((a) => a.status === 'unseen').map((a) => a.key) : pos.slice(1);
+    const keys = pos[1] === 'all' ? t.record.assumptions.filter((a) => a.status !== 'overturned').map((a) => a.key) : pos.slice(1);
     if (!keys.length) die('which assumption? give A1, A2 ... or "all"');
+    let tail = '';
     for (const k of keys) {
       const a = T.findKeyed(t.record, 'assumptions', k);
-      a.status = status;
-      a.sub.push(`${status === 'confirmed' ? 'Confirmed' : 'Overturned'} by ${who(opt)}, ${today()}${opt.note ? `: ${opt.note}` : ''}`);
-      B.log(board, t.id, 'assumption-' + status, { key: a.key });
+      if (a.status === 'overturned') die(`${t.id} ${a.key} is already overturned`);
+      a.status = 'overturned';
+      a.sub.push(`Overturned by ${who(opt)}, ${today()}${opt.note ? `: ${opt.note}` : ''}`);
+      B.log(board, t.id, 'assumption-overturned', { key: a.key });
+      const f = T.addKeyed(t.record, 'followups', 'open', `Overturned ${a.key}: ${a.text}${opt.note ? ` — the owner: ${opt.note}` : ''}`.slice(0, 600));
+      tail += ` ${f.key} holds it until it is ticketed or declined.`;
     }
-    let tail = '';
-    if (status === 'overturned') {
-      for (const k of keys) {
-        const a = T.findKeyed(t.record, 'assumptions', k);
-        const f = T.addKeyed(t.record, 'followups', 'open', `Overturned ${a.key}: ${a.text}${opt.note ? ` — the owner: ${opt.note}` : ''}`.slice(0, 600));
-        tail += ` ${f.key} holds it until it is ticketed or declined.`;
-      }
-      tail += ` Create the ticket: \`${K()} new "<title>" --related ${t.id}\`, then \`${K()} followup ${t.id} ticketed <F>\`.`;
-    }
-    return `${t.id}: ${keys.join(', ')} ${status}.${tail}`;
+    tail += ` Create the ticket: \`${K()} new "<title>" --related ${t.id}\`, then \`${K()} followup ${t.id} ticketed <F>\`.`;
+    return `${t.id}: ${keys.join(', ')} overturned.${tail}`;
   });
 }
-
-export const confirm = (argv) => settleAssumption(argv, 'confirmed');
-export const overturn = (argv) => settleAssumption(argv, 'overturned');
 
 export function decide(argv) {
   const { pos } = parseArgs(argv);

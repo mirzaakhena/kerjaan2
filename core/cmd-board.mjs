@@ -231,7 +231,6 @@ export function badges(board, t) {
   const b = {};
   const count = (key, st) => t.record[key].filter((e) => st.includes(e.status)).length;
   if (count('questions', ['open', 'blocking'])) b.questions = count('questions', ['open', 'blocking']);
-  if (count('assumptions', ['unseen'])) b.assumptions = count('assumptions', ['unseen']);
   if (count('manual', ['waiting'])) b.manual = count('manual', ['waiting']);
   if (count('followups', ['open'])) b.followups = count('followups', ['open']);
   if (B.isPassed(board, t)) b.unmerged = true;
@@ -242,7 +241,6 @@ function badgeText(board, t) {
   const b = badges(board, t);
   const parts = [];
   if (b.questions) parts.push(`?${b.questions} question`);
-  if (b.assumptions) parts.push(`≈${b.assumptions} assumption`);
   if (b.manual) parts.push(`✋${b.manual} manual`);
   if (b.unmerged) parts.push('⚠ passed, not merged');
   return parts.length ? `   [${parts.join(', ')}]` : '';
@@ -348,7 +346,7 @@ export function inboxItems(board) {
     if (t.status === 'cancel') continue;
     const add = (kind, key, text) => items.push({ kind, id: t.id, title: t.title, status: t.status, key, text });
     for (const q of t.record.questions) if (q.status !== 'answered') add(q.status === 'blocking' ? 'blocking question' : 'question', q.key, q.text);
-    for (const a of t.record.assumptions) if (a.status === 'unseen' && ['review', 'done'].includes(t.status)) add('assumption', a.key, a.text);
+    // No assumption waits for the owner: a business one is told when its ticket lands.
     for (const m of t.record.manual) if (m.status === 'waiting' && t.status === 'done') add('manual check', m.key, [m.text, ...m.sub.filter((l) => !/^(Checked|Failed) by /.test(l))].join('\n         '));
     for (const f of t.record.followups) if (f.status === 'open' && t.status === 'done') add('follow-up', f.key, f.text);
     const st = B.getState(board, t.id);
@@ -367,7 +365,7 @@ export function inboxItems(board) {
   return items;
 }
 
-const KIND_ORDER = ['blocking question', 'contract changed', 'stopped', 'stuck', 'test timeout', 'rejected twice', 'not merged', 'question', 'manual check', 'assumption', 'follow-up'];
+const KIND_ORDER = ['blocking question', 'contract changed', 'stopped', 'stuck', 'test timeout', 'rejected twice', 'not merged', 'question', 'manual check', 'follow-up'];
 
 export function inbox() {
   const board = B.openBoard();

@@ -67,8 +67,12 @@ others. You never talk to the owner and never touch code.
      understood without reading the ticket; terms defined.
      Many small questions now are cheap; one in the middle of the night
      stops a ticket. Record an assumption instead
-     (`{k2} assume <id> "..." --why "..." --undo "..."`) only for what the
-     project's own conventions already settle.
+     (`{k2} assume <id> "..." --business|--technical --why "..." --undo "..."`)
+     only for what the project's own conventions already settle.
+     `--business` touches what users see or go through, money, or the
+     service's rules (dates shown in WIB): the owner is told when it lands.
+     `--technical` is how it is built (one table per entity): only the
+     reviewer reads it.
      A `Done when` line only a person can check gets the `(owner)` mark; say
      so in your report if you added one.
 3. Propose an order: groundwork first, then what holds others up, never
