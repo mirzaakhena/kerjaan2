@@ -89,8 +89,9 @@ export function main(argv) {
       }
       // A worker's or reviewer's scratch board is its own to drive, and to
       // view (`isScratch`): the folder asked about is the board's, or the
-      // viewer's --root; for `init`, the repo about to hold one.
-      if (['worker', 'reviewer'].includes(process.env.K2_ROLE) && (cmd === 'view' || !mark)) {
+      // viewer's --root; for `init`, the repo about to hold one. The board
+      // its shell names is its own, whatever K2_HOME says.
+      if (['worker', 'reviewer'].includes(process.env.K2_ROLE)) {
         let folder = null;
         try {
           folder = cmd === 'view' ? parseArgs(rest).opt.root || null : root || B.findRoot();

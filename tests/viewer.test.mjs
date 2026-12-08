@@ -3494,6 +3494,6 @@ test('a worker or reviewer may view a scratch board in the temporary folder, on 
   refused('the planner', ['--root', scratch], as('planner'));
   // Its shell names the board it was sent to, though K2_HOME now points elsewhere.
   const { boardMark } = await import('../core/roles.mjs');
-  const x = spawnSync('sh', ['-c', `export K2_ROLE=worker K2_AGENT=a-1 K2_BOARD=${boardMark(own.dir)} K2_HOME='${scratch}/coba'; "$K" view --port 0 --root '${path.dirname(own.dir)}'; exit $?`], { cwd: own.dir, encoding: 'utf8', timeout: 15000, env: { ...cleanEnv(), K: K2 } });
+  const x = spawnSync('sh', ['-c', `export K2_ROLE=worker K2_AGENT=a-1 K2_BOARD=${boardMark(own.dir)} K2_HOME='${scratch}/coba'; "$K" view --port 0 --root '${path.dirname(own.dir)}' & P=$!; sleep 3; if kill -0 $P 2>/dev/null; then kill $P; exit 0; fi; wait $P; exit $?`], { cwd: own.dir, encoding: 'utf8', timeout: 15000, env: { ...cleanEnv(), K: K2 } });
   assert.equal(x.status, 6, `the folder holding the board its shell names: ${x.stdout}${x.stderr}`);
 });
