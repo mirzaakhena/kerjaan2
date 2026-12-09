@@ -26,7 +26,12 @@ halaman masih tersambung ke papan tetap ada.
 
 ## Done when
 
-- [ ] Kepala halaman papan tidak lagi menampilkan jam, di proyek mana pun.
-- [ ] Titik tanda tersambung tetap tampil dan tetap berubah saat sambungan putus atau pulih.
-- [ ] Hitungan waktu lain di halaman (lama agen di langkahnya, jam putar ulang) tetap berjalan.
-- [ ] Seluruh tes lulus.
+- [x] Kepala halaman papan tidak lagi menampilkan jam, di proyek mana pun.
+- [x] Titik tanda tersambung tetap tampil dan tetap berubah saat sambungan putus atau pulih.
+- [x] Hitungan waktu lain di halaman (lama agen di langkahnya, jam putar ulang) tetap berjalan.
+- [x] Seluruh tes lulus.
+
+<!-- k2:record — written by k2 only; do not edit by hand -->
+
+## Handoff
+Jam dinding (span#clock) di kepala halaman papan dan kode yang mengisinya di tick() dibuang dari viewer/web/app.js. Titik tersambung (.dot blink/off) tetap. Hitungan lama agen ([data-clock]) dan jam putar ulang (#r-clock) tidak diubah. Satu tes baru di tests/viewer.test.mjs memeriksa sumbernya. Jangan menambah lagi elemen #clock di kepala.

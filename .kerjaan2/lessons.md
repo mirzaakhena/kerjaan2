@@ -21,3 +21,4 @@ What earlier tickets learned about this project. Newest last; a lesson leaves on
 - Sesi claude -p yang dijalankan dari shell worker mewarisi K2_ROLE lewat baris perintah leluhur: hook session-start plugin ditolak di sesi itu, jadi uji pemicu skill hanya mengukur deskripsi.
 - Tes yang menjalankan node --test di dalam suite harus membuang NODE_TEST_CONTEXT dari env: tanpa itu keluarannya bukan TAP melainkan format untuk proses induk.
 - Asumsi tentang apa yang pemilik lihat di halaman (kotak pengganti, keluaran mana jadi kotak) dicatat business, bukan technical; angka di halaman dibandingkan dalam satuan yang sama.
+- Pilihan tampilan yang diingat per run (buka/lipat) harus dihapus juga saat run baru dimulai di halaman yang tidak melihat run sebelumnya berjalan; uji dengan membuka laci setelah run selesai lalu memulai run baru.

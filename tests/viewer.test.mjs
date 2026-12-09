@@ -3875,3 +3875,10 @@ test('a run of submit, and one of the merge, are named on the tests pane; the ca
   assert.match(code, /tests: \['Tests', paneTests\]/);
   assert.match(fs.readFileSync(path.join(path.dirname(K2), '..', 'viewer', 'web', 'index.html'), 'utf8'), /<script src="\/assets\/tests\.js"><\/script>\n<script src="\/assets\/app\.js">/);
 });
+
+test('the board header shows the connection dot but no wall clock', () => {
+  const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'viewer', 'web', 'app.js'), 'utf8');
+  assert.doesNotMatch(src, /id="clock"/);
+  assert.match(src, /class="dot \$\{connected \? 'blink' : 'off'\}"/);
+  assert.match(src, /\[data-clock\]/);
+});

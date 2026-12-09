@@ -130,7 +130,7 @@
         <span class="ro" title="tickets in flight that take a place, of max_parallel"><span>places</span><b>${D.places.used}<small>/${D.places.max}</small></b></span>
         <span class="ro need"><span>need you</span><b>${D.inbox.length}</b></span>
         ${projects.length > 1 ? `<div class="pick"><button class="field" id="project" aria-haspopup="true" aria-expanded="${picking}" title="${esc(D.project)}"><span>${esc(D.project)}</span><i class="caret" aria-hidden="true"></i></button>${picking ? pickList() : ''}</div>` : ''}
-        <span class="live"><span class="dot ${connected ? 'blink' : 'off'}"></span><span id="clock"></span></span>
+        <span class="live"><span class="dot ${connected ? 'blink' : 'off'}"></span></span>
       </div>`;
   }
 
@@ -672,8 +672,6 @@
       el.lastElementChild.textContent = dur(quiet);
       el.className = `q ${quiet >= 300000 ? 'bad' : quiet >= 60000 ? 'warn' : 'ok'}`;
     }
-    const c = $('#clock');
-    if (c) { const d = new Date(n); c.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }
   }
 
   // ----- loading and following -----
