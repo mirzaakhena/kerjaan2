@@ -81,11 +81,15 @@
 
   // ----- top bar -----
   let projects = [];
-  // The project picker: a button that opens a list of every board, one radio each.
+  // Archived boards are remembered by this browser, never on a board (see archive.js).
+  const AR = window.K2Archive;
+  const store = () => { try { return window.localStorage; } catch { return null; } };
+  let archived = AR.load(store());
+  // The project picker: a button that opens a list of the active boards, one radio each.
   // The list is drawn with the top bar, so it keeps its scroll across a redraw.
   let picking = false;
   const where = (p) => (p.path && p.path !== p.name && p.path !== '.' ? `<span class="where">${esc(p.path)}</span>` : '');
-  const pickList = () => `<div class="pick-list" id="pick-list" role="radiogroup" aria-label="Projects">${projects.map((p) => `<label class="pick-row">
+  const pickList = () => `<div class="pick-list" id="pick-list" role="radiogroup" aria-label="Projects">${AR.pickable(projects, archived).map((p) => `<label class="pick-row">
       <input type="radio" name="pick-project" value="${esc(p.name)}" ${p.name === D.project ? 'checked' : ''}>
       <span class="pick-name">${esc(p.name)}${where(p)}</span>
       ${p.running ? `<span class="badge good">${p.running} running</span>` : ''}${p.needs ? `<span class="badge">${p.needs} need you</span>` : ''}</label>`).join('')}</div>`;
@@ -129,7 +133,7 @@
         <span class="ro run" title="agents at work now"><span>running</span><b>${running().length + (D.live.planner ? 1 : 0)}</b></span>
         <span class="ro" title="tickets in flight that take a place, of max_parallel"><span>places</span><b>${D.places.used}<small>/${D.places.max}</small></b></span>
         <span class="ro need"><span>need you</span><b>${D.inbox.length}</b></span>
-        ${projects.length > 1 ? `<div class="pick"><button class="field" id="project" aria-haspopup="true" aria-expanded="${picking}" title="${esc(D.project)}"><span>${esc(D.project)}</span><i class="caret" aria-hidden="true"></i></button>${picking ? pickList() : ''}</div>` : ''}
+        ${AR.picker(projects, archived, D.project) ? `<div class="pick"><button class="field" id="project" aria-haspopup="true" aria-expanded="${picking}" title="${esc(D.project)}"><span>${esc(D.project)}</span><i class="caret" aria-hidden="true"></i></button>${picking ? pickList() : ''}</div>` : ''}
         <span class="live"><span class="dot ${connected ? 'blink' : 'off'}"></span></span>
       </div>`;
   }
@@ -456,12 +460,24 @@
   }
 
   // ----- home -----
+  // Two tabs, Active and Archived; the one open is in the address (?tab=archived).
+  let homeTab = AR.tabOf(location.search);
+  const HOME_TABS = [['active', 'Active'], ['archived', 'Archived']];
   function viewHome() {
     if (!projects.length) return `<div class="home"><p class="note">No board under this folder yet. A project appears here as soon as <code>k2 init</code> makes its board.</p></div>`;
-    return `<div class="home"><h2>Boards</h2><div class="projects">${projects.map((p) => `<a class="project" href="/p/${encodeURIComponent(p.name)}/">
-        <div class="name">${esc(p.name)}${p.path && p.path !== p.name && p.path !== '.' ? `<span class="where">${esc(p.path)}</span>` : ''}${p.running ? `<span class="badge good">${p.running} running</span>` : ''}${p.needs ? `<span class="badge">${p.needs} need you</span>` : ''}</div>
+    const shown = AR.split(projects, archived)[homeTab];
+    const action = homeTab === 'archived' ? 'Unarchive' : 'Archive';
+    const tabs = `<nav class="tabs home-tabs" role="tablist">${HOME_TABS.map(([k, label]) => `<button class="tab" role="tab" aria-selected="${homeTab === k}" data-home-tab="${k}">${label}</button>`).join('')}</nav>`;
+    const empty = homeTab === 'archived' ? '<p class="note">No archived projects yet.</p>' : '<p class="note">Every project is archived. See the <b>Archived</b> tab.</p>';
+    return `<div class="home"><h2>Boards</h2>${tabs}${!shown.length ? empty : `<div class="projects">${shown.map((p) => `<a class="project" href="/p/${encodeURIComponent(p.name)}/">
+        <div class="name">${esc(p.name)}${p.path && p.path !== p.name && p.path !== '.' ? `<span class="where">${esc(p.path)}</span>` : ''}${p.running ? `<span class="badge good">${p.running} running</span>` : ''}${p.needs ? `<span class="badge">${p.needs} need you</span>` : ''}<button type="button" class="archive" data-archive="${esc(p.name)}" title="${action} ${esc(p.name)}">${action}</button></div>
         ${p.error ? `<p class="err">${esc(p.error)}</p>` : `<div class="counts">${STATUSES.map((s) => `<span data-s="${s}"><i></i>${s.replace('_', ' ')} ${p.counts[s]}</span>`).join('')}</div>`}
-      </a>`).join('')}</div></div>`;
+      </a>`).join('')}</div>`}</div>`;
+  }
+  function setArchived(name) {
+    if (archived.has(name)) archived.delete(name); else archived.add(name);
+    AR.save(store(), archived);
+    render();
   }
 
   // ----- the ticket drawer -----
@@ -714,6 +730,11 @@
     const row = e.target.closest('.pick-row');
     if (picking && (!row || row.querySelector('input').value === PROJECT)) setPicking(false);
     if (row) return;
+    // The button sits on the project's card, a link: it moves the card, it does not open the board.
+    const ar = e.target.closest('[data-archive]');
+    if (ar) { e.preventDefault(); setArchived(ar.dataset.archive); return; }
+    const ht = e.target.closest('[data-home-tab]');
+    if (ht) { homeTab = ht.dataset.homeTab; history.replaceState(null, '', AR.urlOf(homeTab)); render(); return; }
     const open = e.target.closest('[data-open]');
     if (open) { e.preventDefault(); go({ ticket: open.dataset.open, pane: open.dataset.pane || 'contract' }); openDrawer(); return; }
     if (e.target.closest('[data-close]')) { go({ ticket: null }); openDrawer(); return; }
@@ -779,6 +800,12 @@
     location.href = `/p/${encodeURIComponent(e.target.value)}/${ui.tab !== 'board' ? `?tab=${ui.tab}` : ''}`;
   });
   window.addEventListener('resize', () => { if (picking) placePick(); });
+  // Another tab of this browser archived or brought back a project.
+  window.addEventListener('storage', (e) => {
+    if (e.key !== AR.KEY && e.key !== null) return;
+    archived = AR.load(store());
+    if (PROJECT) { renderTop(); tick(); } else render();
+  });
 
   setInterval(tick, 1000);
   if (PROJECT) {
