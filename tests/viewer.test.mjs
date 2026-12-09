@@ -3641,6 +3641,57 @@ describe('buku besar', () => {
   assert.deepEqual(half.groups.at(-1).tests.map((t) => `${t.name}:${t.status}`), ['lulus:pass', 'gagal:running']);
 });
 
+test('groups in the tests pane are folded to a line with a bar, open by a click, and open by themselves where a test failed', () => {
+  const page = testsPage();
+  const T = (name, status) => ({ name, status, ms: 1, error: status === 'fail' ? 'pecah' : null });
+  const view = (groups) => {
+    const c = { pass: 0, fail: 0, skip: 0, todo: 0 };
+    for (const g of groups) for (const t of g.tests) if (c[t.status] !== undefined) c[t.status] += 1;
+    return { tap: true, plan: null, bailed: null, counts: c, groups };
+  };
+  const run = (groups, running = false) => ({ kind: 'test', running, since: 1, lastOutput: 1, result: running ? null : { at: 2, exit: 0, timedOut: false, seconds: 1 }, tail: [], output: view(groups) });
+  const groupOf = (html, key) => { const i = html.indexOf(`data-tgroup="${key}"`); assert.ok(i > 0, key); return html.slice(html.lastIndexOf('<details', i), html.indexOf('</details>', i)); };
+  const barOf = (g) => g.match(/<span class="tbar"[^>]*>(.*?)<\/span>/)[1];
+  // One big group, as most suites are: 2,000 tests outside any describe, all passed.
+  const big = run([{ name: '', error: null, tests: Array.from({ length: 2000 }, (_, i) => T(`t${i}`, 'pass')) }]);
+  let html = page.paneHtml({ runs: [big] }, {});
+  let g = groupOf(html, 'test:0');
+  assert.match(g.slice(0, 400), /^<details class="tgroup" data-tgroup="test:0"><summary data-newest><h4>Outside any group<span class="n">2000<\/span><\/h4><span class="tbar" role="img" aria-label="2000 passed, 0 failed, 0 skipped"/, 'folded: one line with name, count and bar');
+  assert.equal(barOf(g), '<i class="pass" style="flex-grow:2000"></i>');
+  // Opened by a click (the page remembers it), then folded again.
+  assert.match(page.paneHtml({ runs: [big] }, { groupOpen: { 'test:0': true } }), /<details class="tgroup" data-tgroup="test:0" open>/);
+  assert.match(page.paneHtml({ runs: [big] }, { groupOpen: { 'test:0': false } }), /<details class="tgroup" data-tgroup="test:0">/);
+  // Several groups: a failed test opens its own group, a group that failed itself opens too, the rest stay folded.
+  const many = run([
+    { name: 'kas', error: null, tests: [T('a', 'pass'), T('b', 'fail'), T('c', 'pass'), T('d', 'skip'), T('e', 'todo')] },
+    { name: 'laporan', error: null, tests: [T('f', 'pass'), T('g', 'pass')] },
+    { name: 'impor', error: 'hook before gagal', tests: [T('h', 'pass')] },
+  ]);
+  html = page.paneHtml({ runs: [many] }, {});
+  assert.match(groupOf(html, 'test:0'), /^<details class="tgroup" data-tgroup="test:0" open>/);
+  assert.match(groupOf(html, 'test:1'), /^<details class="tgroup" data-tgroup="test:1">/);
+  assert.match(groupOf(html, 'test:2'), /^<details class="tgroup" data-tgroup="test:2" open>.*group failed/);
+  assert.equal(barOf(groupOf(html, 'test:0')), '<i class="pass" style="flex-grow:2"></i><i class="fail" style="flex-grow:1"></i><i class="skip" style="flex-grow:2"></i>', 'each colour as long as its count');
+  assert.equal(barOf(groupOf(html, 'test:1')), '<i class="pass" style="flex-grow:2"></i>');
+  // The reader's choice wins over a failure, and stays when the pane is drawn again.
+  html = page.paneHtml({ runs: [many] }, { groupOpen: { 'test:0': false, 'test:1': true } });
+  assert.match(groupOf(html, 'test:0'), /^<details class="tgroup" data-tgroup="test:0">/);
+  assert.match(groupOf(html, 'test:1'), /^<details class="tgroup" data-tgroup="test:1" open>/);
+  // The failed panel stays on top, its test names its box.
+  assert.ok(html.indexOf('data-tfails') < html.indexOf('data-tgroup'));
+  assert.match(html, /<button class="linkish" data-tbox="test:0:1">kas › <b>b<\/b><\/button>/);
+  // While it runs, an open group keeps the newest box for following; its bar marks the test under way.
+  const going = run([{ name: 'kas', error: null, tests: [T('a', 'pass'), T('b', 'fail')] }], true);
+  html = page.paneHtml({ runs: [going] }, {});
+  assert.match(html, /class="tbox running" data-tbox="test:0:2" data-newest/);
+  assert.doesNotMatch(html, /<summary data-newest/);
+  assert.equal(barOf(groupOf(html, 'test:0')), '<i class="pass" style="flex-grow:1"></i><i class="fail" style="flex-grow:1"></i><i class="running"></i>');
+  // The page wires it: a click on a group line is remembered, a failed test opens its group.
+  const code = fs.readFileSync(path.join(path.dirname(K2), '..', 'viewer', 'web', 'app.js'), 'utf8');
+  assert.match(code, /TS\.groupOpen\[g\.dataset\.tgroup\] = !g\.open/);
+  assert.match(code, /if \(fromList\) \{ TS\.follow = false; TS\.groupOpen\[key\.split\(':'\)\.slice\(0, 2\)\.join\(':'\)\] = true; \}/);
+});
+
 test('TAP from another runner: no Subtest lines, children before their parent, SKIP with no name; and output that is not TAP', () => {
   const v = readTap('1..3\nok 1 - satu\n    ok 1 - dalam\n    not ok 2 - rusak\n      ---\n      message: pecah\n      ...\n    1..2\nnot ok 2 - induk\nok 3 # SKIP tidak di sini\n');
   assert.equal(v.plan, null, 'a plan beside nested tests counts the top level only');
@@ -3680,7 +3731,9 @@ next();
   assert.deepEqual(first.output.groups.map((g) => [g.name, g.tests.map((t) => `${t.name}:${t.status}`)]), [['kas', ['saldo awal:pass']]]);
   let html = page.paneHtml({ runs: [first] }, {});
   assert.match(html, /class="tbox pass" data-tbox="test:0:0"/);
-  assert.match(html, /class="tbox running" data-tbox="test:0:1" data-newest/, 'one box stands for the test under way');
+  assert.match(html, /class="tbox running" data-tbox="test:0:1"/, 'one box stands for the test under way');
+  assert.match(html, /<details class="tgroup" data-tgroup="test:0"><summary data-newest><h4>kas/, 'folded, the group line stands for the newest box');
+  assert.match(html, /<span class="tbar" role="img" aria-label="1 passed, 0 failed, 0 skipped, one under way"[^>]*><i class="pass" style="flex-grow:1"><\/i><i class="running"><\/i><\/span>/, 'its bar runs');
   assert.match(html, /<h4>kas<span class="n">1<\/span>/, 'the box under way is not counted as reported');
   assert.match(html, /data-since="\d+/);
   assert.match(html, /data-quiet="\d+/);

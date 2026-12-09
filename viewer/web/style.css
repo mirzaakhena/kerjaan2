@@ -253,7 +253,13 @@ tr.day td { font-weight: 600; background: var(--sunk); font-size: 12.5px; paddin
 .tfails summary { cursor: pointer; margin: 0; font-size: 13px; font-weight: 600; color: var(--bad) } .tfails summary:hover { text-decoration: underline } .tfails:not([open]) summary { margin: 0 }
 .tfails h4, .tgroup h4 { margin: 0; font-size: 13px; font-weight: 600 } .tfails h4 { color: var(--bad) }
 .tfail { font-size: 13.5px } .tfail > * + * { margin-top: 4px } .tfail pre { max-height: 200px; background: var(--panel) }
-.tgroup > * + * { margin-top: 6px } .tgroup h4 { color: var(--muted); overflow-wrap: anywhere } .tgroup h4 .n { font: 11px var(--mono); margin-left: 6px }
+.tgroup > * + * { margin-top: 6px } .tgroup h4 { color: var(--muted); overflow-wrap: anywhere; min-width: 0 } .tgroup h4 .n { font: 11px var(--mono); margin-left: 6px }
+.tgroup > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none } .tgroup > summary::-webkit-details-marker { display: none }
+.tgroup > summary::before { content: ''; flex: none; width: 0; height: 0; margin: 0 2px; border-style: solid; border-width: 5px 0 5px 7px; border-color: transparent transparent transparent var(--muted); transition: transform .15s } .tgroup[open] > summary::before { transform: rotate(90deg) }
+.tgroup > summary:hover h4 { color: var(--ink) }
+.tbar { display: flex; flex: 1 1 120px; max-width: 260px; height: 8px; margin-left: auto; border-radius: 4px; overflow: hidden; background: var(--sunk) }
+.tbar i { flex: 1 1 0; min-width: 3px } .tbar .pass { background: var(--ok) } .tbar .fail { background: var(--bad) } .tbar .skip { background: var(--faint) }
+.tbar .running { flex: 0 0 8px; background: var(--accent); animation: blink 1s ease-in-out infinite }
 .tboxes { display: flex; flex-wrap: wrap; gap: 3px }
 .tbox { width: 14px; height: 14px; padding: 0; border: 0; border-radius: 2px; background: var(--faint) }
 .tbox.pass { background: var(--ok) } .tbox.fail { background: var(--bad) } .tbox.skip, .tbox.todo { background: transparent; box-shadow: inset 0 0 0 1.5px var(--faint) }
@@ -262,7 +268,7 @@ tr.day td { font-weight: 600; background: var(--sunk); font-size: 12.5px; paddin
 .tdetail { border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; background: var(--panel); font-size: 14px } .tdetail > * + * { margin-top: 4px }
 .trawd summary { cursor: pointer; font-size: 13px; color: var(--muted) } .trawd pre { margin-top: 6px }
 .tfollow { position: absolute; right: 22px; bottom: 16px; z-index: 2; border: 1px solid var(--accent); background: var(--panel); color: var(--accent); border-radius: 999px; padding: 4px 12px; font-size: 13px; box-shadow: var(--shadow) }
-@media (prefers-reduced-motion: reduce) { .tglyph i, .tbox.running { animation: none } }
+@media (prefers-reduced-motion: reduce) { .tglyph i, .tbox.running, .tbar .running { animation: none } }
 
 @media (max-width: 1100px), (max-height: 560px) {
   body { height: auto; overflow: visible } #view { display: block } #view > * { margin-bottom: 12px }
