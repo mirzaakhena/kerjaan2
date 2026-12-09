@@ -557,8 +557,8 @@
     }).join('')}</ol></div>`;
   }
   // ----- the tests pane: asked once a second while it is open -----
-  let TS = null; // { id, data, sel, saw, seen, rawOpen, follow }
-  const testsFresh = (id) => ({ id, data: null, sel: null, saw: {}, seen: {}, rawOpen: {}, follow: true });
+  let TS = null; // { id, data, sel, saw, seen, rawOpen, foldShut, follow }
+  const testsFresh = (id) => ({ id, data: null, sel: null, saw: {}, seen: {}, rawOpen: {}, foldShut: {}, follow: true });
   const paneTests = (t) => {
     if (!TS || TS.id !== t.id) TS = testsFresh(t.id);
     return `<div class="drawer-body tests-body" id="tests-body">${window.K2Tests.paneHtml(TS.data, TS)}</div><button class="tfollow" id="t-follow" ${TS.follow || !TS.data?.runs?.some((r) => r.running) ? 'hidden' : ''}>↓ Follow the newest test</button>`;
@@ -582,6 +582,7 @@
     const body = $('#tests-body');
     if (!body || !TS) return;
     for (const d of body.querySelectorAll('[data-traw]')) TS.rawOpen[d.dataset.traw] = d.open;
+    for (const d of body.querySelectorAll('[data-tfold]')) TS.foldShut[d.dataset.tfold] = !d.open;
     const top = body.scrollTop;
     body.innerHTML = window.K2Tests.paneHtml(TS.data, TS);
     body.scrollTop = top;

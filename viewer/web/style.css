@@ -250,6 +250,7 @@ tr.day td { font-weight: 600; background: var(--sunk); font-size: 12.5px; paddin
 .tc { display: inline-flex; gap: 5px; align-items: center } .tc i { width: 9px; height: 9px; border-radius: 2px; background: var(--faint) }
 .tc.pass i { background: var(--ok) } .tc.fail i { background: var(--bad) } .tc.skip i, .tc.todo i { background: var(--faint) } .tc.running i { background: var(--accent) }
 .tfails { border: 1px solid var(--bad); background: var(--bad-bg); border-radius: 8px; padding: 8px 11px } .tfails > * + * { margin-top: 8px }
+.tfails summary { cursor: pointer; margin: 0; font-size: 13px; font-weight: 600; color: var(--bad) } .tfails summary:hover { text-decoration: underline } .tfails:not([open]) summary { margin: 0 }
 .tfails h4, .tgroup h4 { margin: 0; font-size: 13px; font-weight: 600 } .tfails h4 { color: var(--bad) }
 .tfail { font-size: 13.5px } .tfail > * + * { margin-top: 4px } .tfail pre { max-height: 200px; background: var(--panel) }
 .tgroup > * + * { margin-top: 6px } .tgroup h4 { color: var(--muted); overflow-wrap: anywhere } .tgroup h4 .n { font: 11px var(--mono); margin-left: 6px }
