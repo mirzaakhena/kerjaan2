@@ -557,8 +557,8 @@
     }).join('')}</ol></div>`;
   }
   // ----- the tests pane: asked once a second while it is open -----
-  let TS = null; // { id, data, sel, saw, seen, rawOpen, foldShut, groupOpen, follow }
-  const testsFresh = (id) => ({ id, data: null, sel: null, saw: {}, seen: {}, rawOpen: {}, foldShut: {}, groupOpen: {}, follow: true });
+  let TS = null; // { id, data, sel, saw, seen, rawOpen, foldShut, groupOpen, mark, follow }
+  const testsFresh = (id) => ({ id, data: null, sel: null, saw: {}, seen: {}, rawOpen: {}, foldShut: {}, groupOpen: {}, mark: {}, follow: true });
   const paneTests = (t) => {
     if (!TS || TS.id !== t.id) TS = testsFresh(t.id);
     return `<div class="drawer-body tests-body" id="tests-body">${window.K2Tests.paneHtml(TS.data, TS)}</div><button class="tfollow" id="t-follow" ${TS.follow || !TS.data?.runs?.some((r) => r.running) ? 'hidden' : ''}>↓ Follow the newest test</button>`;
@@ -572,13 +572,9 @@
     api(`/api/p/${encodeURIComponent(PROJECT)}/tests/${id}`).then((d) => {
       if (!TS || TS.id !== id) return;
       TS.data = d;
-      for (const r of d.runs) {
-        if (!r.running) continue;
-        // A new run starts with its groups as they come: folded, or open where a test failed.
-        if (TS.saw[r.kind] && TS.saw[r.kind] !== r.since) for (const k of Object.keys(TS.groupOpen)) if (k.startsWith(`${r.kind}:`)) delete TS.groupOpen[k];
-        TS.saw[r.kind] = r.since;
-        if (r.output?.tap) TS.seen[r.kind] = r.output;
-      }
+      for (const r of d.runs) if (r.running) { TS.saw[r.kind] = r.since; if (r.output?.tap) TS.seen[r.kind] = r.output; }
+      // Another run starts with its groups as they come: folded, or open where a test failed.
+      window.K2Tests.carry(TS, d.runs);
       paintTests();
     }).catch((e) => { if (TS && TS.id === id) { TS.data = { error: e.message }; paintTests(); } }).finally(() => { testsAsking = false; });
   }

@@ -3686,9 +3686,29 @@ test('groups in the tests pane are folded to a line with a bar, open by a click,
   assert.match(html, /class="tbox running" data-tbox="test:0:2" data-newest/);
   assert.doesNotMatch(html, /<summary data-newest/);
   assert.equal(barOf(groupOf(html, 'test:0')), '<i class="pass" style="flex-grow:1"></i><i class="fail" style="flex-grow:1"></i><i class="running"></i>');
+  // The reader's choices belong to one run: they stay while it runs and when it ends, and go when another run is shown.
+  const ended = (at) => ({ kind: 'test', running: false, since: null, result: { at } });
+  const live = (since) => ({ kind: 'test', running: true, since, result: null });
+  const st = { groupOpen: {} };
+  page.carry(st, [ended(1000)]);
+  st.groupOpen['test:2'] = false; // the drawer opened after the run ended; the reader folds a failed group
+  st.groupOpen['own:0'] = true;
+  page.carry(st, [ended(1000)]);
+  assert.deepEqual(st.groupOpen, { 'test:2': false, 'own:0': true }, 'drawn again: the choice stays');
+  page.carry(st, [live(5000)]);
+  assert.deepEqual(st.groupOpen, { 'own:0': true }, 'a new run of the same kind: its groups start fresh, other kinds keep theirs');
+  assert.match(page.paneHtml({ runs: [{ ...many, running: true, since: 5000 }] }, st), /data-tgroup="test:0" open>/, 'a failed group opens by itself in the new run');
+  st.groupOpen['test:1'] = true;
+  page.carry(st, [live(5000)]);
+  page.carry(st, [{ kind: 'test', running: false, since: null, result: null }]);
+  page.carry(st, [ended(9000)]);
+  assert.equal(st.groupOpen['test:1'], true, 'the run seen running ends: the same run, the choice stays');
+  page.carry(st, [ended(20000)]);
+  assert.equal(st.groupOpen['test:1'], undefined, 'another run that started and ended between two looks');
   // The page wires it: a click on a group line is remembered, a failed test opens its group.
   const code = fs.readFileSync(path.join(path.dirname(K2), '..', 'viewer', 'web', 'app.js'), 'utf8');
   assert.match(code, /TS\.groupOpen\[g\.dataset\.tgroup\] = !g\.open/);
+  assert.match(code, /window\.K2Tests\.carry\(TS, d\.runs\)/);
   assert.match(code, /if \(fromList\) \{ TS\.follow = false; TS\.groupOpen\[key\.split\(':'\)\.slice\(0, 2\)\.join\(':'\)\] = true; \}/);
 });
 

@@ -126,6 +126,24 @@
       </section>`;
   }
 
+  // The groups the reader opened or folded belong to one run: when the run
+  // shown for a kind is another one, its choices go. A run is named by its
+  // start while it runs and by its end once it ended; the end of the run the
+  // page saw start is the same run. A run that ended with no result recorded
+  // yet changes nothing. Updates `state.mark` and `state.groupOpen` in place.
+  function carry(state, runs) {
+    state.mark ||= {};
+    state.groupOpen ||= {};
+    for (const r of runs) {
+      if (!r.running && !r.result) continue;
+      const next = r.running ? `s${r.since}` : `e${r.result.at}`;
+      const prev = state.mark[r.kind];
+      const same = prev === next || (prev?.[0] === 's' && next[0] === 'e' && r.result.at >= Number(prev.slice(1)) - 2000);
+      if (prev && !same) for (const k of Object.keys(state.groupOpen)) if (k.startsWith(`${r.kind}:`)) delete state.groupOpen[k];
+      state.mark[r.kind] = next;
+    }
+  }
+
   // The whole pane. `state` holds what the page remembers: the box chosen,
   // the runs it saw running (kind -> since) and their last boxes, and the
   // groups the reader opened or folded (`kind:group` -> open).
@@ -139,5 +157,5 @@
     return runs.map((r) => runHtml(r, { sel: state.sel, sawSince: state.saw?.[r.kind], seen: state.seen?.[r.kind], rawOpen: state.rawOpen?.[r.kind], foldShut: state.foldShut?.[r.kind], groupOpen: state.groupOpen })).join('');
   }
 
-  root.K2Tests = { paneHtml, runHtml, outcome, resultOf, label };
+  root.K2Tests = { paneHtml, runHtml, outcome, resultOf, label, carry };
 })(typeof window !== 'undefined' ? window : globalThis);
