@@ -130,15 +130,20 @@
   // shown for a kind is another one, its choices go. A run is named by its
   // start while it runs and by its end once it ended; the end of the run the
   // page saw start is the same run. A run that ended with no result recorded
-  // yet changes nothing. Updates `state.mark` and `state.groupOpen` in place.
+  // yet, or with a result older than the run last shown (the server says a
+  // run ended a moment before it records that run's result, and meanwhile
+  // shows the result before it), changes nothing. Updates `state.mark` and
+  // `state.groupOpen` in place.
   function carry(state, runs) {
     state.mark ||= {};
     state.groupOpen ||= {};
     for (const r of runs) {
       if (!r.running && !r.result) continue;
-      const next = r.running ? `s${r.since}` : `e${r.result.at}`;
       const prev = state.mark[r.kind];
-      const same = prev === next || (prev?.[0] === 's' && next[0] === 'e' && r.result.at >= Number(prev.slice(1)) - 2000);
+      const since = prev ? Number(prev.slice(1)) : 0;
+      if (!r.running && prev && r.result.at < since - 2000) continue;
+      const next = r.running ? `s${r.since}` : `e${r.result.at}`;
+      const same = prev === next || (prev?.[0] === 's' && next[0] === 'e');
       if (prev && !same) for (const k of Object.keys(state.groupOpen)) if (k.startsWith(`${r.kind}:`)) delete state.groupOpen[k];
       state.mark[r.kind] = next;
     }

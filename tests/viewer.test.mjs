@@ -3701,8 +3701,13 @@ test('groups in the tests pane are folded to a line with a bar, open by a click,
   st.groupOpen['test:1'] = true;
   page.carry(st, [live(5000)]);
   page.carry(st, [{ kind: 'test', running: false, since: null, result: null }]);
+  page.carry(st, [ended(1000)]);
+  assert.equal(st.groupOpen['test:1'], true, 'as the run ends, the server shows the result before it for a moment: nothing changes');
   page.carry(st, [ended(9000)]);
   assert.equal(st.groupOpen['test:1'], true, 'the run seen running ends: the same run, the choice stays');
+  page.carry(st, [ended(1000)]);
+  page.carry(st, [ended(9000)]);
+  assert.equal(st.groupOpen['test:1'], true, 'an older result again changes nothing either');
   page.carry(st, [ended(20000)]);
   assert.equal(st.groupOpen['test:1'], undefined, 'another run that started and ended between two looks');
   // The page wires it: a click on a group line is remembered, a failed test opens its group.
