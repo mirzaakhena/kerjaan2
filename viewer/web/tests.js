@@ -39,7 +39,21 @@
   // A box's name on the page: the kind of run, its group, its place in it.
   const keyOf = (kind, gi, ti) => `${kind}:${gi}:${ti}`;
 
-  function boxes(run, sel, foldShut) {
+  // A group's line while folded: how many of its tests passed, failed and
+  // were skipped, as one bar whose colours are as long as their counts, with
+  // the test under way marked at its end.
+  function bar(g) {
+    const n = { pass: 0, fail: 0, skip: 0, running: 0 };
+    for (const t of g.tests) n[t.status === 'todo' ? 'skip' : t.status] += 1;
+    const words = [`${n.pass} passed`, `${n.fail} failed`, `${n.skip} skipped`].concat(n.running ? ['one under way'] : []).join(', ');
+    const seg = (k) => (n[k] ? `<i class="${k}" style="flex-grow:${n[k]}"></i>` : '');
+    return `<span class="tbar" role="img" aria-label="${words}" title="${words}">${seg('pass')}${seg('fail')}${seg('skip')}${n.running ? '<i class="running"></i>' : ''}</span>`;
+  }
+
+  // Groups are folded unless one of their tests failed or the group itself
+  // did; a group the reader opened or folded stays as they left it
+  // (`groupOpen`, by the group's key).
+  function boxes(run, sel, foldShut, groupOpen = {}) {
     const v = run.output;
     const groups = v.groups.map((g) => ({ ...g, tests: g.tests.slice() }));
     // node:test says a test only when it ends: while the run goes on, one box
@@ -63,10 +77,14 @@
           ${f.t.error ? `<pre>${esc(f.t.error)}</pre>` : ''}</div>`).join('')}</details>`);
     }
     groups.forEach((g, gi) => {
-      let detail = '';
+      const gkey = `${run.kind}:${gi}`;
+      const failed = !!g.error || g.tests.some((t) => t.status === 'fail');
+      const open = groupOpen[gkey] ?? failed;
+      let detail = '', newestHere = false;
       const cells = g.tests.map((t, ti) => {
         const key = keyOf(run.kind, gi, ti);
         const newest = gi === lastG && ti === g.tests.length - 1;
+        if (newest) newestHere = true;
         const on = sel === key;
         if (on) {
           detail = `<div class="tdetail" data-tdetail="${key}">
@@ -76,9 +94,10 @@
             </div>`;
         }
         const name = t.name ?? 'the next test, not reported yet';
-        return `<button class="tbox ${t.status}${on ? ' on' : ''}" data-tbox="${key}"${newest ? ' data-newest' : ''} title="${esc(`${name} · ${STATUS[t.status]}`)}" aria-label="${esc(`${name}, ${STATUS[t.status]}`)}" aria-pressed="${on}"></button>`;
+        return `<button class="tbox ${t.status}${on ? ' on' : ''}" data-tbox="${key}"${newest && open ? ' data-newest' : ''} title="${esc(`${name} · ${STATUS[t.status]}`)}" aria-label="${esc(`${name}, ${STATUS[t.status]}`)}" aria-pressed="${on}"></button>`;
       }).join('');
-      parts.push(`<section class="tgroup"><h4>${esc(g.name || OUTSIDE)}<span class="n">${g.tests.filter((t) => t.status !== 'running').length}</span>${g.error ? ' <span class="badge bad">group failed</span>' : ''}</h4><div class="tboxes">${cells}</div>${detail}</section>`);
+      // Folded, the group's line stands for its newest box: following keeps it in view.
+      parts.push(`<details class="tgroup" data-tgroup="${gkey}"${open ? ' open' : ''}><summary${newestHere && !open ? ' data-newest' : ''}><h4>${esc(g.name || OUTSIDE)}<span class="n">${g.tests.filter((t) => t.status !== 'running').length}</span>${g.error ? ' <span class="badge bad">group failed</span>' : ''}</h4>${bar(g)}</summary><div class="tboxes">${cells}</div>${detail}</details>`);
     });
     return parts.join('');
   }
@@ -95,11 +114,11 @@
     const tap = run.output && run.output.tap;
     const raw = run.tail && run.tail.length ? `<pre class="traw">${esc(run.tail.join('\n'))}</pre>` : `<p class="dim">${run.running ? 'No output yet.' : run.kind === 'test' && res && res.exit === 0 ? 'A run that passed leaves no output behind.' : 'No output kept.'}</p>`;
     let body;
-    if (tap) body = boxes(run, opts.sel, opts.foldShut) + (run.tail?.length ? `<details class="trawd"${opts.rawOpen ? ' open' : ''} data-traw="${run.kind}"><summary>Raw output, last lines</summary>${raw}</details>` : '');
+    if (tap) body = boxes(run, opts.sel, opts.foldShut, opts.groupOpen) + (run.tail?.length ? `<details class="trawd"${opts.rawOpen ? ' open' : ''} data-traw="${run.kind}"><summary>Raw output, last lines</summary>${raw}</details>` : '');
     else if (run.running || run.tail?.length) body = `<p class="dim">${run.running ? 'Not TAP output: shown as it is.' : 'The output of this run, as it is.'}</p>${raw}`;
     else body = raw;
     // A passed run leaves no output: the boxes this page drew while it ran stay.
-    if (!run.running && !tap && opts.seen?.tap) body = boxes({ ...run, output: opts.seen }, opts.sel, opts.foldShut);
+    if (!run.running && !tap && opts.seen?.tap) body = boxes({ ...run, output: opts.seen }, opts.sel, opts.foldShut, opts.groupOpen);
     return `<section class="trun" data-trun="${run.kind}">
         <div class="thead"><h3>${esc(what)}</h3>${head}</div>
         ${command || cwd ? `<p class="cmd">$ ${esc(command || '')}${cwd ? ` <span class="dim">in ${esc(cwd)}</span>` : ''}</p>` : ''}
@@ -107,8 +126,32 @@
       </section>`;
   }
 
+  // The groups the reader opened or folded belong to one run: when the run
+  // shown for a kind is another one, its choices go. A run is named by its
+  // start while it runs and by its end once it ended; the end of the run the
+  // page saw start is the same run. A run that ended with no result recorded
+  // yet, or with a result older than the run last shown (the server says a
+  // run ended a moment before it records that run's result, and meanwhile
+  // shows the result before it), changes nothing. Updates `state.mark` and
+  // `state.groupOpen` in place.
+  function carry(state, runs) {
+    state.mark ||= {};
+    state.groupOpen ||= {};
+    for (const r of runs) {
+      if (!r.running && !r.result) continue;
+      const prev = state.mark[r.kind];
+      const since = prev ? Number(prev.slice(1)) : 0;
+      if (!r.running && prev && r.result.at < since - 2000) continue;
+      const next = r.running ? `s${r.since}` : `e${r.result.at}`;
+      const same = prev === next || (prev?.[0] === 's' && next[0] === 'e');
+      if (prev && !same) for (const k of Object.keys(state.groupOpen)) if (k.startsWith(`${r.kind}:`)) delete state.groupOpen[k];
+      state.mark[r.kind] = next;
+    }
+  }
+
   // The whole pane. `state` holds what the page remembers: the box chosen,
-  // the runs it saw running (kind -> since) and their last boxes.
+  // the runs it saw running (kind -> since) and their last boxes, and the
+  // groups the reader opened or folded (`kind:group` -> open).
   function paneHtml(data, state = {}) {
     if (!data) return '<p class="empty">Reading the test runs…</p>';
     if (data.error) return `<p class="empty">${esc(data.error)}</p>`;
@@ -116,8 +159,8 @@
     // What runs first, then the run that began or ended last.
     const last = (r) => Math.max(r.since || 0, r.result?.at || 0);
     const runs = data.runs.slice().sort((a, b) => (b.running ? 1 : 0) - (a.running ? 1 : 0) || last(b) - last(a));
-    return runs.map((r) => runHtml(r, { sel: state.sel, sawSince: state.saw?.[r.kind], seen: state.seen?.[r.kind], rawOpen: state.rawOpen?.[r.kind], foldShut: state.foldShut?.[r.kind] })).join('');
+    return runs.map((r) => runHtml(r, { sel: state.sel, sawSince: state.saw?.[r.kind], seen: state.seen?.[r.kind], rawOpen: state.rawOpen?.[r.kind], foldShut: state.foldShut?.[r.kind], groupOpen: state.groupOpen })).join('');
   }
 
-  root.K2Tests = { paneHtml, runHtml, outcome, resultOf, label };
+  root.K2Tests = { paneHtml, runHtml, outcome, resultOf, label, carry };
 })(typeof window !== 'undefined' ? window : globalThis);

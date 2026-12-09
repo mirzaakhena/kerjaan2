@@ -557,8 +557,8 @@
     }).join('')}</ol></div>`;
   }
   // ----- the tests pane: asked once a second while it is open -----
-  let TS = null; // { id, data, sel, saw, seen, rawOpen, foldShut, follow }
-  const testsFresh = (id) => ({ id, data: null, sel: null, saw: {}, seen: {}, rawOpen: {}, foldShut: {}, follow: true });
+  let TS = null; // { id, data, sel, saw, seen, rawOpen, foldShut, groupOpen, mark, follow }
+  const testsFresh = (id) => ({ id, data: null, sel: null, saw: {}, seen: {}, rawOpen: {}, foldShut: {}, groupOpen: {}, mark: {}, follow: true });
   const paneTests = (t) => {
     if (!TS || TS.id !== t.id) TS = testsFresh(t.id);
     return `<div class="drawer-body tests-body" id="tests-body">${window.K2Tests.paneHtml(TS.data, TS)}</div><button class="tfollow" id="t-follow" ${TS.follow || !TS.data?.runs?.some((r) => r.running) ? 'hidden' : ''}>↓ Follow the newest test</button>`;
@@ -573,6 +573,8 @@
       if (!TS || TS.id !== id) return;
       TS.data = d;
       for (const r of d.runs) if (r.running) { TS.saw[r.kind] = r.since; if (r.output?.tap) TS.seen[r.kind] = r.output; }
+      // Another run starts with its groups as they come: folded, or open where a test failed.
+      window.K2Tests.carry(TS, d.runs);
       paintTests();
     }).catch((e) => { if (TS && TS.id === id) { TS.data = { error: e.message }; paintTests(); } }).finally(() => { testsAsking = false; });
   }
@@ -725,12 +727,15 @@
       }, () => { cp.title = 'Could not copy'; });
       return;
     }
+    // A group's line opens or folds it (the browser does that); the page remembers which.
+    const gsum = e.target.closest('[data-tgroup] > summary');
+    if (gsum && TS) { const g = gsum.parentElement; TS.groupOpen[g.dataset.tgroup] = !g.open; setTimeout(followed); return; }
     const box = e.target.closest('[data-tbox]');
     if (box && TS) {
       const key = box.dataset.tbox;
       const fromList = !!box.closest('[data-tfails]');
       TS.sel = TS.sel === key && !fromList ? null : key;
-      if (fromList) TS.follow = false;
+      if (fromList) { TS.follow = false; TS.groupOpen[key.split(':').slice(0, 2).join(':')] = true; }
       paintTests();
       if (fromList) $(`#tests-body [data-tdetail="${key}"]`)?.scrollIntoView({ block: 'nearest' });
       followed();
