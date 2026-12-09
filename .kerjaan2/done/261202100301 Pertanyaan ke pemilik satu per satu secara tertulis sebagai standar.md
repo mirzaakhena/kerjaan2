@@ -2,7 +2,6 @@
 type: task
 priority: medium
 lane: standard
-labels: []
 blocked_by: []
 related: []
 touches: []
@@ -37,9 +36,10 @@ Mengubah cara kerja perintah `k2` selain pencatatan jawaban yang berubah; mengub
 - Jawaban yang berubah dicoret di tempat, tidak dihapus: riwayat keputusan pemilik tetap terbaca, sedangkan pengerja melihat jelas mana yang berlaku. Status blocking asal dibaca dari log karena record hanya menyimpan status terakhir.
 
 ## Manual checks
-- M1 [waiting] (item 7) 1. Setelah tiket ini masuk main, jalankan /plugin update kerjaan2 dan buka sesi baru (versi 0.22.0).
+- M1 [unchecked] (item 7) 1. Setelah tiket ini masuk main, jalankan /plugin update kerjaan2 dan buka sesi baru (versi 0.22.0).
   2. Di proyek yang punya papan, minta pialang mengisi antrean dari backlog atau tanyakan apa yang menunggu Anda.
   3. Seharusnya pertanyaan datang sebagai tulisan biasa, satu per satu, diawali rekomendasi dan alasannya, dengan akibat tiap pilihan dan istilah dijelaskan; tidak ada dialog pilihan yang muncul.
+  Not checked: no answer 7 days after the ticket landed; closed 2026-12-09. Not counted as passed.
 
 ## Handoff
 Skill kerjaan2 bagian The owner kini menetapkan semua pertanyaan ke pemilik tertulis dalam prosa, satu per satu, tanpa dialog pilihan: rekomendasi dan alasan dulu, akibat tiap pilihan, istilah dijelaskan; yang menghalangi pekerjaan ditanya dulu; pertanyaan balik dijawab dari kode atau tiket lalu pertanyaan diulang. k2 answer pada pertanyaan yang sudah dijawab kini mencatat perubahan: jawaban lama dicoret (~~→ ...~~ changed below), yang baru ditandai '→ changed:'; bila pertanyaan itu dulu blocking dan tiket sedang berjalan, wajib --agrees atau --differs (dibaca dari log 'question'). Yang tidak boleh rusak: alur --agrees/--differs jawaban pertama, anggaran 6.000 kata (kini sekitar 5.875). README, CLAUDE.md, blueprint diperbarui; versi 0.22.0.

@@ -15,3 +15,4 @@
 {"t":"2026-12-02 10:48:45","event":"agent","role":"reviewer","agent":"a7c190d98f51f0775","step":"review:1:0:0","session":"4cae4136-61d9-447c-8238-b4d54cc87edc"}
 {"t":"2026-12-02 10:50:03","event":"verdict","result":"pass","round":1,"commit":"dea4fd0","session":"4cae4136-61d9-447c-8238-b4d54cc87edc","by":"reviewer:a7c190d98f51f0775"}
 {"t":"2026-12-02 10:50:15","event":"landed","branch":"k2/261202100301-pertanyaan-ke-pemilik-satu","files":[".claude-plugin/plugin.json","CLAUDE.md","README.md","core/cmd-record.mjs","docs/blueprint.md","skills/kerjaan2/SKILL.md","tests/k2.test.mjs"],"session":"4cae4136-61d9-447c-8238-b4d54cc87edc"}
+{"t":"2026-12-09 12:04:20","event":"manual-unchecked","key":"M1","session":"9ed92da5-0bb1-471f-966e-f34f8cc0f98d"}

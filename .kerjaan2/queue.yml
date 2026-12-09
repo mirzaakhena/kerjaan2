@@ -1,2 +1,3 @@
-goal: Pemilik melihat keadaan tiket review lewat lampu di kartu dan bisa memantau tes yang sedang berjalan dari Board
+goal: Proyek lama bisa diarsipkan agar halaman depan dan pemilih proyek viewer hanya memuat proyek aktif
 order:
+  - 261209101602   # Proyek bisa diarsipkan agar tidak semua tampil di viewer
