@@ -39,7 +39,7 @@
   // A box's name on the page: the kind of run, its group, its place in it.
   const keyOf = (kind, gi, ti) => `${kind}:${gi}:${ti}`;
 
-  function boxes(run, sel) {
+  function boxes(run, sel, foldShut) {
     const v = run.output;
     const groups = v.groups.map((g) => ({ ...g, tests: g.tests.slice() }));
     // node:test says a test only when it ends: while the run goes on, one box
@@ -58,9 +58,9 @@
     parts.push(`<p class="tcounts"><span class="tc pass"><i></i>${c.pass} passed</span><span class="tc fail"><i></i>${c.fail} failed</span><span class="tc skip"><i></i>${c.skip + c.todo} skipped</span><span class="dim">${total} reported${v.plan ? ` of ${v.plan} planned` : ''}</span></p>`);
     if (v.bailed) parts.push(`<p class="notice">Bailed out: ${esc(v.bailed)}</p>`);
     if (fails.length) {
-      parts.push(`<section class="tfails" data-tfails><h4>Failed · ${fails.length}</h4>${fails.map((f) => `<div class="tfail">
+      parts.push(`<details class="tfails" data-tfails data-tfold="${run.kind}"${foldShut ? '' : ' open'}><summary>Failed · ${fails.length}</summary>${fails.map((f) => `<div class="tfail">
           ${f.key ? `<button class="linkish" data-tbox="${f.key}">${esc(f.g.name ? `${f.g.name} › ` : '')}<b>${esc(f.t.name)}</b></button>` : `<b>${esc(f.g.name || OUTSIDE)}</b> <span class="dim">(the group itself)</span>`}
-          ${f.t.error ? `<pre>${esc(f.t.error)}</pre>` : ''}</div>`).join('')}</section>`);
+          ${f.t.error ? `<pre>${esc(f.t.error)}</pre>` : ''}</div>`).join('')}</details>`);
     }
     groups.forEach((g, gi) => {
       let detail = '';
@@ -95,11 +95,11 @@
     const tap = run.output && run.output.tap;
     const raw = run.tail && run.tail.length ? `<pre class="traw">${esc(run.tail.join('\n'))}</pre>` : `<p class="dim">${run.running ? 'No output yet.' : run.kind === 'test' && res && res.exit === 0 ? 'A run that passed leaves no output behind.' : 'No output kept.'}</p>`;
     let body;
-    if (tap) body = boxes(run, opts.sel) + (run.tail?.length ? `<details class="trawd"${opts.rawOpen ? ' open' : ''} data-traw="${run.kind}"><summary>Raw output, last lines</summary>${raw}</details>` : '');
+    if (tap) body = boxes(run, opts.sel, opts.foldShut) + (run.tail?.length ? `<details class="trawd"${opts.rawOpen ? ' open' : ''} data-traw="${run.kind}"><summary>Raw output, last lines</summary>${raw}</details>` : '');
     else if (run.running || run.tail?.length) body = `<p class="dim">${run.running ? 'Not TAP output: shown as it is.' : 'The output of this run, as it is.'}</p>${raw}`;
     else body = raw;
     // A passed run leaves no output: the boxes this page drew while it ran stay.
-    if (!run.running && !tap && opts.seen?.tap) body = boxes({ ...run, output: opts.seen }, opts.sel);
+    if (!run.running && !tap && opts.seen?.tap) body = boxes({ ...run, output: opts.seen }, opts.sel, opts.foldShut);
     return `<section class="trun" data-trun="${run.kind}">
         <div class="thead"><h3>${esc(what)}</h3>${head}</div>
         ${command || cwd ? `<p class="cmd">$ ${esc(command || '')}${cwd ? ` <span class="dim">in ${esc(cwd)}</span>` : ''}</p>` : ''}
@@ -116,7 +116,7 @@
     // What runs first, then the run that began or ended last.
     const last = (r) => Math.max(r.since || 0, r.result?.at || 0);
     const runs = data.runs.slice().sort((a, b) => (b.running ? 1 : 0) - (a.running ? 1 : 0) || last(b) - last(a));
-    return runs.map((r) => runHtml(r, { sel: state.sel, sawSince: state.saw?.[r.kind], seen: state.seen?.[r.kind], rawOpen: state.rawOpen?.[r.kind] })).join('');
+    return runs.map((r) => runHtml(r, { sel: state.sel, sawSince: state.saw?.[r.kind], seen: state.seen?.[r.kind], rawOpen: state.rawOpen?.[r.kind], foldShut: state.foldShut?.[r.kind] })).join('');
   }
 
   root.K2Tests = { paneHtml, runHtml, outcome, resultOf, label };
