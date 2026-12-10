@@ -192,11 +192,11 @@ const RUNNER = path.join(B.PLUGIN_ROOT, 'core', 'testrun.mjs');
 // so as not to wait whole minutes.
 const limitMs = (board) => Math.min(board.settings.test_timeout_minutes * 60000, Number(process.env.K2_TEST_TIMEOUT_SECONDS) * 1000 || Infinity);
 
-function limitedRun(board, t, { cmd, cwd, outFile, pidFile }) {
+function limitedRun(board, t, { cmd, cwd, outFile, pidFile, base }) {
   const go = (lockDir) => {
     if (pidFile) fs.writeFileSync(pidFile, String(process.pid));
     try {
-      const env = { ...wtEnv(board, t.id, B.getState(board, t.id).slot), K2_CMD: cmd, K2_LIMIT_MS: String(limitMs(board)), K2_OUT: outFile, K2_CHILD: lockDir ? path.join(lockDir, 'child') : '' };
+      const env = { ...(base || wtEnv(board, t.id, B.getState(board, t.id).slot)), K2_CMD: cmd, K2_LIMIT_MS: String(limitMs(board)), K2_OUT: outFile, K2_CHILD: lockDir ? path.join(lockDir, 'child') : '' };
       const r = spawnSync(process.execPath, [RUNNER], { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
       try {
         return JSON.parse(r.stdout.trim().split('\n').pop());
@@ -1027,6 +1027,64 @@ function printLessons(board) {
 // ----- history -----
 
 // The journey of one ticket, read from its machine trail.
+// ----- the full test, on main, on the owner's word -----
+//
+// A ticket lands on its own tests, so the full suite runs now and then: `k2
+// next` offers it at IDLE once full_test_every tickets entered main since it
+// last passed, and the foreman runs this only when the owner says yes (the
+// owner, 10 December 2026: a reminder, never forced, never automatic). It
+// runs in the main tree on main as committed, with the same time limit as
+// every run, and holds the land lock so main does not move under it.
+export function fullTest(argv) {
+  const { opt } = parseArgs(argv);
+  const board = B.openBoard();
+  const main = board.settings.main_branch;
+  const cmd = board.settings.test_command || die('settings.yml has no test_command: this project has no full suite to run');
+  const tip = () => git(board.root, 'rev-parse', main);
+  if (opt.declined) {
+    B.noteFullTest(board, { event: 'declined', commit: tip() });
+    return console.log(`Recorded: the owner declined the full test. It is offered again after the next ticket enters ${main}.`);
+  }
+  B.withLock(board, 'land', () => {
+    const current = gitTry(board.root, 'symbolic-ref', '--short', 'HEAD').out;
+    if (current !== main) die(`the main tree is on branch "${current}", not ${main}: the full test runs on ${main}. Nothing was run.`);
+    if (mergeOpen(board.root)) die('the main tree is in the middle of a merge: finish or abort it first. Nothing was run.');
+    const dirty = gitTry(board.root, 'status', '--porcelain', '--untracked-files=no', '--', '.', NO_BOARD).out;
+    if (dirty) die(`the main tree holds uncommitted changes to tracked files, so it is not ${main} as committed:\n${dirty}\nCommit or put them aside, then run it again. Nothing was run.`);
+    const commit = tip();
+    const since = B.sinceFullTest(board);
+    const dir = path.join(board.state, 'progress');
+    fs.mkdirSync(dir, { recursive: true });
+    const outFile = path.join(dir, 'full-test.log');
+    const base = { ...process.env, K2_MAIN_TREE: board.root, K2_TICKET: '', K2_SLOT: '0', K2_WORKTREE: board.root };
+    for (const k of ['K2_ROLE', 'K2_AGENT', 'K2_HOME']) delete base[k];
+    console.error(`Running the full suite on ${main} at ${commit.slice(0, 7)}: \`${cmd}\`, time limit ${+(limitMs(board) / 60000).toFixed(2)} min...`);
+    const r = limitedRun(board, { id: '' }, { cmd, cwd: board.root, outFile, base });
+    const output = fs.existsSync(outFile) ? fs.readFileSync(outFile, 'utf8') : '';
+    B.noteFullTest(board, { event: 'full-test', commit, exit: r.exit, seconds: Math.round(r.seconds), command: cmd, tickets: since.map((x) => x.id), ...(r.timedOut ? { timedOut: true } : {}) });
+    const n = since.length;
+    if (r.exit === 0) {
+      return console.log(`FULL TEST PASSED on ${main} at ${commit.slice(0, 7)} in ${fmtDuration(r.seconds)}. It covers the ${n} ticket${n === 1 ? '' : 's'} that entered ${main} since the last full test${n ? ` (${since.map((x) => x.id).join(', ')})` : ''}; the count is back to 0. Tell the owner.`);
+    }
+    process.exitCode = 1;
+    const title = (id) => {
+      try {
+        return B.findTicket(board, id).title;
+      } catch {
+        return '';
+      }
+    };
+    console.log([
+      `FULL TEST ${r.timedOut ? `STOPPED at the ${+(limitMs(board) / 60000).toFixed(2)}-minute time limit` : `FAILED (exit ${r.exit})`} on ${main} at ${commit.slice(0, 7)} after ${fmtDuration(r.seconds)}.`,
+      n
+        ? `The break came in with one of the ${n} ticket${n === 1 ? '' : 's'} that entered ${main} since the full suite last passed:\n${since.map((x) => `  ${x.id} ${title(x.id)}`).join('\n')}`
+        : `No ticket entered ${main} since the full suite last passed: the cause is outside the board's tickets (a commit made by hand, the machine, a test that fails now and then).`,
+      output.trim() ? `Last lines:\n${tail(output, 30)}` : 'It printed nothing.',
+      `Tell the owner. Then make one fix ticket${n ? ' linked to all of them' : ''}: \`${K()} new "<what fails>" --type bug${n ? ` --related ${since.map((x) => x.id).join(',')}` : ''}\`, with the failing lines above in its Background. The full output: ${outFile}.`,
+    ].join('\n'));
+  }, { tooLong: (holder) => `the land lock is held by process ${holder} (a ticket landing) and did not free up: run it again once the merge is done. Nothing was run.` });
+}
+
 export function history(argv) {
   const { pos } = parseArgs(argv);
   const board = B.openBoard();
