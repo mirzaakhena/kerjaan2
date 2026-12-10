@@ -48,7 +48,8 @@ the reviewer's rejection rate per model can be counted.
 ```
 k2 start <id>      todo → in_progress; a worktree on branch k2/<id>-<title>
    the worker builds and commits there
-k2 submit <id>     merges main in, runs the tests on the merged state, checks the gates
+k2 submit <id> [--tests "<command>"]
+                   merges main in, runs the ticket's tests on the merged state, checks the gates
                    → review (the light lane counts as passed right there)
 k2 verdict <id>    the reviewer: pass, or reject → back to the same worker
 k2 land <id>       into main, one at a time → done; removes the worktree and the branch
@@ -105,6 +106,16 @@ recommendation. It reads the board and changes nothing.
 
 ## Tests and test data
 
+- **A ticket lands on its own tests passing**, not the whole suite (your
+  decision of 10 December 2026: "Tiket hanya menjalankan test yang
+  terisolasi saja, tidak menyeluruh"). Its worker names them once:
+  `k2 submit <id> --tests "<command>"`, the tests that prove its `Done when`
+  and cover what it touched. Only that command runs, at submit and again
+  before the merge, on exactly what enters main; when main moved meanwhile,
+  on the merged state, and red merges nothing. The reviewer sees the command
+  and judges whether it proves the ticket. A ticket that names none is
+  tested with `test_command`, the full suite, as before. `k2 history <id>`
+  shows the command and every run.
 - **`test_command` passes by its exit status alone**, so it must exit non-zero
   whenever a test did not run to its end. Options that force a runner to exit
   once it thinks it is done (`--test-force-exit`, `--forceExit`, `--exit`) can

@@ -61,13 +61,13 @@ sekarang. Janji "yang masuk main lulus seluruh tes" diganti resmi menjadi
 
 ## Done when
 
-- [ ] Di papan coba, tiket yang diserahkan dengan perintah tes sendiri hanya menjalankan perintah itu (bukan tes penuh papan), dan riwayat tiket mencatat perintah tersebut beserta hasilnya.
-- [ ] Tiket itu masuk main hanya bila perintah tesnya sendiri lulus pada isi yang persis akan masuk; bila main bergerak sebelum ia masuk, perintah yang sama dijalankan lagi pada isi gabungan, dan gagal berarti tidak ada yang digabung dan tiket kembali ke worker-nya.
-- [ ] Perintah tes tiket gagal saat diserahkan: tiket tidak diserahkan, seperti tes yang gagal sekarang.
-- [ ] Tiket yang diserahkan tanpa menyebut perintah tes diuji dengan tes penuh papan, seperti sekarang.
-- [ ] Brief reviewer menyebut perintah tes tiket itu dan bahwa ia lulus pada isi yang ditinjau; brief worker menjelaskan cara menyebutnya dan bahwa tes itu harus membuktikan butir Done when dan menjalankan tes bagian yang disentuh.
-- [ ] Cetak biru mencoret janji "yang masuk main selalu persis isi yang ujinya lulus" dan menggantinya dengan "lulus tes tiketnya sendiri", dengan kata pemilik dan tanggalnya; README ikut.
-- [ ] Setiap brief tetap dalam anggaran katanya, dan seluruh tes lulus.
+- [x] Di papan coba, tiket yang diserahkan dengan perintah tes sendiri hanya menjalankan perintah itu (bukan tes penuh papan), dan riwayat tiket mencatat perintah tersebut beserta hasilnya.
+- [x] Tiket itu masuk main hanya bila perintah tesnya sendiri lulus pada isi yang persis akan masuk; bila main bergerak sebelum ia masuk, perintah yang sama dijalankan lagi pada isi gabungan, dan gagal berarti tidak ada yang digabung dan tiket kembali ke worker-nya.
+- [x] Perintah tes tiket gagal saat diserahkan: tiket tidak diserahkan, seperti tes yang gagal sekarang.
+- [x] Tiket yang diserahkan tanpa menyebut perintah tes diuji dengan tes penuh papan, seperti sekarang.
+- [x] Brief reviewer menyebut perintah tes tiket itu dan bahwa ia lulus pada isi yang ditinjau; brief worker menjelaskan cara menyebutnya dan bahwa tes itu harus membuktikan butir Done when dan menjalankan tes bagian yang disentuh.
+- [x] Cetak biru mencoret janji "yang masuk main selalu persis isi yang ujinya lulus" dan menggantinya dengan "lulus tes tiketnya sendiri", dengan kata pemilik dan tanggalnya; README ikut.
+- [x] Setiap brief tetap dalam anggaran katanya, dan seluruh tes lulus.
 
 <!-- k2:record — written by k2 only; do not edit by hand -->
 
@@ -82,3 +82,24 @@ sekarang. Janji "yang masuk main lulus seluruh tes" diganti resmi menjadi
 - Perintah tes tiket disebut worker saat submit (misalnya k2 submit <id> --tests "<perintah>"; bentuk persisnya pilihan worker), dicatat di log tiket, dan dipakai lagi oleh submit berikutnya dan oleh land tanpa disebut ulang sampai diganti. Pencocokan hasil lulus dengan sidik jari isi tetap seperti sekarang, hanya perintahnya yang menjadi perintah tiket itu; jalan tes tetap lewat batas waktu, giliran tes dan berkas progres yang sama sehingga viewer menampilkannya seperti biasa
 - Integrasi setelah main bergerak (worker menggabung main dengan tangan) juga menjalankan perintah tes tiket itu, dan 'nothing proved the merged state' tidak lagi berlaku bila perintah tiket lulus pada isi gabungan
 - Brief worker untuk kerjaan2 sendiri: perintah tes tiket ditulis dengan --test-name-pattern berulang atau berkas tes yang disentuh, tanpa | atau spasi di pola (pelajaran papan); tiket yang menyunting teks agen menyertakan tes anggaran kata
+- Aturan perintah tes tiket khusus kerjaan2 (--test-name-pattern berulang, tanpa | atau spasi; tes anggaran kata untuk teks agen) ditulis di CLAUDE.md, bukan di roles/worker.md: peran dipakai semua papan, sedangkan CLAUDE.md dibaca worker kerjaan2 saat survei. Penjelasan untuk reviewer dicetak k2 brief di baris Tests hanya bila tiket menyebut perintahnya sendiri.
+- Perintah tes tiket dicatat sebagai kejadian tests di log tiket begitu submit menerimanya, juga bila submit lalu gagal; submit tanpa --tests memakai perintah terakhir yang tercatat. Untuk kembali ke tes penuh, worker menyebut test_command papan sebagai --tests.
+
+## Handoff
+k2 submit <id> --tests "<perintah>" mencatat perintah tes tiket (kejadian tests di log). testCommand() di core/cmd-work.mjs memilih perintah itu, atau test_command bila tidak ada; dipakai runTests, passedOn (pencocokan sidik jari), submit, integrasi (onlyConflictsResolved), land, k2 test <id>, dan brief worker/reviewer. Land tetap menjalankan ulang perintah yang sama pada isi gabungan bila main bergerak; merah tidak menggabung apa pun. Jangan pecah: pencocokan lulus harus memakai perintah yang sama dengan yang akan dijalankan land; brief worker strict first tepat 1.500 kata. Tes penuh berkala ada di 261210154101.
+
+## Review
+- 2026-12-10 standard, round 1, at 272d707: passed.
+  1: papan coba (bin/k2 worktree): submit --tests lulus hanya menjalankan perintah tiket (penghitung own naik, tes penuh nol); k2 history mencatat kejadian tests beserta perintah dan hasilnya
+  2: papan coba: main bergerak setelah PASS, land menjalankan ulang perintah tiket pada isi gabungan lalu LANDED; tiket b merah pada isi gabungan: exit 3, main tidak bergerak, k2 next mengirim worker b
+  3: papan coba: submit --tests 'test -f b.txt' -> TESTS FAILED (exit 1), tiket tetap in_progress, tes penuh tidak jalan
+  4: papan coba: tiket c tanpa --tests -> 'SUBMITTED ... (the full suite)', tes penuh jalan sekali, brief reviewer menyebut 'sh full.sh'
+  5: brief reviewer papan coba menyebut perintah tiket, lulus pada isi yang ditinjau, dan menilai Done when serta bagian yang disentuh; roles/worker.md langkah 5 dan baris Tests brief worker menjelaskan --tests
+  6: dibaca: blueprint 'Jaminan saat merge' dicoret dan diganti, bagian baru memuat kata pemilik 10 Desember 2026; README ikut; grep tanpa sisa janji lama
+  7: k2 test -- node --test --test-name-pattern=budget --test-name-pattern=sentence tests/k2.test.mjs: 4 lulus; tes penuh lulus saat submit pada sidik jari bd91ceb886
+  note: k2 test <id> --dir tanpa perintah tetap memakai test_command; test_command yang disebut lewat --tests dilabeli 'the ticket's own'. Tes baru menghitung jalan nyata. Tidak ada AGENTS.md. F2: jalur light tidak menilai perintah tes tiket
+
+## Follow-ups
+- F1 [ticketed] Tab Tests melabeli jalan tes tiket sendiri sebagai test_command
+  → 261210171801
+- F2 [open] Di jalur light tidak ada reviewer, jadi perintah tes tiket yang disebut worker lewat k2 submit --tests tidak pernah dinilai siapa pun: worker bisa menyebut perintah yang tidak membuktikan Done when (misalnya 'true') dan tiket langsung lulus lalu masuk main tanpa tes penuh. Pertimbangkan: gate di submit untuk jalur light (mis. perintah harus berbeda dari no-op, atau light tanpa --tests wajib tes penuh), atau mandor menampilkan perintah itu sebelum land.

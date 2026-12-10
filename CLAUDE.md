@@ -50,6 +50,10 @@ driven by one CLI, `k2`. A from-scratch rewrite of
 
 - Tests: `node --test tests/*.test.mjs` (about three minutes). For a defect,
   write the test first and see it fail.
+  A ticket's own tests, named at `k2 submit <id> --tests "<command>"`:
+  `node --test --test-name-pattern=<word> tests/<file>`, the pattern
+  repeated for more, never with `|` or a space in it; a ticket that edits
+  text agents read adds `--test-name-pattern=budget`.
 - The text agents read has a budget per reader, what one agent reads in one
   step (the owner's decision, 2026-12-08, audit K5, ticket 261208180501; it
   replaces the total of 6,250 words): the foreman, `skills/kerjaan2/` with

@@ -483,13 +483,17 @@ perkiraan yang meleset).
 
 ### Jaminan saat merge (12 November 2026)
 
-**Yang masuk main selalu persis isi yang ujinya lulus.** `k2 land` memaksa ini,
-bukan mengandaikannya:
+~~**Yang masuk main selalu persis isi yang ujinya lulus.**~~ Dicoret 10 Desember
+2026 (tiket 261210153001, bagian "Tiket masuk main dengan tesnya sendiri"):
+**yang masuk main lulus tes tiketnya sendiri**, pada isi yang persis akan
+masuk; tes penuh hanya bila tiket tidak menyebut perintahnya. `k2 land`
+memaksa ini, bukan mengandaikannya:
 
 1. Cabang tiket harus sudah memuat seluruh main; kalau main bergerak, main
    ditarik dulu ke cabang.
-2. Ujung cabang itu harus punya jalan uji yang lulus pada sidik jari isi yang
-   sama persis. Kalau tidak ada (main baru ditarik, ada commit sesudah lolos,
+2. Ujung cabang itu harus punya jalan uji ~~yang lulus~~ (perintah tes tiket
+   itu, atau `test_command` bila tiket tidak menyebutnya) yang lulus pada
+   sidik jari isi yang sama persis. Kalau tidak ada (main baru ditarik, ada commit sesudah lolos,
    atau tiket diterima pemilik tanpa tinjauan), uji dijalankan saat itu. Merah
    berarti tidak ada yang digabung dan tiket kembali ke pengerjanya.
 3. Sesudah digabung tetapi sebelum di-commit, isi yang akan masuk main
@@ -502,7 +506,9 @@ Peninjau bekerja di worktree tiketnya dan tidak boleh meninggalkan apa pun:
 `k2 verdict` menolak bila worktree berubah selama tinjauan atau cabangnya
 bergerak sejak diserahkan.
 
-Batas jaminan ini: hanya sejauh `test_command` menguji; proyek tanpa
+Batas jaminan ini: hanya sejauh ~~`test_command`~~ perintah tes tiket itu
+menguji (kerusakan di bagian yang tidak diujinya baru terlihat di tes penuh
+berkala, tiket 261210154101); proyek tanpa
 `test_command` tidak punya jaminan; uji yang kadang lulus kadang gagal bisa
 meloloskan; berkas yang diabaikan git (paket terpasang, `.env`) bisa berbeda
 antara worktree dan pohon utama; dan commit yang dibuat langsung di main di
@@ -1781,3 +1787,38 @@ baris Worker di tabel keberatan (bagian "Definisi ulang kerjaan2"); aturan
 worker "Report `STOPPED` only when the work is truly impossible" dan pesan
 pengait `SubagentStop` yang sama; langkah 1 worker "Read the project's own
 rules ..., then only as much code as the change needs".
+
+## Tiket masuk main dengan tesnya sendiri (tiket 261210153001)
+
+Kata pemilik, 10 Desember 2026, dalam brainstorming tiket 261210125601:
+"Saya merasa lebih worthed untuk menjalankan test penuh secara berkala
+daripada setiap kali merge. [...] Tiket hanya menjalankan test yang
+terisolasi saja, tidak menyeluruh. Jika ini diterapkan, tentunya akan
+mempercepat pekerjaan suatu tiket." Sasarannya: "1 tiket bisa jalan under 5
+menit". Data mandor dari log 12 papan: dari sekitar 1.970 jalan tes penuh,
+hanya 7 kali tiket yang lulus sendirian rusak setelah digabung tanpa konflik
+git.
+
+- **Worker menyebut perintah tes tiketnya** saat menyerahkan:
+  `k2 submit <id> --tests "<perintah>"`. Perintah itu membuktikan butir
+  `Done when` dan menjalankan tes bagian yang disentuh. `k2` mencatatnya di
+  jejak tiket (kejadian `tests`) dan memakainya lagi untuk submit
+  berikutnya, `k2 test <id>`, integrasi setelah main bergerak, dan `k2 land`,
+  sampai worker menyebut perintah lain.
+- **Hanya perintah itu yang dijalankan**, saat diserahkan dan saat masuk
+  main, pada isi yang persis akan masuk (sidik jari isi seperti sebelumnya).
+  Bila main bergerak, perintah yang sama dijalankan pada isi gabungan; merah
+  berarti tidak ada yang digabung dan tiket kembali ke worker-nya. Merah
+  saat diserahkan berarti tiket tidak diserahkan.
+- **Tanpa `--tests`, tes penuh** (`test_command`) seperti dulu (asumsi A1
+  tiket ini, bisnis).
+- **Reviewer** membaca perintah itu di brief-nya, beserta bahwa ia lulus
+  pada isi yang ditinjau, dan menilai apakah ia membuktikan setiap butir
+  `Done when` dan menguji bagian yang disentuh.
+- `k2 history` menampilkan perintah tiket dan perintah setiap jalan tes.
+- Tes penuh berkala yang ditawarkan mandor dikerjakan di tiket 261210154101.
+
+**Mengganti**: janji "Yang masuk main selalu persis isi yang ujinya lulus"
+(bagian "Jaminan saat merge") menjadi "lulus tes tiketnya sendiri", juga
+komentar kode yang sama di `k2 land` ("Nothing enters main but content the
+tests passed on, exactly").
