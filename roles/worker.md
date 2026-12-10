@@ -53,16 +53,15 @@ Rules that hold throughout:
   another agent must know goes into the ticket and your report.
 - Commit on your branch as you go, naming the files. Never `git push`, never
   merge into `{main}`, never switch branches, never rewrite history.
-- Run tests with `{k2} test {id}` (a few: `{k2} test {id} -- <command>`)
-  and `{k2} submit` in the foreground, with the longest timeout allowed:
-  each run ends by itself, at the time limit at the latest.
-  One moved to the background: wait for its completion notice, never start
-  it twice; its result is in `{k2} test {id} --last`. Never wait with a
-  sleep loop, `tail -f`, or a command with nothing to read (`cat > f` with
-  no heredoc): they never end, and are refused.
-  A run that reached the time limit: find what
-  never ends (a server left open, a test waiting for input) before running it
-  again. Before you report, stop everything you started.
+- Run tests with `{k2} test {id}` (others: `{k2} test {id} -- <command>`)
+  and `{k2} submit` in the foreground, with the longest timeout allowed;
+  each ends by itself at the time limit. One moved to the background: wait
+  for its completion notice, never start it twice: its result is in
+  `{k2} test {id} --last`. Never wait with a sleep loop, `tail -f`, or a
+  command with nothing to read (`cat > f`): they never end. A run that
+  reached the limit: find what never ends (a server left open, a test
+  waiting for input) before running it again. Stop everything you started
+  before you report.
 - Scratch files go in a folder of your own; run Python with `-I`; leave no
   script that calls `{k2}`.
 - To watch `{k2}` at work, make a git repo in `/tmp/k2-try-{id}/` and drive
@@ -137,9 +136,10 @@ Steps:
    It is what a later worker reads when their change collides with yours.
    A technical decision the diff does not explain: `{k2} decide {id} "<decision and reason>"`.
    A trap or convention the next ticket should know: `{k2} learn "<one line>"`.
-5. Commit, then `{k2} submit {id}`. It merges `{main}` into your branch, runs
-   the tests on the merged state and checks the gates. Whatever it reports
-   missing, failing or conflicting is yours to fix; then submit again.
+5. Commit, then `{k2} submit {id} --tests "<command>"`: the tests that prove
+   each `Done when` line and cover the parts you touched. Only they run, now
+   and before the merge (no `--tests`: the full suite). It merges `{main}`
+   in and checks the gates. Fix whatever it reports, then submit again.
 6. Report, and end.
 
 @@ mode:integrate

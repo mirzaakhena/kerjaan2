@@ -165,9 +165,19 @@ function treePrint(cwd, treeish) {
   return r.out;
 }
 
+// The tests a ticket is proved by: the command its worker named at submit
+// (`--tests "<command>"`, in force until another is named), else the
+// project's test_command, the full suite (the owner, 10 December 2026).
+export function ownTests(board, id) {
+  return B.readLog(board, id).reverse().find((e) => e.event === 'tests')?.command || null;
+}
+export const testCommand = (board, id) => ownTests(board, id) || board.settings.test_command;
+// How a message names the command: the ticket's own, or the full suite.
+const testsName = (board, id) => (ownTests(board, id) ? `the ticket's own \`${ownTests(board, id)}\`` : 'the full suite');
+
 function passedOn(board, id, fp) {
   if (!fp) return null;
-  const cmd = board.settings.test_command;
+  const cmd = testCommand(board, id);
   return B.readLog(board, id).reverse().find((e) => e.event === 'test' && e.exit === 0 && e.fingerprint === fp && e.command === cmd) || null;
 }
 
@@ -237,7 +247,7 @@ function timeoutText(board, t, output, n) {
 }
 
 function runTests(board, t, wt, by) {
-  const cmd = board.settings.test_command;
+  const cmd = testCommand(board, t.id);
   if (!cmd) return { none: true, exit: 0 };
   const fp = fingerprint(board, t.id, wt);
   const before = new Set(untracked(wt));
@@ -290,7 +300,7 @@ export function test(argv) {
     return;
   }
   const r = runTests(board, t, wt, 'manual');
-  if (r.none) return console.log('settings.yml has no test_command: nothing to run');
+  if (r.none) return console.log('settings.yml has no test_command and the ticket named none at submit: nothing to run');
   if (r.timedOut) {
     console.log(timeoutText(board, t, r.output, r.timeouts));
     process.exitCode = 1;
@@ -386,7 +396,7 @@ function onlyConflictsResolved(board, t, wt, judged) {
   const main = board.settings.main_branch;
   const no = (why) => ({ skip: false, why });
   if (!judged) return no('no judged commit is on record');
-  if (!board.settings.test_command) return no('there is no test_command, so nothing proved the merged state');
+  if (!testCommand(board, t.id)) return no('there is no test_command, so nothing proved the merged state');
   const head = git(wt, 'rev-parse', 'HEAD');
   const theirs = git(wt, 'rev-parse', main);
   if (gitTry(wt, 'merge-base', '--is-ancestor', judged, head).code !== 0) return no('the branch no longer holds the commit that was judged');
@@ -467,7 +477,7 @@ function conflictReport(board, t, wt, conflicts) {
 }
 
 export function submit(argv) {
-  const { pos } = parseArgs(argv);
+  const { pos, opt } = parseArgs(argv);
   const board = B.openBoard();
   const main = board.settings.main_branch;
   const t = B.load(B.findTicket(board, pos[0]));
@@ -476,6 +486,11 @@ export function submit(argv) {
   if (t.status !== 'in_progress' && !integrating) die(`${t.id} is in ${t.status}; submit hands over a ticket that is in_progress`);
   B.markRun(board, t.id, 'submit');
   const wt = B.worktreeOf(board, t.id) || die(`${t.id} has no worktree; \`${K()} start ${t.id}\` makes it again`);
+  if (opt.tests !== undefined) {
+    const named = String(opt.tests).trim();
+    if (!named || /\n/.test(named)) die('--tests takes one line: the shell command that runs this ticket\'s own tests');
+    if (named !== ownTests(board, t.id)) B.log(board, t.id, 'tests', { command: named });
+  }
 
   const dirty = dirt(board, t.id, wt);
   if (dirty) {
@@ -494,9 +509,9 @@ export function submit(argv) {
 
   const fp = fingerprint(board, t.id, wt);
   let ran = 'no test_command';
-  if (board.settings.test_command) {
+  if (testCommand(board, t.id)) {
     const earlier = passedOn(board, t.id, fp);
-    if (earlier) ran = `carried from the run of ${earlier.t} on exactly this content`;
+    if (earlier) ran = `carried from the run of ${earlier.t} on exactly this content (${testsName(board, t.id)})`;
     else {
       const r = runTests(board, t, wt, 'submit');
       if (r.timedOut) {
@@ -509,7 +524,7 @@ export function submit(argv) {
         process.exitCode = 1;
         return;
       }
-      ran = `passed in ${fmtDuration(r.seconds)}`;
+      ran = `passed in ${fmtDuration(r.seconds)} (${testsName(board, t.id)})`;
       if (r.left.length) {
         console.log(`NOT SUBMITTED ${t.id}: the tests passed, but files appeared during the run that git neither tracks nor ignores: ${r.left.slice(0, 8).join(', ')}.\n${UNTRACKED}`);
         process.exitCode = 1;
@@ -773,10 +788,12 @@ export function land(argv) {
       // A merge k2 made itself, with no hand in it, is still what was judged.
       B.setState(board, t.id, { judged: git(board.root, 'rev-parse', branch) });
     }
-    // Nothing enters main but content the tests passed on, exactly: the tip
-    // of the branch, which now holds all of main. No matching run: run them.
+    // Nothing enters main but content the ticket's tests passed on, exactly:
+    // its own command, or the full suite when it named none (the owner,
+    // 10 December 2026). The tip of the branch now holds all of main. No
+    // matching run: run them.
     let tested = null;
-    if (board.settings.test_command) {
+    if (testCommand(board, t.id)) {
       if (!wt) return hold(`the worktree of ${branch} is gone, so its tests cannot be run`);
       const fp = fingerprint(board, t.id, wt);
       if (!fp) return hold(`its worktree ${wt} holds uncommitted changes`);
@@ -784,7 +801,7 @@ export function land(argv) {
         const r = runTests(board, t, wt, 'land');
         if (r.timedOut) return back(false, `INTEGRATE ${t.id}: the tests reached the ${+(limitMs(board) / 60000).toFixed(2)}-minute time limit on what would enter ${main}${r.timeouts >= 2 ? `; it is time ${r.timeouts}, so the ticket waits for the owner` : ''}.\nNothing was merged. Run \`${K()} next\`.`);
         if (r.exit !== 0) return back(false, `INTEGRATE ${t.id}: the tests fail on what would enter ${main} (exit ${r.exit})${behind ? `, with ${main} merged in` : ''}.\nNothing was merged. Run \`${K()} next\`: its worker fixes it.`);
-        ran = `; tests passed on the merged state in ${fmtDuration(r.seconds)}`;
+        ran = `; tests passed on the merged state in ${fmtDuration(r.seconds)} (${testsName(board, t.id)})`;
       }
       tested = fp;
     }
@@ -929,18 +946,21 @@ export function brief(argv) {
   console.log(`# k2 brief — ${role} — ${t.id} "${t.title}"`);
   console.log(`Lane: ${t.fm.lane} · mode: ${mode} · round ${st.round || 1} · ticket prose in ${s.language}`);
   console.log(`Worktree: ${wt}   (branch ${branch}; the main tree ${board.root} is not yours to change)`);
+  const cmd = testCommand(board, t.id);
+  const own = ownTests(board, t.id);
   if (role === 'reviewer') {
     const ok = passedOn(board, t.id, fingerprint(board, t.id, wt));
-    console.log(s.test_command
+    console.log(cmd
       ? ok
-        ? `Tests: \`${s.test_command}\` passed at ${ok.t} on exactly the content under review (${ok.fingerprint.slice(0, 10)}). Do not run the full suite again.`
-        : `Tests: no passing run of \`${s.test_command}\` on this content. Run \`${K()} test ${t.id}\` yourself.`
+        ? `Tests: \`${cmd}\` passed at ${ok.t} on exactly the content under review (${ok.fingerprint.slice(0, 10)}). Do not run it again.`
+        : `Tests: no passing run of \`${cmd}\` on this content. Run \`${K()} test ${t.id}\` yourself.`
       : 'Tests: this project has no test_command. Say so in your verdict; judge by running what you can.');
+    if (own) console.log(`That is the ticket's own test command, named by its worker; it alone is run before the merge, not the full suite${s.test_command ? ` (\`${s.test_command}\`)` : ''}. Judge whether it proves every \`Done when\` line and runs the tests of the parts the change touches: a line it does not prove is proved by you, and a part it leaves untested is a finding.`);
     console.log(`The change: git -C "${wt}" diff ${s.main_branch}...HEAD -- . '${NO_BOARD}'`);
   } else {
-    console.log(`Tests: ${s.test_command ? `\`${s.test_command}\` — submit runs it for you; \`${K()} test ${t.id}\` runs it alone` : 'no test_command in this project'}`);
+    console.log(`Tests: ${own ? `this ticket's own \`${own}\`, named at submit (the full suite: \`${s.test_command || '(none)'}\`)` : s.test_command ? `\`${s.test_command}\`, the full suite, until you name the ticket's own at submit` : 'no test_command in this project'} — submit runs it for you; \`${K()} test ${t.id}\` runs it alone`);
   }
-  if (s.test_command && !s.parallel_tests) console.log(`Test runs take turns across worktrees (they may share ports or data): run every test command of yours through \`${K()} test ${t.id} -- <command>\`${role === 'reviewer' ? ` (in a copy: \`${K()} test ${t.id} --dir <copy> -- <command>\`)` : ''}, never bare.`);
+  if (cmd && !s.parallel_tests) console.log(`Test runs take turns across worktrees (they may share ports or data): run every test command of yours through \`${K()} test ${t.id} -- <command>\`${role === 'reviewer' ? ` (in a copy: \`${K()} test ${t.id} --dir <copy> -- <command>\`)` : ''}, never bare.`);
   const tags = briefTags(role, mode, t.fm.lane);
   if (mode !== 'first') console.log(`If you did not work on this ticket before (you are replacing an agent that could not be resumed), nothing below is in your memory: read the ticket, its Handoff and Review, and \`git -C "${wt}" log --oneline ${s.main_branch}..HEAD\` first. Earlier work already sits in the worktree; build on it.`);
   console.log('\n' + roleText(role, tags, vars));
@@ -1024,7 +1044,8 @@ export function history(argv) {
     switch (e.event) {
       case 'started': return `worktree on ${e.branch}, from ${e.base}`;
       case 'agent': return `${e.role} is agent ${e.agent}`;
-      case 'test': return `tests ${e.timedOut ? 'stopped at the time limit' : e.exit === 0 ? 'passed' : `failed (exit ${e.exit})`} in ${fmtDuration(e.seconds)} (${e.by})`;
+      case 'test': return `tests ${e.timedOut ? 'stopped at the time limit' : e.exit === 0 ? 'passed' : `failed (exit ${e.exit})`} in ${fmtDuration(e.seconds)} (${e.by}): \`${e.command}\``;
+      case 'tests': return `the ticket's own test command, run instead of the full suite: \`${e.command}\``;
       case 'timeout': return `a test run (${e.run}) reached the ${e.minutes}-minute time limit: \`${e.command}\``;
       case 'submitted': return `submitted at ${e.commit}, lane ${e.lane}, ${e.files} file(s)`;
       case 'verdict': return `${e.integration ? 'conflict resolution' : `round ${e.round}`} ${e.result === 'pass' ? 'passed' : 'sent back'} at ${e.commit}`;

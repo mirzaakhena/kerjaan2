@@ -358,6 +358,101 @@ test('a held merge steps out of the merge queue, and rejoins at the back once cl
   assert.match(r.k('doctor').out, /healthy/);
 });
 
+// A ticket proves itself with its own tests (the owner, 10 December 2026):
+// the board's full suite and the ticket's own command each leave a mark.
+function ownTestsRepo() {
+  const marks = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'k2-marks-')));
+  made.push(marks);
+  const r = repo({ test: `node check.js && echo x >> ${marks}/full` });
+  const ran = (what) => (fs.existsSync(path.join(marks, what)) ? fs.readFileSync(path.join(marks, what), 'utf8').split('\n').filter(Boolean).length : 0);
+  return { r, marks, ran };
+}
+
+test('a ticket submitted with its own tests runs only them, and its history names the command and the result', () => {
+  const { r, marks, ran } = ownTestsRepo();
+  const id = ticket(r, 'Tes sendiri saja');
+  r.k('start', id);
+  const wt = work(r, id, 'x.txt', 'x\n');
+  const own = `node check.js && echo y >> ${marks}/own`;
+  const res = r.kIn(wt, 'submit', id, '--tests', own);
+  assert.equal(res.code, 0, res.out);
+  assert.match(res.out, new RegExp(`SUBMITTED .*passed in .*the ticket's own \`${own.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}\``));
+  assert.equal(ran('own'), 1, 'the ticket\'s own command ran once');
+  assert.equal(ran('full'), 0, 'the full suite did not run');
+  const hist = r.k('history', id).out;
+  assert.ok(hist.includes(`the ticket's own test command, run instead of the full suite: \`${own}\``), hist);
+  assert.ok(hist.includes(`tests passed in`) && hist.includes(`(submit): \`${own}\``), hist);
+  const rb = r.k('brief', id, '--role', 'reviewer').out;
+  assert.ok(rb.includes(`Tests: \`${own}\` passed at`) && /on exactly the content under review/.test(rb), rb);
+  assert.match(rb, /the ticket's own test command, named by its worker; it alone is run before the merge, not the full suite/);
+  assert.match(rb, /Judge whether it proves every `Done when` line and runs the tests of the parts the change touches/);
+  assert.match(r.k('verdict', id, 'pass', '--note', '1: terlihat').out, /PASS/i);
+  const landed = r.k('land', id);
+  assert.match(landed.out, /LANDED/, landed.out);
+  assert.equal(ran('full'), 0, 'landing on unchanged content runs nothing again');
+});
+
+test('a ticket\'s own tests failing at submit hand nothing over', () => {
+  const { r, ran } = ownTestsRepo();
+  const id = ticket(r, 'Tes sendiri gagal', { lane: 'light' });
+  r.k('start', id);
+  const wt = work(r, id, 'x.txt', 'x\n');
+  const res = r.kIn(wt, 'submit', id, '--tests', 'test -f tidak-ada.txt');
+  assert.equal(res.code, 1, res.out);
+  assert.match(res.out, /TESTS FAILED \(exit 1\)/);
+  assert.equal(statusOf(r, id), 'in_progress');
+  assert.equal(ran('full'), 0);
+  assert.match(r.k('history', id).out, /tests failed \(exit 1\) .*\(submit\): `test -f tidak-ada\.txt`/);
+  assert.match(r.k('brief', id, '--role', 'worker').out, /Tests: this ticket's own `test -f tidak-ada\.txt`, named at submit/);
+  assert.equal(r.kIn(wt, 'submit', id, '--tests', '').code, 1, 'an empty command is refused');
+});
+
+test('a ticket that names no tests is proved by the full suite, as before', () => {
+  const { r, ran } = ownTestsRepo();
+  const id = ticket(r, 'Tanpa tes sendiri', { lane: 'light' });
+  r.k('start', id);
+  assert.match(r.k('brief', id, '--role', 'worker').out, /the full suite, until you name the ticket's own at submit/);
+  const res = r.kIn(work(r, id, 'x.txt', 'x\n'), 'submit', id);
+  assert.match(res.out, /SUBMITTED .*\(the full suite\)/, res.out);
+  assert.equal(ran('full'), 1);
+  assert.match(r.k('land', id).out, /LANDED/);
+});
+
+test('when main moved, land runs the ticket\'s own tests again on the merged state; red merges nothing and goes back to its worker', () => {
+  const { r, marks, ran } = ownTestsRepo();
+  const a = ticket(r, 'Tambah a', { lane: 'light' });
+  const b = ticket(r, 'Tambah b, tanpa a', { lane: 'light' });
+  const c = ticket(r, 'Tambah c', { lane: 'light' });
+  together(r, a, b, c);
+  for (const id of [a, b, c]) r.k('start', id);
+  r.kIn(work(r, a, 'a.txt', 'A\n'), 'submit', a);
+  const ownC = `echo c >> ${marks}/ownc`;
+  assert.match(r.kIn(work(r, c, 'c.txt', 'C\n'), 'submit', c, '--tests', ownC).out, /SUBMITTED/);
+  const own = `test ! -f a.txt && echo b >> ${marks}/own`;
+  const wb = work(r, b, 'b.txt', 'B\n');
+  assert.match(r.kIn(wb, 'submit', b, '--tests', own).out, /SUBMITTED/);
+  assert.equal(ran('own'), 1);
+  assert.equal(ran('full'), 1, 'only ticket a ran the full suite');
+  assert.match(r.k('land', a).out, /LANDED/);
+  const landed = r.k('land', c);
+  assert.match(landed.out, /LANDED .*tests passed on the merged state .*the ticket's own `echo c/, landed.out);
+  assert.equal(ran('ownc'), 2, 'run at submit, and again on the merged state');
+  const head = r.git('rev-parse', 'main').out;
+  const back = r.k('land', b);
+  assert.equal(back.code, 3, back.out);
+  assert.match(back.out, /INTEGRATE .*the tests fail on what would enter main.*Nothing was merged/s);
+  assert.equal(r.git('rev-parse', 'main').out, head, 'main did not move');
+  assert.equal(ran('own'), 1, 'the own command failed before writing its mark');
+  assert.equal(ran('full'), 1, 'the full suite never ran for b or c');
+  assert.match(r.k('next').out, new RegExp(`${b}.*worker`));
+  // Its worker names tests that hold on the merged state: they alone prove it.
+  const fixed = r.kIn(wb, 'submit', b, '--tests', `test -f b.txt && echo b >> ${marks}/own`);
+  assert.match(fixed.out, /INTEGRATED .*No reviewer: nothing differs from git's own merge, and the tests passed on the merged state/s, fixed.out);
+  assert.equal(ran('own'), 2);
+  assert.match(r.k('land', b).out, /LANDED/);
+  assert.equal(ran('full'), 1);
+});
+
 test('main moved without touching the same lines: land merges, tests the merged state and lands with no agent', () => {
   const r = repo();
   const a = ticket(r, 'Tambah berkas A', { lane: 'light' });
