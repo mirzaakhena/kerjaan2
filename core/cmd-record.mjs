@@ -257,9 +257,11 @@ const DEFECT_USAGE = 'followup <id> defect "<title>" "<the problem, enough to wr
 
 // The finder's steps to reproduce a defect, checked as the ticket's
 // How to reproduce: numbered from 1, one per line, none skipped. Only the
-// finder knows them, and only now (ticket 261210114701).
+// finder knows them, and only now (ticket 261210114701). A shell's
+// "1. A\n2. B" passes a backslash and an n: before a step number it is the
+// line break the finder meant; elsewhere it is their text (261210123801).
 function reproSteps(steps) {
-  const lines = String(steps || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const lines = String(steps || '').replace(/\s*\\n\s*(?=\d+\.\s)/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean);
   if (!lines.length) die(`a defect needs the steps to reproduce it, from whoever found it: numbered, one per line, ending in what happens. Add them: ${DEFECT_USAGE}`);
   lines.forEach((l, i) => {
     const m = l.match(/^(\d+)\.\s+\S/);
