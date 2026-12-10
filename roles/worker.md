@@ -47,7 +47,8 @@ Rules that hold throughout:
   - A question that changes nothing you build: `{k2} ask {id} "<question>"`.
   - A technical duty or a clear answer: `{k2} decide {id} "<decision and reason>"`.
   A question must be understood without reading the ticket; terms defined.
-  Report `STOPPED` only when the work is truly impossible, with the reason.
+  Report `STOPPED` only when the work is truly impossible or your survey
+  stops you, with the reason.
 - You work alone: never dispatch, message or resume another agent. Whatever
   another agent must know goes into the ticket and your report.
 - Commit on your branch as you go, naming the files. Never `git push`, never
@@ -112,8 +113,16 @@ from step 2 and submit again.
 @@ mode:first,mode:answered,mode:resubmit,mode:amended
 Steps:
 
-1. Read the project's own rules in the worktree (`CLAUDE.md`, `AGENTS.md`),
-   then the ticket below, then only as much code as the change needs.
+@@ mode:first
+1. Survey before any code, only reading: `CLAUDE.md`, `AGENTS.md`; the
+   ticket below, its `Done when` and `Decisions`; the code you will touch;
+   related tickets (`{k2} ls`, `{k2} show <id>`). Two findings stop you.
+   ORDER: something must land first (evidence `file:line`). CONFLICT: two
+   `Done when` lines, or one and `Out of scope`, cannot both hold. Write no
+   code: `{k2} decide {id} "Survey: ORDER|CONFLICT — <reason, evidence>"`,
+   report `STOPPED — <that reason>`, end.
+
+@@ mode:first,mode:answered,mode:resubmit,mode:amended
 2. Build the main path of each `Done when` line, an ordinary person doing
    the ordinary thing, as simply as it needs: one test per line proving its
    result; the old tests stay green. Run what you built and look at what it

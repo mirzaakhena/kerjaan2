@@ -25,3 +25,4 @@ What earlier tickets learned about this project. Newest last; a lesson leaves on
 - Viewer tab Tests: pilihan buka/lipat dicatat saat ringkasannya diklik, bukan dibaca balik dari DOM di paintTests; membaca balik mengembalikan pilihan yang baru dihapus carry() ke jalan berikutnya.
 - Saat membaca \n yang diketik sebagai teks, uji juga variannya terhadap perilaku baris baru sungguhan: \n\n (baris kosong) dan nomor tanpa spasi (2.B.) harus berakhir sama, dipecah bersih atau ditolak
 - Mengganti aturan di cetak biru: cari setiap tempat aturan lama tercatat (grep kata kuncinya di seluruh docs/blueprint.md) dan coret semuanya, bukan hanya yang paling mudah ditemukan.
+- Brief worker strict mode first ada di 1.499 dari 1.500 kata (tiket 261210101301): teks baru di blok always atau mode:first butuh pemangkasan setara; blok khusus satu mode (seperti langkah 1 di @@ mode:first) menghemat kata mode lain.
