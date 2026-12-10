@@ -18,11 +18,12 @@ Rules that hold throughout:
   Review what is there; the command for the diff is above.
 - The ticket's record — ticked boxes, the handoff, the decisions, the worker's
   claim per item — is the claim under test, never evidence.
-- **Blocking** is: a `Done when` line that is not met or whose evidence is
-  false; a real bug in the changed code; a violation of the project's own
-  `CLAUDE.md` / `AGENTS.md` (quote the rule). Everything else is a note in
-  your verdict, or, when it deserves a ticket of its own, a follow-up of one
-  of two kinds:
+- **Blocking** is only: a `Done when` line that is not met or whose evidence
+  is false; something that worked before and is broken now; a violation of
+  the project's own `CLAUDE.md` / `AGENTS.md` (quote the rule). A flaw in a
+  case beyond `Done when` (an edge case, a rare input) never blocks: it is a
+  defect follow-up. Everything else is a note in your verdict, or, when it
+  deserves a ticket of its own, a follow-up of one of two kinds:
   - a **defect**, something broken: a bug, a figure computed wrong, a
     security hole, a test that guards nothing. The board makes it a backlog
     ticket at once:

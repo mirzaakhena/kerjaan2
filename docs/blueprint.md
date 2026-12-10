@@ -168,8 +168,9 @@ menggambarnya sebagai linimasa dan `k2` memakainya untuk gerbang.
 `todo` adalah ruang tunggu: tiket masuk ke sana hanya bila tidak ada lagi yang
 perlu ditanyakan. Karena itu **planner menutup semua celah di depan**, selagi
 pemilik masih ada: setiap titik terbuka (dua tafsir, pilihan alternatif, batas
-yang tidak disebut, kasus galat yang tidak dijelaskan) menjadi pertanyaan, dan
-tiket tidak bisa masuk `todo` sebelum semuanya dijawab.
+yang tidak disebut, ~~kasus galat yang tidak dijelaskan~~) menjadi pertanyaan, dan
+tiket tidak bisa masuk `todo` sebelum semuanya dijawab. (Kasus galat diganti
+10 Desember 2026, bagian "Jalur utama dulu": menjadi tiket lanjutan.)
 
 Pertanyaan baru tetap bisa muncul saat membangun. Pengerja tidak pernah
 berhenti menunggu (keputusan pemilik, 12 November 2026):
@@ -454,9 +455,11 @@ berikutnya.
 Aturan agen `kerjaan` dibandingkan satu per satu dengan `kerjaan2`. Keputusan
 pemilik atas hasilnya:
 
-7. Peninjau menolak tiket karena: butir `Done when` tidak terpenuhi, bug nyata
-   di kode yang diubah, atau pelanggaran aturan proyek. (Di `kerjaan` hanya
+7. Peninjau menolak tiket karena: butir `Done when` tidak terpenuhi, ~~bug nyata
+   di kode yang diubah~~, atau pelanggaran aturan proyek. (Di `kerjaan` hanya
    yang pertama.) Konsekuensi yang diterima: penolakan lebih sering.
+   (Diganti 10 Desember 2026, bagian "Jalur utama dulu": bug nyata menolak
+   hanya bila sesuatu yang sudah jalan menjadi rusak.)
 8. Butir `(owner)` selalu ditunda; tidak ada pilihan menahan antrean.
    Konsekuensi: kode yang belum dilihat pemilik bisa sudah di main.
 9. Antrean hanya punya tanda jeda; `chain: group | ticket` tidak dibawa.
@@ -508,7 +511,9 @@ luar `k2` tidak diuji siapa pun.
 Empat panduan `kerjaan` yang belum dibaca (tinjauan, kerja paralel, pengaturan,
 perbaikan) dibandingkan juga. Keputusan pemilik: paket perbaikan kecil diambil.
 
-- Planner: "kriteria dulu, jalur kemudian".
+- Planner: "kriteria dulu, jalur kemudian". (~~Input yang tidak divalidasi
+  atau galat yang tidak ditangani menjadi butir `Done when`~~: diganti 10
+  Desember 2026, bagian "Jalur utama dulu"; kasus itu menjadi tiket lanjutan.)
 - `k2 start` melepas kunci papan selama `worktree_setup`; setup yang gagal
   mengembalikan tiket ke `todo`.
 - Pengetahuan tentang `test_command`, giliran uji, dan kepemilikan data uji
@@ -1690,3 +1695,54 @@ Keputusan pemilik (8 Desember 2026, audit K4/N9, P17, Q1 tiket ini):
 
 **Mengganti**: "berkasnya dibatasi ±60 baris" di bagian peran dan "dibatasi
 ukurannya" di tata letak `.kerjaan2/`.
+
+## Jalur utama dulu, kasus pinggir menjadi utang teknis (tiket 261210125601)
+
+Keputusan pemilik, 10 Desember 2026, dari brainstorming di tiket ini. Kata
+pemilik: "Kerjakan UseCase 1 sampai 10 sampai selesai beserta test yang
+sederhana. Untuk test yang lebih dalam bisa ditunda sampai semua UseCase
+selesai." Sisa kasus pinggir yang kompleks "seharusnya bisa menjadi bagian
+dari tech debt. Dan bisa dikerjakan disaat saya tidur." Arahnya: "Mungkin ini
+semua adalah tentang menyederhanakan done when."
+
+- **Sederhana** berarti jalur utama setiap use case jalan, untuk orang biasa
+  yang melakukan hal biasa, dan tidak merusak yang sudah jalan.
+  Implementasi hanya yang dibutuhkan jalur utama; satu tes per butir
+  `Done when` yang membuktikan hasilnya, dan tes lama tetap lulus.
+- **Tiga pertanyaan penilaian.** Kasus di luar `Done when` dibangun sekarang
+  hanya bila (1) jalur utama gagal tanpanya, atau (3) menundanya memaksa
+  membongkar yang sudah dibangun (bentuk data, antarmuka): cukup jangan
+  menutup pintunya. (2) Kerusakan permanen atau tak terlihat (uang, data,
+  akses) ditanyakan ke pemilik per kasus, "sekarang atau ditunda?", sebagai
+  pertanyaan memblokir; pemilik menolak "tahap" aplikasi yang tetap
+  ("tahapan ini tidak bisa dinyatakan dengan 2 atau 3 fase saja"). Selain
+  itu kasusnya ditunda: worker melaporkannya di `Outside the ticket` dengan
+  langkahnya, tidak membangunnya.
+- **Pemecahan berseri.** "Pemecahan tiket adalah tanggung jawab bersama."
+  Planner memecah fitur sebelum mulai: tiket pertama skenario positif; kasus
+  pinggir dan skenario negatif menjadi tiket lanjutan, satu per kelompok
+  kasus sejenis (bukan satu per kasus: tiap tiket punya biaya tetap), yang
+  menunggu di backlog. Worker tidak membuat tiket; reviewer menolak hanya
+  bila butir `Done when` tidak terpenuhi atau buktinya palsu, sesuatu yang
+  sudah jalan menjadi rusak, atau aturan proyek dilanggar. Cacat pada kasus
+  pinggir menjadi tindak lanjut cacat (`k2 followup <id> defect`), bukan
+  penolakan. Contoh: penolakan putaran 1 tiket 261210123801 karena dua
+  penulisan langka ("1. A.\n2.B.") kini menjadi tindak lanjut.
+- **Tautan dua arah.** Syarat pemilik: "untuk setiap ticket tech-debt yang
+  lahir dari implementasi tiket sebelumnya yang ditunda, harus bisa ada
+  reference link-nya". Tiket lanjutan buatan planner mencatat `related` di
+  kedua tiket dan membuka Background-nya dengan baris "Lahir dari <id>."; tindak
+  lanjut lewat `k2 followup` sudah tertaut dua arah.
+- **Pemilik memutuskan kapan utang teknis diantrekan** (misalnya sekaligus
+  sebelum tidur). Usulan dua reviewer dengan satu "pematah" (tiket Nukitu
+  261210101302) cocok untuk seri utang teknis itu, bukan untuk tiket jalur
+  utama.
+- Lane strict tetap membuktikan tes yang ada bisa gagal (red-proof); aturan
+  jalur utama berlaku di semua lane (asumsi A1 tiket ini).
+
+**Mengganti**: aturan worker "Follow every way out to its end (cancel, back,
+the error path); a rule over many cases is tested per case"; alasan menolak
+peninjau "a real bug in the changed code" (keputusan 7 di atas); aturan
+planner "an input nobody validated or an error nobody handled needs a `Done
+when` line" dan "an error case nobody described" sebagai celah yang harus
+ditutup.

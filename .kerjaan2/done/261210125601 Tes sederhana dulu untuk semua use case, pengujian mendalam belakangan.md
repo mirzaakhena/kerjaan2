@@ -115,13 +115,13 @@ memutuskan kapan utang teknis itu diantrekan.
 
 ## Done when
 
-- [ ] Brief worker tidak lagi menyuruh menelusuri setiap jalan keluar sampai ujung dan menguji aturan per kasus; ia menyuruh membangun jalur utama tiap butir Done when dengan satu tes per butir yang membuktikan hasilnya, dan tes lama tetap lulus.
-- [ ] Brief worker memuat tiga pertanyaan penilaian: kasus di luar Done when dibangun sekarang hanya bila jalur utama gagal tanpanya, atau bila menundanya memaksa membongkar yang sudah dibangun (cukup jangan menutup pintunya); kerusakan permanen atau tak terlihat (uang, data, akses) ditanyakan ke pemilik "sekarang atau ditunda"; selain itu kasusnya dilaporkan sebagai temuan di luar tiket dengan langkahnya, tidak dibangun.
-- [ ] Brief reviewer menolak hanya bila butir Done when tidak terpenuhi atau buktinya palsu, sesuatu yang sudah jalan menjadi rusak, atau aturan proyek dilanggar; cacat pada kasus pinggir di luar Done when menjadi tindak lanjut cacat, bukan penolakan. Contoh: penolakan putaran 1 tiket 261210123801 (dua penulisan langka) menurut brief baru menjadi tindak lanjut.
-- [ ] Brief planner menyuruh memecah fitur menjadi seri sebelum mulai: tiket pertama skenario positif; kasus pinggir dan skenario negatif menjadi tiket lanjutan berisi satu kelompok kasus sejenis, menunggu di backlog, dan tertaut dua arah ke tiket asalnya (related di kedua tiket dan baris "Lahir dari" di Background tiket lanjutan).
-- [ ] Brief planner menyuruh menanyakan setiap kasus kerusakan permanen atau tak terlihat kepada pemilik sebagai pertanyaan memblokir "sekarang atau ditunda", per kasus.
-- [ ] Cetak biru mencatat keputusan ini dengan kata pemilik dan tanggalnya: definisi "sederhana", tiga pertanyaan penilaian, pemecahan berseri, tautan dua arah, dan pemilik yang memutuskan kapan utang teknis diantrekan; aturan lama yang diganti dicoret di sana.
-- [ ] Setiap brief tetap dalam anggaran katanya, dan seluruh tes lulus.
+- [x] Brief worker tidak lagi menyuruh menelusuri setiap jalan keluar sampai ujung dan menguji aturan per kasus; ia menyuruh membangun jalur utama tiap butir Done when dengan satu tes per butir yang membuktikan hasilnya, dan tes lama tetap lulus.
+- [x] Brief worker memuat tiga pertanyaan penilaian: kasus di luar Done when dibangun sekarang hanya bila jalur utama gagal tanpanya, atau bila menundanya memaksa membongkar yang sudah dibangun (cukup jangan menutup pintunya); kerusakan permanen atau tak terlihat (uang, data, akses) ditanyakan ke pemilik "sekarang atau ditunda"; selain itu kasusnya dilaporkan sebagai temuan di luar tiket dengan langkahnya, tidak dibangun.
+- [x] Brief reviewer menolak hanya bila butir Done when tidak terpenuhi atau buktinya palsu, sesuatu yang sudah jalan menjadi rusak, atau aturan proyek dilanggar; cacat pada kasus pinggir di luar Done when menjadi tindak lanjut cacat, bukan penolakan. Contoh: penolakan putaran 1 tiket 261210123801 (dua penulisan langka) menurut brief baru menjadi tindak lanjut.
+- [x] Brief planner menyuruh memecah fitur menjadi seri sebelum mulai: tiket pertama skenario positif; kasus pinggir dan skenario negatif menjadi tiket lanjutan berisi satu kelompok kasus sejenis, menunggu di backlog, dan tertaut dua arah ke tiket asalnya (related di kedua tiket dan baris "Lahir dari" di Background tiket lanjutan).
+- [x] Brief planner menyuruh menanyakan setiap kasus kerusakan permanen atau tak terlihat kepada pemilik sebagai pertanyaan memblokir "sekarang atau ditunda", per kasus.
+- [x] Cetak biru mencatat keputusan ini dengan kata pemilik dan tanggalnya: definisi "sederhana", tiga pertanyaan penilaian, pemecahan berseri, tautan dua arah, dan pemilik yang memutuskan kapan utang teknis diantrekan; aturan lama yang diganti dicoret di sana.
+- [x] Setiap brief tetap dalam anggaran katanya, dan seluruh tes lulus.
 
 <!-- k2:record — written by k2 only; do not edit by hand -->
 
@@ -141,3 +141,24 @@ memutuskan kapan utang teknis itu diantrekan.
 - Worker tidak memecah tiket sendiri (ia tidak boleh membuat atau memindah tiket): kasus yang ditunda masuk 'Outside the ticket' di laporannya dengan langkah reproduksi, dan mandor membuatnya tindak lanjut seperti sekarang; reviewer memakai k2 followup defect. Keduanya sudah membuat tautan dua arah
 - Worker yang menemukan kasus kerusakan permanen atau tak terlihat di tengah kerja memakai jalur yang ada: k2 ask --blocking 'sekarang atau ditunda', lalu membangun pilihan yang ia sarankan; tiket ditahan sebelum merge sampai pemilik menjawab
 - Diralat: tidak jalan bersama; menunggu 261210131301 dan 261210153701 masuk main, agar tiga tes penuh tidak berjalan serentak di mesin ini (261209101602 pernah berhenti karena batas waktu tes saat beberapa tes berjalan)
+
+## Handoff
+Aturan 'jalur utama dulu' masuk ke tiga brief. Worker: langkah 2 membangun jalur utama tiap butir Done when dengan satu tes per butir; aturan baru di 'Rules' menilai kasus di luar Done when dengan tiga pertanyaan (jalur utama gagal, membongkar nanti, kerusakan permanen ditanyakan --blocking), sisanya dilaporkan di Outside the ticket. Reviewer: Blocking hanya butir tak terpenuhi/bukti palsu, regresi, atau aturan proyek; cacat kasus pinggir menjadi followup defect. Planner: butir 'A series, before it starts' dengan tautan dua arah ('Born from <id>.'); kalimat lain dipadatkan. Sisa ruang: worker 8 kata dari 1.500; planner tepat 100 kata, batas minimum yang dijaga tes. Aturan baru harus mengganti yang lama.
+
+## Review
+- 2026-12-10 standard, round 1, at 2e469ce: sent back.
+  6: Aturan lama yang diganti belum semua dicoret. Daftar Mengganti di bagian baru (docs/blueprint.md:1742-1747) menyebut aturan planner 'an error case nobody described' sebagai yang diganti, tetapi catatannya di bagian 5 'Saat ragu', baris 168-171, masih tanpa coretan: 'setiap titik terbuka (..., kasus galat yang tidak dijelaskan) menjadi pertanyaan, dan tiket tidak bisa masuk todo sebelum semuanya dijawab'. Ditemukan: grep -n -i galat docs/blueprint.md (baris 171). Perbaikan: coret 'kasus galat yang tidak dijelaskan' di sana dengan rujukan ke bagian 'Jalur utama dulu', seperti baris 457 dan 513. Dicari yang sejenis: 'bug nyata' dan 'Input yang tidak divalidasi' sudah dicoret; 'Follow every way out' tidak pernah tercatat di cetak biru. Hanya satu kejadian ini.
+  1: brief worker dicetak dari kode tiket di repo coba: 'every way out'/'per case' hilang (grep kosong di roles/ agents/ skills/); langkah 2 'Build the main path ... one test per line proving its result; the old tests stay green'.
+  2: brief worker tercetak, Rules: dibangun hanya bila jalur utama gagal atau menunda memaksa membongkar (keep the door open); kerusakan permanen -> ask --blocking 'now or later?'; sisanya di Outside the ticket, yang formatnya menuntut langkah reproduksi bernomor.
+  3: brief reviewer tercetak (tiket coba diserahkan): Blocking is only ... something that worked before and is broken now ...; 'a case beyond Done when (an edge case, a rare input) never blocks: defect follow-up'. Kasus 261210123801 putaran 1 adalah masukan langka.
+  4: k2 brief --role planner di repo coba: butir 'A series, before it starts', tiket lanjutan per kelompok sejenis di backlog, related di kedua tiket, Background 'Born from <id>.' dalam bahasa papan.
+  5: butir planner yang sama: 'Permanent or unseen damage (money, data, access): one blocking question per case, now or later?'.
+  7: tes penuh termasuk anggaran kata lulus pada isi ini (02b75d5588) menurut brief; tidak diulang. Tidak ada AGENTS.md; tidak ada pemeriksaan lain di repo.
+- 2026-12-10 standard, round 2, at e868535: passed.
+  6: temuan putaran 1 diperbaiki: blueprint.md:171 kini mencoret 'kasus galat yang tidak dijelaskan' dengan rujukan ke 'Jalur utama dulu' (diff 2e469ce..HEAD). grep galat/divalidasi/tidak ditangani/negatif: tak ada aturan lama lain yang belum dicoret.
+  1: tetap terpenuhi; roles/ tidak berubah sejak 2e469ce (hanya docs/blueprint.md). Dibuktikan putaran 1 dari brief worker tercetak.
+  2: tetap terpenuhi; roles/worker.md tidak berubah sejak 2e469ce.
+  3: tetap terpenuhi; roles/reviewer.md tidak berubah sejak 2e469ce.
+  4: tetap terpenuhi; roles/planner.md tidak berubah sejak 2e469ce.
+  5: tetap terpenuhi; roles/planner.md tidak berubah sejak 2e469ce.
+  7: tes penuh termasuk anggaran kata lulus pada isi ini (5545848997) menurut brief; tidak diulang. Tidak ada AGENTS.md; tak ada pemeriksaan lain.

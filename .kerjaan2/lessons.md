@@ -24,3 +24,4 @@ What earlier tickets learned about this project. Newest last; a lesson leaves on
 - Pilihan tampilan yang diingat per run (buka/lipat) harus dihapus juga saat run baru dimulai di halaman yang tidak melihat run sebelumnya berjalan; uji dengan membuka laci setelah run selesai lalu memulai run baru.
 - Viewer tab Tests: pilihan buka/lipat dicatat saat ringkasannya diklik, bukan dibaca balik dari DOM di paintTests; membaca balik mengembalikan pilihan yang baru dihapus carry() ke jalan berikutnya.
 - Saat membaca \n yang diketik sebagai teks, uji juga variannya terhadap perilaku baris baru sungguhan: \n\n (baris kosong) dan nomor tanpa spasi (2.B.) harus berakhir sama, dipecah bersih atau ditolak
+- Mengganti aturan di cetak biru: cari setiap tempat aturan lama tercatat (grep kata kuncinya di seluruh docs/blueprint.md) dan coret semuanya, bukan hanya yang paling mudah ditemukan.
