@@ -84,7 +84,10 @@ function lastResult(board, id, kind) {
 }
 
 // An output file read a piece at a time: each look reads only what was
-// written since the last. A file that shrank, or a new run, starts over.
+// written since the last. A file that shrank, or a new run, starts over: a
+// run is told apart by `since`, the start of a live run, or for one that
+// ended, when it ended and when its output last changed, so that a run that
+// started and ended between two looks is never read on top of the last.
 const parsed = new Map(); // file -> { since, offset, size, parser }
 const PARSED_MAX = 64;
 const CHUNK = 4 * 1024 * 1024;
@@ -141,7 +144,7 @@ export function testWatch(board, id) {
     try {
       lastOutput = kept ? fs.statSync(file).mtimeMs : null;
     } catch {}
-    runs.push({ kind, running: false, result, since: null, lastOutput, tail: kept ? tailOf(file, 40) : [], output: kept ? readOutput(file, 'ended') : null });
+    runs.push({ kind, running: false, result, since: null, lastOutput, tail: kept ? tailOf(file, 40) : [], output: kept ? readOutput(file, `ended ${result.at} ${lastOutput}`) : null });
   }
   return { now: Date.now(), id, runs };
 }

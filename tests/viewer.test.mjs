@@ -3822,6 +3822,36 @@ next();
   assert.match(page.paneHtml({ runs: [ok] }, { saw: { test: Date.now() + 60000 } }), /its result is not recorded yet/);
 });
 
+test('the tests pane shows the failures of the last run that ended, though the viewer never saw it run', async () => {
+  const root = workspace();
+  const r = repo(root, 'toko');
+  // The failing test is named by GAGAL: gagal-1 or gagal-2, outputs of the same length.
+  fs.writeFileSync(path.join(r.dir, 'check.js'), "console.log(['TAP version 13', 'ok 1 - lulus', 'not ok 2 - ' + process.env.GAGAL, '1..2'].join('\\n')); process.exit(1);\n");
+  r.git('commit', '-qam', 'tap check');
+  const id = plainTicket(r, 'Tombol simpan');
+  assert.equal(r.k('start', id).code, 0);
+  const s = await serve(root);
+  const page = testsPage();
+  const failed = (x) => x.output.groups.flatMap((g) => g.tests.filter((t) => t.status === 'fail').map((t) => t.name));
+  const twice = async (kind, args) => {
+    for (const [n, name] of [[1, 'gagal-1'], [2, 'gagal-2']]) {
+      const ran = spawnSync(K2, ['test', id, ...args], { cwd: r.dir, env: { ...cleanEnv(), GAGAL: name }, encoding: 'utf8' });
+      assert.equal(ran.status, 1, ran.stdout);
+      const x = runOf(await testsOf(s, 'toko', id), kind);
+      assert.deepEqual([x.running, failed(x)], [false, [name]], `${kind} run ${n}: its own failure`);
+      assert.match(x.tail.join('\n'), new RegExp(name));
+      const html = page.paneHtml({ runs: [x] }, {});
+      assert.match(html, new RegExp(`<b>${name}</b>`), `${kind} run ${n}: the failed panel names it`);
+      if (n === 2) assert.doesNotMatch(html, /gagal-1/, `${kind}: nothing of the run before`);
+      await wait(1100); // the next run ends in another second
+    }
+  };
+  // test_command: the first run looked at once it ended, the second only after it ended.
+  await twice('test', []);
+  // An own command, the same.
+  await twice('own', ['--', 'node check.js']);
+});
+
 test('an own command and a copy elsewhere show raw output while they run, then passed, failed or timed out', async () => {
   const root = workspace();
   const r = repo(root, 'toko');
