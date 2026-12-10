@@ -3710,9 +3710,30 @@ test('groups in the tests pane are folded to a line with a bar, open by a click,
   assert.equal(st.groupOpen['test:1'], true, 'an older result again changes nothing either');
   page.carry(st, [ended(20000)]);
   assert.equal(st.groupOpen['test:1'], undefined, 'another run that started and ended between two looks');
+  // The Failed panel and the raw output are the reader's choices for one run too (ticket 261209120401).
+  const fold = { foldShut: { test: true, own: true }, rawOpen: { test: true, own: false } };
+  page.carry(fold, [ended(1000)]);
+  page.carry(fold, [ended(1000)]);
+  assert.deepEqual([fold.foldShut, fold.rawOpen], [{ test: true, own: true }, { test: true, own: false }], 'drawn again: the Failed panel stays folded, the raw output open');
+  page.carry(fold, [live(5000)]);
+  assert.deepEqual([fold.foldShut, fold.rawOpen], [{ own: true }, { own: false }], 'a new run: the Failed panel and the raw output go back to how they start; other kinds keep theirs');
+  const fresh = page.paneHtml({ runs: [{ ...many, running: true, since: 5000, tail: ['x'] }] }, fold);
+  assert.match(fresh, /<details class="tfails" data-tfails data-tfold="test" open>/, 'the new run shows its failures');
+  assert.match(fresh, /<details class="trawd" data-traw="test">/, 'the raw output starts shut');
+  fold.foldShut.test = true; fold.rawOpen.test = true;
+  page.carry(fold, [live(5000)]);
+  page.carry(fold, [{ kind: 'test', running: false, since: null, result: null }]);
+  page.carry(fold, [ended(1000)]);
+  page.carry(fold, [ended(9000)]);
+  assert.deepEqual([fold.foldShut.test, fold.rawOpen.test], [true, true], 'the run ends, after a moment of the result before it: the choices stay');
+  page.carry(fold, [ended(20000)]);
+  assert.deepEqual([fold.foldShut.test, fold.rawOpen.test], [undefined, undefined], 'another run that started and ended between two looks');
   // The page wires it: a click on a group line is remembered, a failed test opens its group.
   const code = fs.readFileSync(path.join(path.dirname(K2), '..', 'viewer', 'web', 'app.js'), 'utf8');
   assert.match(code, /TS\.groupOpen\[g\.dataset\.tgroup\] = !g\.open/);
+  assert.match(code, /TS\.foldShut\[f\.dataset\.tfold\] = f\.open/, 'a click on the Failed line is remembered as it is made');
+  assert.match(code, /TS\.rawOpen\[r\.dataset\.traw\] = !r\.open/, 'a click on the raw output line too');
+  assert.doesNotMatch(code, /TS\.foldShut\[d\.dataset\.tfold\] = !d\.open/, 'not read back from the page at each paint: that would bring a folded panel back into the next run');
   assert.match(code, /window\.K2Tests\.carry\(TS, d\.runs\)/);
   assert.match(code, /if \(fromList\) \{ TS\.follow = false; TS\.groupOpen\[key\.split\(':'\)\.slice\(0, 2\)\.join\(':'\)\] = true; \}/);
 });
