@@ -1092,13 +1092,13 @@ test('a reviewer released while its own test runs is waited for, and sent for ag
 
 // The word budget is per reader: what one agent reads in one step (owner,
 // 2026-12-08, audit K5). It replaced the total of 6,250 words.
-const FOREMAN_LIMIT = 2500; // skills/kerjaan2/: SKILL.md and every file beside it
+const FOREMAN_LIMIT = 2500; // skills/kerjaan2/: SKILL.md and every file beside it, plus commands/: a slash command is read with the skill
 const BRIEF_LIMIT = 1500; // agents/<role>.md and the blocks of roles/<role>.md one brief prints
 const LESSONS_ALLOWANCE = 400; // lessons, printed on top of BRIEF_LIMIT; held by the lessons audit, not here
 const countWords = (text) => text.split(/\s+/).filter(Boolean).length;
 const readerLoads = (root) => {
   const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-  const skill = fs.readdirSync(path.join(root, 'skills/kerjaan2')).map((f) => `skills/kerjaan2/${f}`);
+  const skill = ['skills/kerjaan2', 'commands'].flatMap((d) => fs.readdirSync(path.join(root, d)).map((f) => `${d}/${f}`));
   const loads = [{ reader: 'foreman', lane: '-', mode: '-', words: skill.reduce((n, f) => n + countWords(read(f)), 0), limit: FOREMAN_LIMIT, files: skill }];
   for (const [role, lane, mode, tags] of W.briefCombos())
     loads.push({ reader: role, lane: lane || '-', mode: mode || '-', words: countWords(read(`agents/${role}.md`)) + countWords(W.roleText(role, tags, {}, root)), limit: BRIEF_LIMIT });
@@ -1109,7 +1109,7 @@ const pluginCopy = () => {
   const root = path.join(path.dirname(K2), '..');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'k2-budget-'));
   made.push(dir);
-  for (const d of ['skills', 'roles', 'agents']) fs.cpSync(path.join(root, d), path.join(dir, d), { recursive: true });
+  for (const d of ['skills', 'commands', 'roles', 'agents']) fs.cpSync(path.join(root, d), path.join(dir, d), { recursive: true });
   return dir;
 };
 const addToBlock = (dir, role, tag, n) => {
@@ -1123,6 +1123,7 @@ test('every reader stays under its word budget: the foreman, and every brief k2 
   const root = path.join(path.dirname(K2), '..');
   const loads = readerLoads(root);
   assert.ok(loads[0].files.includes('skills/kerjaan2/explaining.md'), 'every file beside the skill counts');
+  assert.ok(loads[0].files.includes('commands/backlog.md'), 'every slash command counts for the foreman');
   for (const role of ['worker', 'reviewer']) for (const lane of T.ENUMS.lane) assert.ok(role === 'reviewer' && lane === 'light' ? !loads.some((l) => l.reader === role && l.lane === lane) : loads.some((l) => l.reader === role && l.lane === lane), `${role} ${lane}`);
   assert.ok(loads.some((l) => l.reader === 'planner'));
   assert.ok(FOREMAN_LIMIT === 2500 && BRIEF_LIMIT === 1500 && LESSONS_ALLOWANCE === 400);
@@ -1156,6 +1157,21 @@ test('the word budget fails on the one brief that grows too long, and only on it
   assert.ok(total > 6250, `the files together hold ${total} words, past the old total of 6,250`);
   assert.deepEqual(overBudget(wide), []);
   assert.equal(readerLoads(wide).filter((l) => l.reader === 'worker' && l.mode === 'integrate').reduce((m, l) => Math.max(m, l.words), 0), BRIEF_LIMIT);
+});
+
+test('a slash command counts for the foreman: one grown past the limit fails the foreman alone', () => {
+  const grown = pluginCopy();
+  const foreman = readerLoads(grown)[0];
+  fs.appendFileSync(path.join(grown, 'commands', 'backlog.md'), `\n${'extra '.repeat(FOREMAN_LIMIT - foreman.words + 1)}\n`);
+  assert.deepEqual(overBudget(grown), [`foreman, lane -, mode -: ${FOREMAN_LIMIT + 1} words, over the limit of ${FOREMAN_LIMIT}`]);
+});
+
+test('/kerjaan2:backlog only reads the board', () => {
+  const text = fs.readFileSync(path.join(path.dirname(K2), '..', 'commands', 'backlog.md'), 'utf8');
+  assert.match(text, /^---\ndescription: \S.*\n---\n/);
+  const used = [...text.matchAll(/`k2 (\w+)/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(used)].sort(), ['ls', 'show']);
+  for (const mark of ['✅', '❓', '⚠️', '⏸️', 'needs you present', 'newest first']) assert.ok(text.includes(mark), mark);
 });
 
 // A rule several readers are told is one text, word for word (ticket

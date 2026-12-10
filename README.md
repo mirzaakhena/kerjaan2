@@ -97,7 +97,11 @@ k2 land <id>       into main, one at a time → done; removes the worktree and t
 - **State is on disk.** `k2 next` tells the main session what to do; a session
   that was summarized or replaced picks up from `k2 status`.
 
-`k2 help` lists every command.
+`k2 help` lists every command. In Claude Code, `/kerjaan2:backlog` shows
+the backlog as one table, newest first: each ticket in one sentence and
+whether it can run without you (✅, ❓ with the decision it waits for, ⚠️,
+⏸️, or needs you present), then what can finish while you are away and a
+recommendation. It reads the board and changes nothing.
 
 ## Tests and test data
 
@@ -145,7 +149,8 @@ k2 land <id>       into main, one at a time → done; removes the worktree and t
 
 The budget is per reader: what one agent reads in one step, held by a test
 (the owner's decision of 8 December 2026; it replaces the total of 6,250
-words). The foreman reads the skill and the file beside it: 2,500 words.
+words). The foreman reads the skill, the file beside it and the slash
+commands: 2,500 words.
 Every brief `k2 brief` can print — `agents/<role>.md` plus the blocks of
 `roles/<role>.md` chosen for its lane and mode — stays under 1,500 words;
 lessons get a fixed 400 words on top, held by the lessons audit. A rule that
