@@ -1806,6 +1806,54 @@ test('the origin sentence of a defect ticket follows the board\'s language', () 
   assert.match(fs.readFileSync(r.k('show', born, '--path').out.trim(), 'utf8'), new RegExp(`Two discount lines take 40%\\.\\n\\nBorn from follow-up F1 of ticket ${id}\\.\\n`));
 });
 
+// A shell's "1. A\n2. B" passes a backslash and an n, not a line break: the
+// board reads it as the break the finder meant (ticket 261210123801).
+test('defect steps written with a typed \\n are steps, one per line, and the help shows a form that works in a shell', () => {
+  const r = repo();
+  const id = ticket(r, 'Faktur');
+  const how = (out) => fs.readFileSync(r.k('show', out.out.match(/backlog ticket: (\d{12})/)[1], '--path').out.trim(), 'utf8').match(/## How to reproduce\n\n([^]*?)\n\n## Request/)[1];
+  // typed \n, as a shell's double quotes give it
+  const typed = r.k('followup', id, 'defect', 'Judul satu', 'Masalah.', '--steps', '1. Buat faktur.\\n2. Cetak: 60.');
+  assert.equal(typed.code, 0, typed.out);
+  assert.equal(how(typed), '1. Buat faktur.\n2. Cetak: 60.');
+  // spaces around it
+  const spaced = r.k('followup', id, 'defect', 'Judul dua', 'Masalah.', '--steps', '1. Buat faktur. \\n 2. Simpan.\\n3. Cetak: 60.');
+  assert.equal(spaced.code, 0, spaced.out);
+  assert.equal(how(spaced), '1. Buat faktur.\n2. Simpan.\n3. Cetak: 60.');
+  // typed \n ends exactly as real line breaks do: a blank line between, a break at the end, a number without its space
+  for (const [typed2, real2] of [['1. A.\\n\\n2. B.', '1. A.\n\n2. B.'], ['1. A.\\n \\n 2. B.\\n', '1. A.\n \n 2. B.\n'], ['1. A.\\n2.B.', '1. A.\n2.B.']]) {
+    const a = r.k('followup', id, 'defect', 'Judul setara', 'Masalah.', '--steps', typed2);
+    const b = r.k('followup', id, 'defect', 'Judul setara', 'Masalah.', '--steps', real2);
+    assert.equal(a.code, b.code, `${typed2}: ${a.out} / ${b.out}`);
+    if (a.code === 0) assert.equal(how(a), how(b), typed2);
+    else assert.equal(a.out.replace(/\\n/g, '\n'), b.out, typed2);
+    if (a.code === 0) assert.equal(how(a), '1. A.\n2. B.', typed2);
+  }
+  // a skipped number is still refused after the split
+  const skipped = r.k('followup', id, 'defect', 'Judul tiga', 'Masalah.', '--steps', '1. Buat faktur.\\n3. Cetak: 60.');
+  assert.notEqual(skipped.code, 0);
+  assert.match(skipped.out, /step 2 is missing/);
+  // a \n inside a step that is not followed by the next number is the finder's text
+  const inText = r.k('followup', id, 'defect', 'Judul empat', 'Masalah.', '--steps', '1. Ketik `a\\nb` di kolom nama.\n2. Nama tersimpan dengan \\n harfiah.');
+  assert.equal(inText.code, 0, inText.out);
+  assert.equal(how(inText), '1. Ketik `a\\nb` di kolom nama.\n2. Nama tersimpan dengan \\n harfiah.');
+  // real line breaks, as before
+  const real = r.k('followup', id, 'defect', 'Judul lima', 'Masalah.', '--steps', '1. Buat faktur.\n2. Cetak: 60.');
+  assert.equal(real.code, 0, real.out);
+  assert.equal(how(real), '1. Buat faktur.\n2. Cetak: 60.');
+  // the help: the followup line is one whole line, and its --steps, pasted into a shell, makes two steps
+  const help = r.k('help').out;
+  const line = help.split('\n').find((l) => l.includes('followup <id> defect'));
+  assert.match(line, /followup <id> defect "<title>" "<problem>" --steps "[^"]+" · followup <id> ticketed\|declined F1 · learn "<one line>"$/, line);
+  const example = line.match(/--steps ("[^"]+")/)[1];
+  const shelled = sh(r.dir, 'sh', ['-c', `"${K2}" followup ${id} defect "Judul enam" "Masalah." --steps ${example}`]);
+  assert.equal(shelled.code, 0, shelled.out);
+  const steps = how(shelled).split('\n');
+  assert.equal(steps.length, 2, how(shelled));
+  assert.match(steps[0], /^1\. \S/);
+  assert.match(steps[1], /^2\. \S/);
+});
+
 test('the hooks: an agent is recorded the moment it is sent, and the matchers are anchored', () => {
   const r = repo();
   const id = ticket(r, 'Dicatat hook');
