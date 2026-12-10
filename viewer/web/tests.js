@@ -126,17 +126,20 @@
       </section>`;
   }
 
-  // The groups the reader opened or folded belong to one run: when the run
-  // shown for a kind is another one, its choices go. A run is named by its
+  // The groups the reader opened or folded, the Failed panel folded and the
+  // raw output opened belong to one run: when the run shown for a kind is
+  // another one, its choices go. A run is named by its
   // start while it runs and by its end once it ended; the end of the run the
   // page saw start is the same run. A run that ended with no result recorded
   // yet, or with a result older than the run last shown (the server says a
   // run ended a moment before it records that run's result, and meanwhile
-  // shows the result before it), changes nothing. Updates `state.mark` and
-  // `state.groupOpen` in place.
+  // shows the result before it), changes nothing. Updates `state.mark`,
+  // `state.groupOpen`, `state.foldShut` and `state.rawOpen` in place.
   function carry(state, runs) {
     state.mark ||= {};
     state.groupOpen ||= {};
+    state.foldShut ||= {};
+    state.rawOpen ||= {};
     for (const r of runs) {
       if (!r.running && !r.result) continue;
       const prev = state.mark[r.kind];
@@ -144,7 +147,11 @@
       if (!r.running && prev && r.result.at < since - 2000) continue;
       const next = r.running ? `s${r.since}` : `e${r.result.at}`;
       const same = prev === next || (prev?.[0] === 's' && next[0] === 'e');
-      if (prev && !same) for (const k of Object.keys(state.groupOpen)) if (k.startsWith(`${r.kind}:`)) delete state.groupOpen[k];
+      if (prev && !same) {
+        for (const k of Object.keys(state.groupOpen)) if (k.startsWith(`${r.kind}:`)) delete state.groupOpen[k];
+        delete state.foldShut[r.kind];
+        delete state.rawOpen[r.kind];
+      }
       state.mark[r.kind] = next;
     }
   }

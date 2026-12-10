@@ -589,7 +589,7 @@
       if (!TS || TS.id !== id) return;
       TS.data = d;
       for (const r of d.runs) if (r.running) { TS.saw[r.kind] = r.since; if (r.output?.tap) TS.seen[r.kind] = r.output; }
-      // Another run starts with its groups as they come: folded, or open where a test failed.
+      // Another run starts with its groups, its Failed panel and its raw output as they come.
       window.K2Tests.carry(TS, d.runs);
       paintTests();
     }).catch((e) => { if (TS && TS.id === id) { TS.data = { error: e.message }; paintTests(); } }).finally(() => { testsAsking = false; });
@@ -599,8 +599,6 @@
   function paintTests() {
     const body = $('#tests-body');
     if (!body || !TS) return;
-    for (const d of body.querySelectorAll('[data-traw]')) TS.rawOpen[d.dataset.traw] = d.open;
-    for (const d of body.querySelectorAll('[data-tfold]')) TS.foldShut[d.dataset.tfold] = !d.open;
     const top = body.scrollTop;
     body.innerHTML = window.K2Tests.paneHtml(TS.data, TS);
     body.scrollTop = top;
@@ -751,6 +749,12 @@
     // A group's line opens or folds it (the browser does that); the page remembers which.
     const gsum = e.target.closest('[data-tgroup] > summary');
     if (gsum && TS) { const g = gsum.parentElement; TS.groupOpen[g.dataset.tgroup] = !g.open; setTimeout(followed); return; }
+    // So are the Failed panel and the raw output: remembered as they are clicked,
+    // not read back from the page, so that a new run starts them afresh.
+    const fsum = e.target.closest('[data-tfold] > summary');
+    if (fsum && TS) { const f = fsum.parentElement; TS.foldShut[f.dataset.tfold] = f.open; return; }
+    const rsum = e.target.closest('[data-traw] > summary');
+    if (rsum && TS) { const r = rsum.parentElement; TS.rawOpen[r.dataset.traw] = !r.open; return; }
     const box = e.target.closest('[data-tbox]');
     if (box && TS) {
       const key = box.dataset.tbox;
