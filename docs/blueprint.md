@@ -168,8 +168,9 @@ menggambarnya sebagai linimasa dan `k2` memakainya untuk gerbang.
 `todo` adalah ruang tunggu: tiket masuk ke sana hanya bila tidak ada lagi yang
 perlu ditanyakan. Karena itu **planner menutup semua celah di depan**, selagi
 pemilik masih ada: setiap titik terbuka (dua tafsir, pilihan alternatif, batas
-yang tidak disebut, kasus galat yang tidak dijelaskan) menjadi pertanyaan, dan
-tiket tidak bisa masuk `todo` sebelum semuanya dijawab.
+yang tidak disebut, ~~kasus galat yang tidak dijelaskan~~) menjadi pertanyaan, dan
+tiket tidak bisa masuk `todo` sebelum semuanya dijawab. (Kasus galat diganti
+10 Desember 2026, bagian "Jalur utama dulu": menjadi tiket lanjutan.)
 
 Pertanyaan baru tetap bisa muncul saat membangun. Pengerja tidak pernah
 berhenti menunggu (keputusan pemilik, 12 November 2026):
