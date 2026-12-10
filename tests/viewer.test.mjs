@@ -3882,3 +3882,96 @@ test('the board header shows the connection dot but no wall clock', () => {
   assert.match(src, /class="dot \$\{connected \? 'blink' : 'off'\}"/);
   assert.match(src, /\[data-clock\]/);
 });
+
+// ----- archived projects: remembered by the browser, never on a board -----
+
+function archivePage() {
+  const box = {};
+  vm.runInNewContext(fs.readFileSync(path.join(path.dirname(K2), '..', 'viewer', 'web', 'archive.js'), 'utf8'), { window: box, URLSearchParams });
+  return box.K2Archive;
+}
+const memoryStore = (init = {}) => {
+  const m = new Map(Object.entries(init));
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, m };
+};
+
+test('archive: what the browser remembers is read back; anything unreadable or refused means nothing archived', () => {
+  const A = archivePage();
+  assert.equal(A.KEY, 'k2.archived-projects');
+  const names = (set) => [...set].sort();
+  assert.deepEqual(names(A.load(memoryStore())), [], 'nothing remembered yet');
+  assert.deepEqual(names(A.load(memoryStore({ [A.KEY]: '["toko","kasir"]' }))), ['kasir', 'toko']);
+  assert.deepEqual(names(A.load(memoryStore({ [A.KEY]: 'not json' }))), [], 'damaged');
+  assert.deepEqual(names(A.load(memoryStore({ [A.KEY]: '{"toko":1}' }))), [], 'not a list');
+  assert.deepEqual(names(A.load(memoryStore({ [A.KEY]: '["toko",3,null]' }))), ['toko'], 'only names count');
+  assert.deepEqual(names(A.load(null)), [], 'no storage at all');
+  const refusing = { getItem: () => { throw new Error('SecurityError'); }, setItem: () => { throw new Error('QuotaExceededError'); } };
+  assert.deepEqual(names(A.load(refusing)), [], 'storage refuses (a private window)');
+  assert.equal(A.save(refusing, new Set(['toko'])), false, 'a refused save does not throw');
+  assert.equal(A.save(null, new Set(['toko'])), false);
+  // A save is read back by the next page (a reload, or the viewer started again at the same address).
+  const st = memoryStore();
+  assert.equal(A.save(st, new Set(['toko', 'kasir'])), true);
+  assert.equal(st.m.get(A.KEY), '["kasir","toko"]');
+  assert.deepEqual(names(A.load(st)), ['kasir', 'toko']);
+  A.save(st, new Set());
+  assert.deepEqual(names(A.load(st)), [], 'unarchiving the last one');
+});
+
+test('archive: the home page splits the boards in two tabs, kept in the address; the picker lists the active ones only', () => {
+  const A = archivePage();
+  const projects = [{ name: 'toko', needs: 1 }, { name: 'kasir' }, { name: 'lama', needs: 2 }];
+  const archived = new Set(['lama', 'gone']); // a name whose board is gone stays harmless
+  const split = A.split(projects, archived);
+  assert.deepEqual(split.active.map((p) => p.name), ['toko', 'kasir']);
+  assert.deepEqual(split.archived.map((p) => p.name), ['lama']);
+  assert.deepEqual(A.split(projects, new Set()).archived.map((p) => p.name), [], 'nothing archived: the Archived tab is empty');
+  assert.deepEqual(A.split(projects, new Set(['toko', 'kasir', 'lama'])).active.map((p) => p.name), [], 'all archived: the Active tab is empty');
+  // The tab: Active by default, Archived only for ?tab=archived.
+  assert.equal(A.tabOf(''), 'active');
+  assert.equal(A.tabOf('?tab=archived'), 'archived');
+  assert.equal(A.tabOf('?tab=board'), 'active');
+  assert.equal(A.tabOf('?tab=ARCHIVED'), 'active');
+  assert.equal(A.urlOf('archived'), '/?tab=archived');
+  assert.equal(A.urlOf('active'), '/');
+  assert.equal(A.tabOf(A.urlOf('archived').slice(1)), 'archived', 'a reload opens the tab it left');
+  // The picker: active boards only, even while an archived one is open (A1).
+  assert.deepEqual(A.pickable(projects, archived).map((p) => p.name), ['toko', 'kasir']);
+  assert.equal(A.picker(projects, archived, 'toko'), true);
+  assert.equal(A.picker(projects, archived, 'lama'), true, 'an archived board open: the active ones are offered');
+  assert.equal(A.picker(projects, new Set(['kasir', 'lama']), 'toko'), false, 'no other active board: no picker');
+  assert.equal(A.picker(projects, new Set(['kasir', 'lama']), 'lama'), true, 'the open board is archived, one active left');
+  assert.equal(A.picker(projects, new Set(projects.map((p) => p.name)), 'toko'), false);
+});
+
+test('archive: the pages use it, the server serves it, and archiving writes nothing to any project', async () => {
+  const web = path.join(path.dirname(K2), '..', 'viewer', 'web');
+  const code = fs.readFileSync(path.join(web, 'app.js'), 'utf8');
+  assert.match(fs.readFileSync(path.join(web, 'index.html'), 'utf8'), /<script src="\/assets\/archive\.js"><\/script>[\s\S]*<script src="\/assets\/app\.js">/);
+  // The picker and its button are drawn from the active boards.
+  assert.match(code, /AR\.pickable\(projects, archived\)\.map/);
+  assert.match(code, /AR\.picker\(projects, archived, D\.project\) \?/);
+  assert.doesNotMatch(code, /projects\.length > 1/);
+  // Home: the two tabs, the button on each card, the empty tabs, the address, other tabs of the browser.
+  assert.match(code, /\['active', 'Active'\], \['archived', 'Archived'\]/);
+  assert.match(code, /homeTab === 'archived' \? 'Unarchive' : 'Archive'/);
+  assert.match(code, /No archived projects yet\./);
+  assert.match(code, /Every project is archived\. See the <b>Archived<\/b> tab\./);
+  assert.match(code, /if \(ar\) \{ e\.preventDefault\(\); setArchived/);
+  assert.match(code, /history\.replaceState\(null, '', AR\.urlOf\(homeTab\)\)/);
+  assert.match(code, /addEventListener\('storage'/);
+  assert.match(code, /AR\.save\(store\(\), archived\)/);
+  // The viewer still only reads: a GET for the script, nothing else changes on a board.
+  const root = workspace();
+  const r = repo(root, 'toko');
+  ticket(r, 'Tombol simpan');
+  const before = fingerprintOf(path.join(r.dir, '.kerjaan2'));
+  const status = r.git('status', '--porcelain').out;
+  const s = await serve(root);
+  const js = await get(s, '/assets/archive.js');
+  assert.equal(js.status, 200);
+  assert.match(js.type, /javascript/);
+  for (const p of ['/', '/?tab=archived', '/p/toko/']) assert.equal((await get(s, p)).status, 200, p);
+  assert.equal(fingerprintOf(path.join(r.dir, '.kerjaan2')), before);
+  assert.equal(r.git('status', '--porcelain').out, status);
+});

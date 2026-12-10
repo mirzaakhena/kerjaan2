@@ -190,9 +190,16 @@ Per project:
 - **History**: what landed per day, how long it took, how often it was
   rejected or had to bring main in.
 
-With more than one board, the project's name at the top right opens a list
-of every board (with what runs and what needs you); picking one opens it on
-the same tab.
+The home page lists the boards in two tabs, Active and Archived
+(`/?tab=archived`): each board's Archive or Unarchive button moves it to the
+other tab. What is archived is remembered by this browser only, per address
+(`127.0.0.1:4322` and `localhost:4322` each keep their own), never written to
+a board; other tabs of the same browser follow at once.
+
+With another active board, the project's name at the top right opens a list
+of the active boards (with what runs and what needs you); picking one opens
+it on the same tab. An archived board still opens from the Archived tab or by
+its address.
 
 A ticket opens as a drawer: its contract, its record, and its trail as a
 timeline. The tab, the filters and the open ticket are in the address, so a

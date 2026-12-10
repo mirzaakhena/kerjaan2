@@ -74,3 +74,15 @@ ditulis ke proyek atau papan mana pun.
 
 ## Handoff
 Halaman depan viewer kini punya tab Active dan Archived (/?tab=archived, diganti lewat history.replaceState) dan tombol Archive/Unarchive di tiap kartu proyek. Daftar arsip disimpan di localStorage kunci k2.archived-projects lewat viewer/web/archive.js (window.K2Archive: load, save, split, tabOf, urlOf, pickable, picker), dimuat index.html sebelum app.js. Pemilih proyek di bilah atas hanya memuat proyek aktif dan muncul bila ada proyek aktif selain yang terbuka. Peristiwa storage memperbarui tab lain. Yang tidak boleh rusak: server tetap hanya GET; tombol arsip di dalam <a> kartu harus tetap memanggil preventDefault; atribut data-home-tab sengaja berbeda dari data-tab papan.
+
+## Review
+- 2026-12-10 standard, round 1, at 592aaca: passed.
+  1: Chrome headless (CDP) atas server worktree, papan kasir/lama/toko: tab Active* dan Archived; setelah Archive lama, Active = kasir, toko; Archived = lama.
+  2: klik mouse nyata (Input.dispatchMouseEvent) pada tombol Archive di dalam kartu <a>: alamat tetap '/', papan tidak terbuka; Archived menampilkan 'lama 1 need you Unarchive', Unarchive mengembalikannya ke Active.
+  3: muat ulang mempertahankan; server dimatikan lalu dijalankan ulang di port 4391 dan Chrome dibuka ulang dengan profil sama: lama tetap di Archived; tab kedua (halaman depan dan papan toko) ikut berubah tanpa dimuat ulang, termasuk pemilih toko yang hilang saat semua lain diarsipkan.
+  4: klik tab Archived -> /?tab=archived, Page.reload tetap Archived*; kembali ke Active -> '/'.
+  5: semua diarsipkan: 'Every project is archived. See the Archived tab.'; semua di-unarchive: 'No archived projects yet.'
+  6: dengan lama (1 need you) diarsipkan: pemilih di papan toko dan papan lama hanya kasir, toko; judul tab browser halaman depan 'k2', tab 'Archived' tanpa angka; lencana hanya di kartu Archived (Q1 opsi a).
+  7: klik kartu lama di tab Archived membuka /p/lama/, alamat /p/lama/ langsung juga terbuka; shasum semua berkas .kerjaan2 ketiga proyek sebelum/sesudah seluruh percobaan identik (8 berkas).
+  8: k2 submit mencatat suite penuh lulus pada isi yang sama (22e40f6b3d); tidak dijalankan ulang sesuai brief.
+  note: sebagian uji baru mencocokkan teks sumber app.js dengan regex (rapuh, bukan bukti perilaku); perilaku dibuktikan di browser. Tombol di dalam <a> secara HTML bukan nesting yang sah, tetapi berfungsi di Chrome. Tidak ada skrip cek lain di repo selain node --test.

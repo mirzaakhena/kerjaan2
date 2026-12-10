@@ -189,6 +189,9 @@ tr.day td { font-weight: 600; background: var(--sunk); font-size: 12.5px; paddin
 .project .counts { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--muted) } .project .counts i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 5px }
 .project .where { font-size: 12px; font-weight: 400; color: var(--muted); overflow-wrap: anywhere }
 .project .err { color: var(--bad); font-size: 13px; overflow-wrap: anywhere }
+.home-tabs { margin-bottom: 12px } .home .note { padding: 16px 0 }
+.project .archive { margin-left: auto; align-self: center; font: inherit; font-size: 12px; font-weight: 500; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px }
+.project .archive:hover { color: var(--ink); border-color: var(--muted) }
 
 /* drawer */
 .scrim { position: fixed; inset: 0; background: rgba(8,12,22,.5); z-index: 20 }
