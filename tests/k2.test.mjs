@@ -1796,7 +1796,7 @@ test('a ticket is born with what its contract needs later: success in the reques
   assert.match(skill, /k2 followup <id> defect "<title>" "<its words>" --steps "<its steps>"`, a backlog ticket; a defect without steps goes back to its agent/);
   assert.match(read('roles/worker.md'), /Outside the ticket: <each problem you found beyond this ticket, as you saw it; for a defect, numbered steps to reproduce it, ending in what happens; or none>/);
   assert.match(read('roles/reviewer.md'), /followup \{id\} defect "<title>" "<the problem[^"]*" --steps "<numbered steps, one per line, the last ending in what happens>"/);
-  assert.match(read('roles/planner.md'), /Write them from its Background, starting from its sentence of what success is \("Succeeds when …", in the board's language\) when it has one/);
+  assert.match(read('roles/planner.md'), /Write them from its Background, its "Succeeds when …" sentence first; they go to the owner/);
 });
 
 test('the origin sentence of a defect ticket follows the board\'s language', () => {
