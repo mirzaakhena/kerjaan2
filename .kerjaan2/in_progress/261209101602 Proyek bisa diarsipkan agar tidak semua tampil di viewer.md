@@ -40,14 +40,14 @@ ditulis ke proyek atau papan mana pun.
 
 ## Done when
 
-- [ ] Halaman depan viewer punya tab Active (bawaan) dan Archived; Active memuat proyek yang belum diarsipkan, Archived yang sudah.
-- [ ] Tiap proyek di tab Active punya tombol Archive, di tab Archived tombol Unarchive; mengekliknya memindahkan proyek ke tab yang lain tanpa membuka papannya.
-- [ ] Pilihan arsip masih berlaku setelah halaman dimuat ulang dan setelah `k2 view` dijalankan ulang di alamat yang sama; tab lain yang membuka viewer di browser yang sama ikut berubah tanpa dimuat ulang.
-- [ ] Tab yang terbuka tersimpan di alamat: memuat ulang halaman depan saat tab Archived terbuka tetap membuka tab Archived.
-- [ ] Tab yang kosong memberi keterangan: Archived "No archived projects yet."; Active "Every project is archived. See the Archived tab." (halaman viewer berbahasa Inggris).
-- [ ] Pemilih proyek di kepala halaman papan hanya memuat proyek yang belum diarsipkan; lencana "need you" proyek arsip hanya tampil di dalam tab Archived, tidak di tab Active, judul tab, atau pemilih (Q1).
-- [ ] Papan proyek yang diarsipkan tetap bisa dibuka dari tab Archived dan lewat alamatnya; mengarsipkan tidak mengubah berkas apa pun di proyek.
-- [ ] Seluruh tes lulus.
+- [x] Halaman depan viewer punya tab Active (bawaan) dan Archived; Active memuat proyek yang belum diarsipkan, Archived yang sudah.
+- [x] Tiap proyek di tab Active punya tombol Archive, di tab Archived tombol Unarchive; mengekliknya memindahkan proyek ke tab yang lain tanpa membuka papannya.
+- [x] Pilihan arsip masih berlaku setelah halaman dimuat ulang dan setelah `k2 view` dijalankan ulang di alamat yang sama; tab lain yang membuka viewer di browser yang sama ikut berubah tanpa dimuat ulang.
+- [x] Tab yang terbuka tersimpan di alamat: memuat ulang halaman depan saat tab Archived terbuka tetap membuka tab Archived.
+- [x] Tab yang kosong memberi keterangan: Archived "No archived projects yet."; Active "Every project is archived. See the Archived tab." (halaman viewer berbahasa Inggris).
+- [x] Pemilih proyek di kepala halaman papan hanya memuat proyek yang belum diarsipkan; lencana "need you" proyek arsip hanya tampil di dalam tab Archived, tidak di tab Active, judul tab, atau pemilih (Q1).
+- [x] Papan proyek yang diarsipkan tetap bisa dibuka dari tab Archived dan lewat alamatnya; mengarsipkan tidak mengubah berkas apa pun di proyek.
+- [x] Seluruh tes lulus.
 
 <!-- k2:record — written by k2 only; do not edit by hand -->
 
@@ -71,3 +71,6 @@ ditulis ke proyek atau papan mana pun.
 - Tab halaman depan di alamat mengikuti gaya app.js (parameter query, seperti ?tab=control di papan): '/?tab=archived'; tab Active tanpa parameter. Ganti tab memakai history.replaceState seperti kerjaan.
 - Kartu proyek di halaman depan adalah <a>; tombol Archive/Unarchive di dalamnya harus menghentikan navigasi (preventDefault) agar klik tidak membuka papan. Pemilih proyek tampil bila daftar proyek aktif memuat setidaknya satu proyek selain yang sedang terbuka (sekarang syaratnya projects.length > 1).
 - README bagian 'The viewer' (paragraf pemilih proyek) diperbarui: halaman depan punya tab Active/Archived, arsip diingat per browser, pemilih hanya memuat proyek aktif.
+
+## Handoff
+Halaman depan viewer kini punya tab Active dan Archived (/?tab=archived, diganti lewat history.replaceState) dan tombol Archive/Unarchive di tiap kartu proyek. Daftar arsip disimpan di localStorage kunci k2.archived-projects lewat viewer/web/archive.js (window.K2Archive: load, save, split, tabOf, urlOf, pickable, picker), dimuat index.html sebelum app.js. Pemilih proyek di bilah atas hanya memuat proyek aktif dan muncul bila ada proyek aktif selain yang terbuka. Peristiwa storage memperbarui tab lain. Yang tidak boleh rusak: server tetap hanya GET; tombol arsip di dalam <a> kartu harus tetap memanggil preventDefault; atribut data-home-tab sengaja berbeda dari data-tab papan.
