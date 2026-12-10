@@ -65,7 +65,7 @@ Record    ask <id> [--blocking] "<question>" · answer <id> Q1 "<answer>"
           assume <id> "<assumption>" --business|--technical --why "..." [--undo "..."] · overturn <id> A1|all
           decide <id> "<decision>" · check <id> <n> "<evidence>" · uncheck <id> <n> · void <id> <n> "<decision>"
           manual <id> <n> "<steps>" · manual <id> ok|failed M1 · handoff <id> "<text>"
-          followup <id> "<improvement>" · followup <id> defect "<title>" "<problem>" · followup <id> ticketed|declined F1 · learn "<one line>"
+          followup <id> "<improvement>" · followup <id> defect "<title>" "<problem>" --steps "1. ...\n2. ..." · followup <id> ticketed|declined F1 · learn "<one line>"
 Viewer    view [--port 4322] [--root <folder of projects>] [--depth 1-3] [--lan]   (read-only pages for every board under the folder; --depth: how many levels down, 1 unless given)`;
 
 export function main(argv) {

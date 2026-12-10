@@ -32,7 +32,10 @@ alternative. The owner decides: at most you advise that it stays out of
      each in full (`{k2} show <id>`).
 2. Per candidate:
    - **Thin backlog idea** (no Request or Done when)? Write them from its
-     Background; they go to the owner with the proposal, marked as yours.
+     Background, starting from its sentence of what success is ("Succeeds
+     when …", in the board's language) when it has one: the requester's
+     words outrank your reading. They go to the owner with the proposal,
+     marked as yours.
    - **Too big?** More than {limit} items in `Done when`: split by outcome — pieces the owner can each try on their
      own, never "the database part" — with `{k2} new`, and link the pieces
      (`{k2} set <id> related=<ids> blocked_by=<ids>`).
