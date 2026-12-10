@@ -27,7 +27,8 @@ driven by one CLI, `k2`. A from-scratch rewrite of
   may run.
 - `skills/kerjaan2/SKILL.md` — the foreman (main session);
   `explaining.md` beside it holds real cases of unclear explanations, read on
-  demand and counted in the word budget. `agents/*.md` —
+  demand and counted in the word budget. `commands/*.md` — slash commands
+  (`/kerjaan2:backlog`), read by the foreman. `agents/*.md` —
   thin wrappers. `hooks/hooks.json` + `core/cmd-hook.mjs` + `bin/k2-guard` —
   four hooks.
 - `viewer/` — `k2 view`: `server.mjs` (GET only, never writes),
@@ -52,7 +53,7 @@ driven by one CLI, `k2`. A from-scratch rewrite of
 - The text agents read has a budget per reader, what one agent reads in one
   step (the owner's decision, 2026-12-08, audit K5, ticket 261208180501; it
   replaces the total of 6,250 words): the foreman, `skills/kerjaan2/` with
-  every file beside the skill, 2,500 words; every brief `k2 brief` can print,
+  every file beside the skill and every file in `commands/`, 2,500 words; every brief `k2 brief` can print,
   `agents/<role>.md` plus the blocks of `roles/<role>.md` chosen for each
   lane and mode, 1,500 words. Lessons get a fixed 400 words on top of a
   brief, held by the lessons audit, not by the test. A rule that replaces an
