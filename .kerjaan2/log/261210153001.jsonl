@@ -1,1 +1,3 @@
 {"t":"2026-12-10 15:30:51","event":"created","status":"backlog","session":"9ed92da5-0bb1-471f-966e-f34f8cc0f98d"}
+{"t":"2026-12-10 15:44:00","event":"assumption","key":"A1","kind":"business","session":"9ed92da5-0bb1-471f-966e-f34f8cc0f98d","by":"planner:aea7993b497362128"}
+{"t":"2026-12-10 15:44:39","event":"moved","to":"todo","session":"9ed92da5-0bb1-471f-966e-f34f8cc0f98d","by":"planner:aea7993b497362128"}
