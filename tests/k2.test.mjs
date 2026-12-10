@@ -1820,6 +1820,15 @@ test('defect steps written with a typed \\n are steps, one per line, and the hel
   const spaced = r.k('followup', id, 'defect', 'Judul dua', 'Masalah.', '--steps', '1. Buat faktur. \\n 2. Simpan.\\n3. Cetak: 60.');
   assert.equal(spaced.code, 0, spaced.out);
   assert.equal(how(spaced), '1. Buat faktur.\n2. Simpan.\n3. Cetak: 60.');
+  // typed \n ends exactly as real line breaks do: a blank line between, a break at the end, a number without its space
+  for (const [typed2, real2] of [['1. A.\\n\\n2. B.', '1. A.\n\n2. B.'], ['1. A.\\n \\n 2. B.\\n', '1. A.\n \n 2. B.\n'], ['1. A.\\n2.B.', '1. A.\n2.B.']]) {
+    const a = r.k('followup', id, 'defect', 'Judul setara', 'Masalah.', '--steps', typed2);
+    const b = r.k('followup', id, 'defect', 'Judul setara', 'Masalah.', '--steps', real2);
+    assert.equal(a.code, b.code, `${typed2}: ${a.out} / ${b.out}`);
+    if (a.code === 0) assert.equal(how(a), how(b), typed2);
+    else assert.equal(a.out.replace(/\\n/g, '\n'), b.out, typed2);
+    if (a.code === 0) assert.equal(how(a), '1. A.\n2. B.', typed2);
+  }
   // a skipped number is still refused after the split
   const skipped = r.k('followup', id, 'defect', 'Judul tiga', 'Masalah.', '--steps', '1. Buat faktur.\\n3. Cetak: 60.');
   assert.notEqual(skipped.code, 0);
