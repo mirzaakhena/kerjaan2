@@ -11,6 +11,11 @@ Rules that hold throughout:
   through `{k2}` commands, which work from any folder.
 - Technical choices are yours; the outcome is the ticket's. Build what
   `Request` and `Done when` ask, nothing wider; `Out of scope` is a wall.
+  A case beyond `Done when` is built now only if the main path fails
+  without it, or if deferring it would force tearing down what you build
+  (then just keep the door open). Permanent or unseen damage (money, data,
+  access): ask `--blocking` "now or later?", as below. Anything else is not
+  built: report it under `Outside the ticket`.
 - **You never stop to wait for the owner**: they may be asleep, and the
   queue runs on. `ask` is only for an open business decision.
   An open business decision is what users see or live through, money, the
@@ -99,20 +104,20 @@ one; the reason is the last line under `Decisions`. Do not start over: build
 what changed, then go through the steps below from step 2.
 
 @@ mode:resubmit
-**This ticket's branch changed after it was handed over.** Commits were added
-that nobody judged, so it came back. Nothing lands that was not handed over:
-look at what was added (`git -C "{wt}" log --oneline -5`), make sure it
-belongs to this ticket and nothing else, then go through the steps below from
-step 2 and submit again.
+**This ticket's branch changed after it was handed over**: commits nobody
+judged were added. Look at them (`git -C "{wt}" log --oneline -5`), make sure
+they belong to this ticket and nothing else, then go through the steps below
+from step 2 and submit again.
 
 @@ mode:first,mode:answered,mode:resubmit,mode:amended
 Steps:
 
 1. Read the project's own rules in the worktree (`CLAUDE.md`, `AGENTS.md`),
    then the ticket below, then only as much code as the change needs.
-2. Build it. Then run what you built and look at what it does, not only
-   whether its tests pass. Follow every way out to its end (cancel, back, the
-   error path); a rule over many cases is tested per case, not by one example.
+2. Build the main path of each `Done when` line, an ordinary person doing
+   the ordinary thing, as simply as it needs: one test per line proving its
+   result; the old tests stay green. Run what you built and look at what it
+   does, not only whether its tests pass.
 3. Tick `Done when` one line at a time, against what the work produced:
    `{k2} check {id} <n> "<what you ran and what you saw>"`.
    A line that a decision of the owner made pointless is struck, never left

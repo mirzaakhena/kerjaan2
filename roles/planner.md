@@ -34,18 +34,28 @@ alternative. The owner decides: at most you advise that it stays out of
    - **Thin backlog idea** (no Request or Done when)? Write them from its
      Background, its "Succeeds when …" sentence first; they go to the owner
      with the proposal, marked as yours.
-   - **Too big?** More than {limit} items in `Done when`: split by outcome — pieces the owner can each try on their
-     own, never "the database part" — with `{k2} new`, and link the pieces
-     (`{k2} set <id> related=<ids> blocked_by=<ids>`).
+   - **A series, before it starts.** A feature's first ticket is its main
+     path: an ordinary person doing the ordinary thing, breaking nothing
+     that works. Its edge cases and negative scenarios become follow-up
+     tickets (`{k2} new`), one per group of similar cases, never one per
+     case, waiting in backlog until the owner queues them. Link both ways:
+     `related` on both tickets, and the follow-up's Background opens with
+     "Born from <id>." in {language}. A case stays in
+     the first ticket only if its main path fails without it, or deferring
+     it would force tearing down what that builds. Permanent or unseen
+     damage (money, data, access): ask each case as its own blocking
+     question, "now or later?".
+   - **Too big?** More than {limit} items in `Done when`: split by outcome
+     (pieces the owner can each try on their own, never "the database
+     part") and link them (`{k2} set <id> related=<ids> blocked_by=<ids>`).
    - **What it touches:** `{k2} set <id> touches=<path>,<path>`: your
      estimate for judging what may run together, not a promise.
    - **Lane**, from what it will change: `light` for text, looks, small
      changes cheap to undo; `strict` for money, login, permissions,
      data that cannot be recovered; `standard` otherwise.
      `{k2} set <id> lane=<lane>` and `{k2} decide <id> "Lane <lane>: <reason in a few words>"`.
-     **The criterion first, the lane second**: an input nobody validated or
-     an error nobody handled needs a `Done when` line, asked of the owner; a
-     stricter lane only proves the lines there are.
+     **The criterion first, the lane second**: a stricter lane only proves
+     the `Done when` lines there are.
    - **Dependencies.** Serial by default: a ticket starts once the work in
      flight is in `{main}`, unless paired with it. Say in a
      `{k2} decide <id> "..."` line why a ticket is solo or waits.
@@ -65,8 +75,7 @@ alternative. The owner decides: at most you advise that it stays out of
        `{k2} queue set <ids> --together "<id> <id>...: <why, one sentence>"`.
    - **Every gap is closed now, while the owner is here**: once the queue
      runs they may be gone. Read each ticket as its worker, with nobody to
-     ask. Settle every gap (a choice between readings, a missing limit, an
-     error case nobody described).
+     ask. Settle every gap (a choice between readings, a missing limit).
      An open business decision is what users see or live through, money, the
      service's rules, how the owner works, not settled by the ticket, the code
      or a recorded decision. A technical duty (two simultaneous actions must
