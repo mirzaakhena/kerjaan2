@@ -2,7 +2,7 @@
 // and what the foreman does next.
 import fs from 'node:fs';
 import path from 'node:path';
-import { die, git, gitTry, now, parseArgs } from './util.mjs';
+import { die, git, gitTry, now, parseArgs, fmtDuration } from './util.mjs';
 import * as B from './board.mjs';
 import * as T from './ticket.mjs';
 import { lessonWords, LESSONS_AUDIT_WORDS } from './cmd-record.mjs';
@@ -56,6 +56,10 @@ export function init(argv) {
       '# Minutes one test run may take before k2 stops it, with all it started (a run that reaches',
       '# it fails; a second time stops the ticket for the owner). Raise it for a slow suite.',
       'test_timeout_minutes: 15',
+      '',
+      '# A ticket lands on its own tests. Once this many tickets entered main since the full suite',
+      '# last passed, `k2 next` offers the owner a full test run on main (0: never offer).',
+      'full_test_every: 5',
       '',
       '# Minutes an agent may hold a step without handing over before `k2 next` calls it stuck.',
       'stuck_after_minutes: 30',
@@ -626,6 +630,7 @@ export function next() {
       console.log('IDLE   no agent has anything to do: everything left waits for the owner. Put the OWNER lines and the inbox to them now.');
       bornFromDefects(board);
       auditOffer(board);
+      fullTestOffer(board);
     }
     return;
   }
@@ -637,6 +642,7 @@ export function next() {
   if (items.length) console.log(`       ${items.length} item${items.length === 1 ? '' : 's'} wait for the owner: \`${K()} inbox\`, and put them to the owner.`);
   bornFromDefects(board);
   auditOffer(board);
+  fullTestOffer(board);
   if (backlog && !todo) console.log(`       ${backlog} ticket${backlog === 1 ? '' : 's'} in backlog: offer to fill the queue (planner).`);
 }
 
@@ -645,6 +651,18 @@ export function next() {
 function auditOffer(board) {
   const words = lessonWords(board);
   if (words > LESSONS_AUDIT_WORDS) console.log(`       Lessons: ${words} words in ${path.join(board.dir, 'lessons.md')}, past ${LESSONS_AUDIT_WORDS}; every worker and planner reads them all. Offer the owner a lessons audit (skill: "Auditing the lessons").`);
+}
+
+// At IDLE: the full test, offered once full_test_every tickets entered main
+// since the full suite last passed; it runs only on the owner's yes (the
+// owner, 10 December 2026). A "not now" holds until the next ticket lands.
+function fullTestOffer(board) {
+  const since = B.fullTestOffer(board);
+  if (!since) return;
+  const main = board.settings.main_branch;
+  const last = B.fullTests(board).filter((e) => e.event === 'full-test' && !e.timedOut).at(-1);
+  const took = last ? ` (the last one took ${fmtDuration(last.seconds)})` : '';
+  console.log(`       Full test: ${since.length} tickets entered ${main} since the full suite last passed (full_test_every: ${board.settings.full_test_every}): ${since.map((x) => x.id).join(', ')}. Each was tested on its own tests only. Offer the owner a run of the full suite on ${main} now${took}; it runs only on their yes: \`${K()} full-test\`. On their no: \`${K()} full-test --declined\`.`);
 }
 
 // At IDLE: the backlog tickets the board made from defects found during this

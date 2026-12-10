@@ -53,6 +53,7 @@ k2 submit <id> [--tests "<command>"]
                    → review (the light lane counts as passed right there)
 k2 verdict <id>    the reviewer: pass, or reject → back to the same worker
 k2 land <id>       into main, one at a time → done; removes the worktree and the branch
+k2 full-test       now and then, on the owner's yes: the full suite on main (below)
 ```
 
 - **`done` means landed in main.** A ticket that passed waits in `review`,
@@ -116,6 +117,18 @@ recommendation. It reads the board and changes nothing.
   and judges whether it proves the ticket. A ticket that names none is
   tested with `test_command`, the full suite, as before. `k2 history <id>`
   shows the command and every run.
+- **The full suite runs now and then, on your yes** (your decision of 10
+  December 2026: a reminder, never forced, never automatic). Once
+  `full_test_every` tickets (5 by default, in `settings.yml`; 0 never offers)
+  entered main since the full suite last passed, `k2 next` at IDLE names them
+  and the foreman offers you a full test. Only when you accept does it run
+  `k2 full-test`: `test_command` in the main tree on main as committed, with
+  the same time limit, the result kept in `.kerjaan2/.state/full-tests.jsonl`.
+  Passed, the count is back to 0. Failed, it names the tickets that entered
+  main since the last pass and the last lines of output, and the foreman makes
+  one fix ticket related to all of them. You said no (`k2 full-test
+  --declined`): not asked again until the next ticket lands. A ticket that
+  landed on the full suite counts as a pass.
 - **`test_command` passes by its exit status alone**, so it must exit non-zero
   whenever a test did not run to its end. Options that force a runner to exit
   once it thinks it is done (`--test-force-exit`, `--forceExit`, `--exit`) can

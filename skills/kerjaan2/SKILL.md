@@ -30,7 +30,7 @@ Whenever work is in flight or the owner says "work the queue":
 | `LAND <id>` | `k2 land <id>`, do what it prints, then `k2 next` |
 | `FIX` | Yours to repair now: a ticket in `todo` that is not ready (fill the gap, or `k2 move <id> backlog`), or a ticket file that cannot be read |
 | `OWNER` | Something only the owner decides. **Never open a question while an agent is working or a ticket can still move**: a question nobody answers would stall the whole queue. Keep going; ask at `IDLE`, or at once if the owner writes to you |
-| `IDLE` | Nothing is left for agents. Give the owner the summary below |
+| `IDLE` | Nothing is left for agents. Give the owner the summary below; put each offer it prints to them, then do as it says |
 
 Several `DISPATCH` lines go out in one message.
 

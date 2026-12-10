@@ -1,3 +1,2 @@
 goal: Tiket lebih ringan: jalur utama dulu, worker menyurvei sebelum menulis kode, tiket masuk main dengan tesnya sendiri dan tes penuh berkala ditawarkan; ditambah perbaikan panel tes viewer dan perintah /kerjaan2:backlog
 order:
-  - 261210154101   # Mandor menawarkan tes penuh berkala setelah sejumlah tiket masuk main

@@ -418,6 +418,161 @@ test('a ticket that names no tests is proved by the full suite, as before', () =
   assert.match(r.k('land', id).out, /LANDED/);
 });
 
+// ----- the full test, offered now and then (ticket 261210154101) -----
+// A ticket lands on its own tests; once full_test_every of them entered main
+// since the full suite last passed, `k2 next` offers a full test at IDLE, and
+// it runs only through `k2 full-test`, the foreman's, on the owner's yes.
+
+// Lands one light ticket on its own tests (`own`), writing `content` to `file`.
+const landOwn = (r, title, file, content, own = 'true') => {
+  const id = ticket(r, title, { lane: 'light' });
+  r.k('start', id);
+  const res = r.kIn(work(r, id, file, content), 'submit', id, '--tests', own);
+  assert.match(res.out, /SUBMITTED/, res.out);
+  assert.match(r.k('land', id).out, /LANDED/);
+  return id;
+};
+const offerOf = (r) => r.k('next').out.split('\n').find((l) => l.includes('Full test:')) || null;
+
+test('the full test is offered at IDLE once full_test_every tickets entered main on their own tests, never below, and never run by next', () => {
+  const { r, ran } = ownTestsRepo();
+  assert.match(fs.readFileSync(path.join(r.dir, '.kerjaan2', 'settings.yml'), 'utf8'), /^full_test_every: 5$/m, 'a new board holds the default');
+  const ids = [];
+  for (let i = 1; i <= 4; i++) {
+    ids.push(landOwn(r, `Tiket ${i}`, `f${i}.txt`, `${i}\n`));
+    assert.equal(offerOf(r), null, `no offer at ${i} of 5`);
+  }
+  ids.push(landOwn(r, 'Tiket 5', 'f5.txt', '5\n'));
+  const next = r.k('next').out;
+  assert.match(next, /IDLE/);
+  const offer = offerOf(r);
+  assert.ok(offer, next);
+  assert.match(offer, /Full test: 5 tickets entered main since the full suite last passed \(full_test_every: 5\)/);
+  for (const id of ids) assert.ok(offer.includes(id), id);
+  assert.match(offer, /it runs only on their yes: `\S*k2 full-test`\. On their no: `\S*k2 full-test --declined`/);
+  assert.equal(ran('full'), 0, 'next offers; it never runs the full suite');
+  // The limit is the board's: raised, the same five no longer reach it.
+  const file = path.join(r.dir, '.kerjaan2', 'settings.yml');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^full_test_every: 5$/m, 'full_test_every: 6'));
+  assert.equal(offerOf(r), null);
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^full_test_every: 6$/m, 'full_test_every: 0'));
+  assert.equal(offerOf(r), null, '0 never offers');
+});
+
+test('a ticket that landed on the full suite counts as a full test that passed', () => {
+  const { r } = ownTestsRepo();
+  const file = path.join(r.dir, '.kerjaan2', 'settings.yml');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^full_test_every: 5$/m, 'full_test_every: 2'));
+  const a = landOwn(r, 'Satu', 'a.txt', 'a\n');
+  const full = ticket(r, 'Tes penuh', { lane: 'light' });
+  r.k('start', full);
+  assert.match(r.kIn(work(r, full, 'b.txt', 'b\n'), 'submit', full).out, /the full suite/);
+  assert.match(r.k('land', full).out, /LANDED/);
+  const c = landOwn(r, 'Tiga', 'c.txt', 'c\n');
+  assert.equal(offerOf(r), null, 'one ticket since the full suite passed at a landing');
+  const d = landOwn(r, 'Empat', 'd.txt', 'd\n');
+  const offer = offerOf(r);
+  assert.match(offer, /Full test: 2 tickets/);
+  assert.ok(offer.includes(c) && offer.includes(d) && !offer.includes(a) && !offer.includes(full), offer);
+});
+
+test('k2 full-test runs the full suite on main in the main tree, records it, and the count goes back to 0', () => {
+  const { r, ran } = ownTestsRepo();
+  const file = path.join(r.dir, '.kerjaan2', 'settings.yml');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^full_test_every: 5$/m, 'full_test_every: 1'));
+  const a = landOwn(r, 'Satu', 'a.txt', 'a\n');
+  assert.ok(offerOf(r));
+  // Never on another branch, nor on uncommitted changes, nor by an agent.
+  r.git('checkout', '-qb', 'lain');
+  assert.match(r.k('full-test').out, /on branch "lain", not main: .*Nothing was run/);
+  r.git('checkout', '-q', 'main');
+  fs.appendFileSync(path.join(r.dir, 'app.txt'), 'diubah\n');
+  assert.match(r.k('full-test').out, /uncommitted changes to tracked files[\s\S]*Nothing was run/);
+  r.git('checkout', '--', 'app.txt');
+  for (const role of ['worker', 'reviewer', 'planner']) {
+    const res = sh(r.dir, K2, ['full-test'], undefined, { K2_ROLE: role, K2_AGENT: 'x' });
+    assert.equal(res.code, 6, res.out);
+    assert.match(res.out, new RegExp(`\`k2 full-test\` is not the ${role}'s to run`));
+  }
+  assert.equal(ran('full'), 0);
+  const res = r.k('full-test');
+  assert.equal(res.code, 0, res.out);
+  assert.match(res.out, new RegExp(`FULL TEST PASSED on main at [0-9a-f]{7} in .*covers the 1 ticket that entered main since the last full test \\(${a}\\); the count is back to 0`));
+  assert.equal(ran('full'), 1, 'the full suite ran once');
+  const rec = fs.readFileSync(path.join(r.dir, '.kerjaan2', '.state', 'full-tests.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  assert.equal(rec.length, 1);
+  assert.equal(rec[0].exit, 0);
+  assert.equal(rec[0].commit, r.git('rev-parse', 'main').out.trim());
+  assert.deepEqual(rec[0].tickets, [a]);
+  assert.equal(offerOf(r), null, 'the count is back to 0');
+  const b = landOwn(r, 'Dua', 'b.txt', 'b\n');
+  const offer = offerOf(r);
+  assert.ok(offer.includes(b) && !offer.includes(a), offer);
+  assert.match(offer, /the last one took /);
+});
+
+test('a full test that fails names the tickets since the last one that passed, its last lines, and how to make one linked fix ticket', () => {
+  const { r } = ownTestsRepo();
+  const file = path.join(r.dir, '.kerjaan2', 'settings.yml');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^full_test_every: 5$/m, 'full_test_every: 2'));
+  const a = landOwn(r, 'Satu', 'a.txt', 'a\n');
+  assert.match(r.k('full-test').out, /FULL TEST PASSED/);
+  const b = landOwn(r, 'Dua', 'b.txt', 'BROKEN\n');
+  const c = landOwn(r, 'Tiga', 'c.txt', 'c\n');
+  const res = r.k('full-test');
+  assert.equal(res.code, 1, res.out);
+  assert.match(res.out, /FULL TEST FAILED \(exit 1\) on main at [0-9a-f]{7}/);
+  assert.ok(res.out.includes(`ticket that entered main since the full suite last passed`) || res.out.includes('2 tickets that entered main since the full suite last passed'), res.out);
+  assert.ok(res.out.includes(`  ${b} Dua`) && res.out.includes(`  ${c} Tiga`) && !res.out.includes(a), res.out);
+  assert.match(res.out, /Last lines:|It printed nothing\./);
+  assert.ok(res.out.includes(`new "<what fails>" --type bug --related ${b},${c}\``), res.out);
+  // The command it prints works: one ticket, related to both.
+  const made2 = r.k('new', 'Tes penuh gagal', '--type', 'bug', '--related', `${b},${c}`);
+  assert.equal(made2.code, 0, made2.out);
+  assert.match(fs.readFileSync(made2.out.split('\n')[0], 'utf8'), new RegExp(`related: \\[${b}, ${c}\\]`));
+  // A failed run is not offered again until another ticket lands; the
+  // tickets stay counted until a run passes.
+  assert.equal(offerOf(r), null);
+  const d = landOwn(r, 'Empat', 'd.txt', 'd\n');
+  const offer = offerOf(r);
+  assert.match(offer, /Full test: 3 tickets/);
+  assert.ok(offer.includes(b) && offer.includes(c) && offer.includes(d), offer);
+});
+
+test('a full test that reaches the time limit is stopped and reported like a failure', () => {
+  const { r } = ownTestsRepo();
+  const file = path.join(r.dir, '.kerjaan2', 'settings.yml');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^test_command: .*$/m, 'test_command: sleep 30'));
+  const a = landOwn(r, 'Satu', 'a.txt', 'a\n');
+  const t0 = Date.now();
+  const res = sh(r.dir, 'env', ['K2_TEST_TIMEOUT_SECONDS=1', K2, 'full-test']);
+  assert.ok(Date.now() - t0 < 15000);
+  assert.equal(res.code, 1, res.out);
+  assert.match(res.out, /FULL TEST STOPPED at the 0\.02-minute time limit on main/);
+  assert.ok(res.out.includes(`  ${a} Satu`), res.out);
+  const rec = fs.readFileSync(path.join(r.dir, '.kerjaan2', '.state', 'full-tests.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  assert.equal(rec.at(-1).timedOut, true);
+});
+
+test('an owner who declines the full test is not asked again until the next ticket enters main', () => {
+  const { r, ran } = ownTestsRepo();
+  const file = path.join(r.dir, '.kerjaan2', 'settings.yml');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^full_test_every: 5$/m, 'full_test_every: 1'));
+  const a = landOwn(r, 'Satu', 'a.txt', 'a\n');
+  assert.ok(offerOf(r));
+  const res = r.k('full-test', '--declined');
+  assert.equal(res.code, 0, res.out);
+  assert.match(res.out, /declined the full test\. It is offered again after the next ticket enters main/);
+  assert.equal(ran('full'), 0);
+  assert.equal(offerOf(r), null);
+  r.k('commit-board', '-m', 'papan');
+  assert.equal(offerOf(r), null, 'a board commit on main is no ticket');
+  const b = landOwn(r, 'Dua', 'b.txt', 'b\n');
+  const offer = offerOf(r);
+  assert.match(offer, /Full test: 2 tickets/);
+  assert.ok(offer.includes(a) && offer.includes(b), offer);
+});
+
 test('when main moved, land runs the ticket\'s own tests again on the merged state; red merges nothing and goes back to its worker', () => {
   const { r, marks, ran } = ownTestsRepo();
   const a = ticket(r, 'Tambah a', { lane: 'light' });

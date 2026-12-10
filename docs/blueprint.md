@@ -1816,9 +1816,54 @@ git.
   pada isi yang ditinjau, dan menilai apakah ia membuktikan setiap butir
   `Done when` dan menguji bagian yang disentuh.
 - `k2 history` menampilkan perintah tiket dan perintah setiap jalan tes.
-- Tes penuh berkala yang ditawarkan mandor dikerjakan di tiket 261210154101.
+- Tes penuh berkala yang ditawarkan mandor dikerjakan di tiket 261210154101
+  (bagian "Tes penuh berkala, ditawarkan mandor").
 
 **Mengganti**: janji "Yang masuk main selalu persis isi yang ujinya lulus"
 (bagian "Jaminan saat merge") menjadi "lulus tes tiketnya sendiri", juga
 komentar kode yang sama di `k2 land` ("Nothing enters main but content the
 tests passed on, exactly").
+
+## Tes penuh berkala, ditawarkan mandor (tiket 261210154101)
+
+Kata pemilik, 10 Desember 2026, dalam brainstorming tiket 261210125601:
+"Saya merasa lebih worthed untuk menjalankan test penuh secara berkala
+daripada setiap kali merge. Jadi foreman bisa menawarkan kepada user.
+Mungkin bisa diberikan batasan jumlah tiket tertentu sehingga bisa
+mentrigger untuk mengingatkan. Tapi ini hanya sebatas mengingatkan saja,
+bukan memaksakan atau otomatis jalan." Pasangan bagian "Tiket masuk main
+dengan tesnya sendiri": kerusakan di bagian yang tidak diuji tes tiket
+terlihat di sini.
+
+- **Hitungan**: tiket yang masuk main sejak tes penuh terakhir yang lulus,
+  dibaca dari garis commit main sendiri (commit merge `k2 land` yang
+  berjudul nomor tiket, induk pertama saja). Tiket yang masuk main dengan
+  tes penuh (tidak menyebut `--tests`) dihitung sebagai tes penuh yang lulus
+  pada saat itu, sehingga papan lama mulai dari nol.
+- **Batas**: setelan papan `full_test_every`, bawaan 5 (asumsi A1 tiket ini,
+  bisnis); 0 berarti tidak pernah ditawarkan. Papan tanpa `test_command`
+  tidak ditawari.
+- **Tawaran** hanya di baris `IDLE` `k2 next` (asumsi A2, bisnis; tidak
+  sebelum rilis, k2 tidak tahu kapan proyek merilis): jumlah dan nomor
+  tiketnya, lama tes penuh terakhir, dan dua perintah. Mandor menyampaikannya
+  ke pemilik; `k2 next` sendiri tidak pernah menjalankan tes.
+- **Hanya atas persetujuan pemilik**: `k2 full-test`, milik mandor (penjaga
+  peran menolaknya untuk worker, reviewer dan planner). Ia menjalankan
+  `test_command` di pohon utama, pada main seperti yang di-commit (ditolak
+  bila pohon utama di cabang lain, di tengah merge, atau ada perubahan
+  berkas terlacak di luar papan), dengan batas waktu tes yang sama, sambil
+  memegang kunci land supaya main tidak bergerak di bawahnya. Hasilnya
+  dicatat di `.kerjaan2/.state/full-tests.jsonl` (commit main, exit, lama,
+  perintah, tiket yang dicakup).
+- **Lulus**: hitungan kembali nol.
+- **Gagal atau berhenti di batas waktu**: `k2` menyebut tiket-tiket yang
+  masuk sejak tes penuh terakhir yang lulus, baris terakhir keluarannya, dan
+  perintah `k2 new "<apa yang gagal>" --type bug --related <semua nomor
+  itu>`; mandor membuat satu tiket perbaikan itu. Tiket-tiket itu tetap
+  terhitung sampai ada tes penuh yang lulus.
+- **Penolakan**: `k2 full-test --declined` dicatat di berkas yang sama;
+  tawaran muncul lagi hanya setelah tiket berikutnya masuk main (commit
+  papan di main tidak dihitung). Tes penuh yang gagal juga tidak ditawarkan
+  ulang sebelum tiket berikutnya masuk.
+- Teks mandor bertambah satu anak kalimat di baris `IDLE`: setiap tawaran
+  yang dicetak disampaikan ke pemilik, lalu dikerjakan seperti katanya.

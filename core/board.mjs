@@ -31,6 +31,7 @@ export const DEFAULTS = {
   strict_paths: [],
   light_max_files: 8,
   test_timeout_minutes: 15,
+  full_test_every: 5,
   stuck_after_minutes: 30,
   role_guard: true,
   done_when_limit: 8,
@@ -411,6 +412,78 @@ export function setQueueRun(board, change) {
     fs.renameSync(tmp, file);
     return next;
   }, { waitMs: 20000 });
+}
+
+// ----- the full test, run now and then (ticket 261210154101) -----
+//
+// A ticket lands on its own tests; the full suite runs on main only when the
+// owner accepts the foreman's offer (the owner, 10 December 2026). The board
+// keeps each run and each "not now" in one file of its own:
+// { t, event: 'full-test', commit, exit, seconds, command, timedOut? } or
+// { t, event: 'declined', commit }, `commit` being main's tip at that moment.
+const fullTestFile = (board) => path.join(board.state, 'full-tests.jsonl');
+
+export function fullTests(board) {
+  try {
+    return fs.readFileSync(fullTestFile(board), 'utf8').split('\n').filter(Boolean).map((l) => {
+      try {
+        return JSON.parse(l);
+      } catch {
+        return null;
+      }
+    }).filter((e) => e && typeof e.commit === 'string');
+  } catch {
+    return [];
+  }
+}
+
+export function noteFullTest(board, rec) {
+  fs.mkdirSync(board.state, { recursive: true });
+  fs.appendFileSync(fullTestFile(board), JSON.stringify({ t: now(), ...rec }) + '\n');
+}
+
+// The tickets that entered main, newest first, after `stop(commit, id)`
+// says where to stop: read from main's own line of commits (first parents),
+// where each landing is the merge commit `k2 land` made, titled with its id.
+function landingsBack(board, stop) {
+  const r = gitTry(board.root, 'log', '--first-parent', '--format=%H %P%x09%s', board.settings.main_branch, '--');
+  if (r.code !== 0) return [];
+  const out = [];
+  for (const line of r.out.split('\n')) {
+    const m = line.match(/^([0-9a-f]+) ([0-9a-f ]*)\t(\d{12}) /);
+    const commit = line.split(' ')[0];
+    const id = m && m[2].trim().split(' ').length >= 2 ? m[3] : null;
+    const landed = id && readLog(board, id).some((e) => e.event === 'landed');
+    if (stop(commit, landed ? id : null)) break;
+    if (landed) out.push({ id, commit });
+  }
+  return out;
+}
+
+// A ticket that landed on the full suite (it named no tests of its own) is
+// itself a passing full test of main at its landing.
+const landedOnFullSuite = (board, id) => {
+  const own = readLog(board, id).reverse().find((e) => e.event === 'tests')?.command;
+  return !own || own === board.settings.test_command;
+};
+
+// The tickets in main since the last full test that passed, oldest first.
+export function sinceFullTest(board) {
+  const passed = new Set(fullTests(board).filter((e) => e.event === 'full-test' && e.exit === 0).map((e) => e.commit));
+  return landingsBack(board, (commit, id) => passed.has(commit) || (!!id && landedOnFullSuite(board, id))).reverse();
+}
+
+// The full test to offer at IDLE, or null: the project has a full suite, the
+// board's limit is reached, and no run or "not now" came after the last
+// ticket that entered main.
+export function fullTestOffer(board) {
+  const every = board.settings.full_test_every;
+  if (!board.settings.test_command || !every) return null;
+  const since = sinceFullTest(board);
+  if (since.length < every) return null;
+  const last = fullTests(board).filter((e) => e.event === 'declined' || e.event === 'full-test').at(-1);
+  if (last && !landingsBack(board, (commit) => commit === last.commit).length) return null;
+  return since;
 }
 
 // ----- runs an agent waits for -----
