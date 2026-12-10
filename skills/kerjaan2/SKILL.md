@@ -50,8 +50,9 @@ memory. What its first line means:
   yourself, saying that you did.
 - `Outside the ticket`: each defect (a bug, a wrong figure, a security hole,
   a test guarding nothing) is
-  `k2 followup <id> defect "<title>" "<its words>"`, a backlog ticket; each
-  improvement, `k2 followup <id> "<its words>"`.
+  `k2 followup <id> defect "<title>" "<its words>" --steps "<its steps>"`, a
+  backlog ticket; a defect without steps goes back to its agent for them
+  first. Each improvement, `k2 followup <id> "<its words>"`.
 
 **The summary at `IDLE`**, from `k2 status`, `k2 inbox` and the reports: what
 landed and in which round; what was sent back and why; what is held before
@@ -120,10 +121,16 @@ Work starts from a ticket the owner has seen. Search first
 same outcome in `backlog` or `todo` is widened, not duplicated; one in
 `cancel` was decided against — say so.
 
-A new idea in `backlog` is a title and a Background in the owner's words
-(problem, origin, example); Request and Done when wait until it heads for
-`todo`. Add to the owner's idea only what is worth it, marked "foreman's
-suggestion" in the ticket and told to the owner.
+A new idea in `backlog`, from the owner or another session, is a title and
+a Background in the requester's words (problem, origin, example) that ends
+in one sentence of what success is, in their words and the board's
+language: "Succeeds when the invoice total matches the printed receipt"
+(Indonesian: "Berhasil kalau …"). Unclear, ask them for it. Request and Done
+when wait until it heads for `todo`; the context does not, so put it in
+now. Evidence from outside the repo (a file elsewhere, a chat, a page) is
+copied into the Background as a short summary; a link is only an extra, as
+the original may move or vanish. Add to the idea only what is worth it,
+marked "foreman's suggestion" in the ticket and told to the owner.
 
 ```bash
 k2 new "<title>" --type bug|feature|task [--priority high|medium|low] [--lane light|standard|strict]
@@ -134,7 +141,8 @@ Then fill in the file it prints, in the board's language, for a reader who
 does not know the code — no file or function names in the contract:
 
 - `## Background` — the situation as it stands.
-- `## How to reproduce` — bugs only: numbered steps, ending in what happens.
+- `## How to reproduce` — bugs only: numbered steps, ending in what happens,
+  from whoever found it, when the ticket is made.
 - `## Request` — the outcome wanted, not the means.
 - `## Done when` — a `- [ ]` checklist someone non-technical could verify.
   A line only a person can check (how it looks on a phone), in `k2 quick`

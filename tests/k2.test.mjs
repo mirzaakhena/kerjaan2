@@ -1749,7 +1749,15 @@ test('a defect found outside the ticket becomes a backlog ticket at once; an imp
   }
   assert.equal(r.k('ls', 'backlog').out.includes('Judul palsu'), false, 'nothing was made');
   assert.doesNotMatch(fs.readFileSync(r.k('show', id, '--path').out.trim(), 'utf8'), /Judul palsu/, 'the origin records nothing');
-  const said = r.k('followup', id, 'defect', 'Total salah hitung: diskon ganda', 'Dua baris diskon 10% memotong 40%.\nContoh: faktur 100 jadi 60.');
+  // a defect is ticketed with the finder's steps to reproduce it, or not at all
+  const steps = '1. Buat faktur 100 dengan dua baris diskon 10%.\n2. Cetak faktur: totalnya 60, bukan 80.';
+  for (const [bad, why] of [[[], /needs the steps to reproduce it, from whoever found it[^]*--steps "<numbered steps, one per line/], [['--steps', 'Buat faktur lalu cetak.'], /numbered steps, one per line, starting at 1\./], [['--steps', '1. Buat faktur.\n3. Cetak faktur: totalnya 60.'], /step 2 is missing/], [['--steps', '1. Buat faktur.\n## Request'], /numbered steps, one per line/]]) {
+    const out = r.k('followup', id, 'defect', 'Judul tanpa langkah', 'Diskon ganda.', ...bad);
+    assert.notEqual(out.code, 0, bad.join(' '));
+    assert.match(out.out, why, out.out);
+  }
+  assert.equal(r.k('ls', 'backlog').out.includes('Judul tanpa langkah'), false, 'nothing was made without the steps');
+  const said = r.k('followup', id, 'defect', 'Total salah hitung: diskon ganda', 'Dua baris diskon 10% memotong 40%.\nContoh: faktur 100 jadi 60.', '--steps', steps);
   assert.equal(said.code, 0, said.out);
   const born = said.out.match(/backlog ticket: (\d{12})/)[1];
   assert.equal(r.k('followup', id, 'Pesan galat bisa lebih jelas').code, 0);
@@ -1759,6 +1767,7 @@ test('a defect found outside the ticket becomes a backlog ticket at once; an imp
   assert.match(file, /^type: bug$/m);
   assert.match(file, new RegExp(`^related: \\[${id}\\]$`, 'm'));
   assert.match(file, new RegExp(`## Background\\n\\nDua baris diskon 10% memotong 40%\\.\\nContoh: faktur 100 jadi 60\\.\\n\\nLahir dari tindak lanjut F1 tiket ${id}\\.\\n`));
+  assert.match(file, /## How to reproduce\n\n1\. Buat faktur 100 dengan dua baris diskon 10%\.\n2\. Cetak faktur: totalnya 60, bukan 80\.\n\n## Request\n/, 'the finder\'s steps fill How to reproduce');
   assert.match(path.basename(r.k('show', born, '--path').out.trim()), /^\d{12} Total salah hitung diskon ganda\.md$/);
   // the origin records the new ticket's number
   const origin = fs.readFileSync(r.k('show', id, '--path').out.trim(), 'utf8');
@@ -1778,10 +1787,22 @@ test('a defect found outside the ticket becomes a backlog ticket at once; an imp
   assert.doesNotMatch(next, /Born from defects/, 'a new run starts without the last one\'s defects');
 });
 
+test('a ticket is born with what its contract needs later: success in the requester\'s words, the finder\'s steps, evidence copied in', () => {
+  const root = path.join(path.dirname(K2), '..');
+  const read = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\s+/g, ' ');
+  const skill = read('skills/kerjaan2/SKILL.md');
+  assert.match(skill, /from the owner or another session[^.]*Background in the requester's words[^.]*ends in one sentence of what success is, in their words[^.]*"Succeeds when [^"]+"[^.]*"Berhasil kalau …"/);
+  assert.match(skill, /Evidence from outside the repo[^.]*is copied into the Background as a short summary; a link is only an extra/);
+  assert.match(skill, /k2 followup <id> defect "<title>" "<its words>" --steps "<its steps>"`, a backlog ticket; a defect without steps goes back to its agent/);
+  assert.match(read('roles/worker.md'), /Outside the ticket: <each problem you found beyond this ticket, as you saw it; for a defect, numbered steps to reproduce it, ending in what happens; or none>/);
+  assert.match(read('roles/reviewer.md'), /followup \{id\} defect "<title>" "<the problem[^"]*" --steps "<numbered steps, one per line, the last ending in what happens>"/);
+  assert.match(read('roles/planner.md'), /Write them from its Background, its "Succeeds when …" sentence first; they go to the owner/);
+});
+
 test('the origin sentence of a defect ticket follows the board\'s language', () => {
   const r = repo({ settings: { language: 'English' } });
   const id = ticket(r, 'Invoice');
-  const born = r.k('followup', id, 'defect', 'Total off', 'Two discount lines take 40%.').out.match(/backlog ticket: (\d{12})/)[1];
+  const born = r.k('followup', id, 'defect', 'Total off', 'Two discount lines take 40%.', '--steps', '1. Print an invoice of 100 with two 10% discounts: it says 60.').out.match(/backlog ticket: (\d{12})/)[1];
   assert.match(fs.readFileSync(r.k('show', born, '--path').out.trim(), 'utf8'), new RegExp(`Two discount lines take 40%\\.\\n\\nBorn from follow-up F1 of ticket ${id}\\.\\n`));
 });
 
@@ -2152,7 +2173,7 @@ test('the role guard: the hook hands the caller\'s role to the command, and k2 r
   r.kIn(r.dir, 'agent', id, 'reviewer', 'a-1');
   assert.ok(refused('reviewer', '"$K" check $ID 1 x') && refused('reviewer', '"$K" submit $ID') && refused('reviewer', '"$K" followup $ID declined F1'));
   assert.equal(as('reviewer', '"$K" followup $ID "Jalur --force belum diuji"').status, 0);
-  assert.equal(as('reviewer', '"$K" followup $ID defect "Galat tertelan" "Galat simpan tidak dilaporkan"').status, 0, 'a reviewer files a defect; the board makes its ticket');
+  assert.equal(as('reviewer', '"$K" followup $ID defect "Galat tertelan" "Galat simpan tidak dilaporkan" --steps "1. Simpan ke folder tanpa izin tulis: tidak ada pesan galat."').status, 0, 'a reviewer files a defect; the board makes its ticket');
   assert.ok(refused('reviewer', '"$K" new "Tiket sendiri"'), 'the reviewer still makes no ticket itself');
   assert.equal(as('reviewer', '"$K" verdict $ID pass --note "1: ok; lihat k2 land"').status, 0);
   // a planner prepares and nothing else

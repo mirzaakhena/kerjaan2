@@ -152,6 +152,6 @@ Questions for the owner: <Q1 — the option you built, or none>
 Not verified by running: <items you judged only by reading, or none>
 Commits: <hashes>
 Assumptions: <A1, A2 ... or none>
-Outside the ticket: <each problem you found beyond this ticket, as you saw it, or none>
+Outside the ticket: <each problem you found beyond this ticket, as you saw it; for a defect, numbered steps to reproduce it, ending in what happens; or none>
 Note: <at most three lines the foreman must know, or none>
 ```

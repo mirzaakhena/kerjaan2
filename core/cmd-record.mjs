@@ -240,7 +240,7 @@ export function followup(argv) {
       return `${t.id} ${f.key}: ${verb}.`;
     });
   }
-  if (verb === 'defect') return defect(pos);
+  if (verb === 'defect') return defect(pos, opt);
   edit(pos[0], (t) => {
     const f = T.addKeyed(t.record, 'followups', 'open', pos.slice(1).join(' '));
     return `${t.id} ${f.key} recorded as a suggested follow-up.`;
@@ -253,17 +253,36 @@ const originLine = (language, key, id) => (/indones/i.test(language || '')
   ? `Lahir dari tindak lanjut ${key} tiket ${id}.`
   : `Born from follow-up ${key} of ticket ${id}.`);
 
+const DEFECT_USAGE = 'followup <id> defect "<title>" "<the problem, enough to write the ticket without opening the code>" --steps "<numbered steps, one per line: 1. ..., 2. ..., the last ending in what happens>"';
+
+// The finder's steps to reproduce a defect, checked as the ticket's
+// How to reproduce: numbered from 1, one per line, none skipped. Only the
+// finder knows them, and only now (ticket 261210114701).
+function reproSteps(steps) {
+  const lines = String(steps || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) die(`a defect needs the steps to reproduce it, from whoever found it: numbered, one per line, ending in what happens. Add them: ${DEFECT_USAGE}`);
+  lines.forEach((l, i) => {
+    const m = l.match(/^(\d+)\.\s+\S/);
+    if (!m) die(`--steps holds numbered steps, one per line, starting at 1. ("1. Open the invoice", a real line break, then "2. ..."), the last ending in what happens; this line is not one: ${l.slice(0, 80)}`);
+    if (Number(m[1]) !== i + 1) die(`--steps: step ${i + 1} is missing; number the steps 1, 2, 3 in order, one per line`);
+  });
+  if (lines.join(' ').length > 1800) die(`--steps is too long (${lines.join(' ').length} characters; the limit is 1800). The ticket holds the steps, never a log.`);
+  return lines.join('\n');
+}
+
 // A defect (something broken) found outside the ticket is not offered: the
-// board makes it a backlog ticket at once, in the finder's words, and the
-// ticket it was found on records it as ticketed (the owner's decision, P21a,
-// Q1 of 261208155401). It can be cancelled like any other backlog idea.
-function defect(pos) {
+// board makes it a backlog ticket at once, in the finder's words, with the
+// finder's steps as its How to reproduce, and the ticket it was found on
+// records it as ticketed (the owner's decision, P21a, Q1 of 261208155401).
+// It can be cancelled like any other backlog idea.
+function defect(pos, opt) {
   const text = pos.slice(3).join(' ').trim();
-  if (!pos[2] || !text) die(`usage: followup <id> defect "<title>" "<the problem, enough to write the ticket without opening the code>"`);
+  if (!pos[2] || !text) die(`usage: ${DEFECT_USAGE}`);
   // The words become the new ticket's Background: a line that opens a heading
   // or a comment would end it there and pass for another section (a Done when
   // nobody wrote, the record line), as in a handoff.
   if (/^\s*(#|<!--)/m.test(text)) die('the problem is plain sentences: no line may begin with # or <!--, which would end the new ticket\'s Background and read as another section of it');
+  const steps = reproSteps(opt.steps);
   const title = B.cleanTitle(pos[2]);
   edit(pos[0], (t, board) => {
     const f = T.addKeyed(t.record, 'followups', 'ticketed', title);
@@ -273,7 +292,9 @@ function defect(pos) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const fm = { type: 'bug', priority: 'medium', lane: 'standard', blocked_by: [], related: [t.id], touches: [], created: now().slice(0, 16) };
     const background = [words.text, ...words.sub].join('\n');
-    const contract = T.template('bug').replace('## Background\n', `## Background\n\n${background}\n\n${originLine(board.settings.language, f.key, t.id)}\n`);
+    const contract = T.template('bug')
+      .replace('## Background\n', `## Background\n\n${background}\n\n${originLine(board.settings.language, f.key, t.id)}\n`)
+      .replace('## How to reproduce\n', `## How to reproduce\n\n${steps}\n`);
     B.save({ id, title, status: 'backlog', file, fm, contract, record: T.emptyRecord() });
     f.sub.push(`→ ${id}`);
     B.log(board, id, 'created', { status: 'backlog', from: `${t.id} ${f.key}` });

@@ -26,7 +26,8 @@ Rules that hold throughout:
   - a **defect**, something broken: a bug, a figure computed wrong, a
     security hole, a test that guards nothing. The board makes it a backlog
     ticket at once:
-    `{k2} followup {id} defect "<title>" "<the problem, enough to write the ticket without opening the code>"`.
+    `{k2} followup {id} defect "<title>" "<the problem, enough to write the ticket without opening the code>" --steps "<numbered steps, one per line, the last ending in what happens>"`.
+    Only you know the steps now: run them before you file it.
   - an **improvement**, nothing broken but it could be better (a clearer
     message, a slow path, duplicated code). It is offered to the owner:
     `{k2} followup {id} "<the problem, enough to write the ticket without opening the code>"`.
