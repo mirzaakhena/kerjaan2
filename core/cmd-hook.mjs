@@ -93,7 +93,7 @@ function subagentStop(inp) {
     const k = B.k2Name();
     console.log(JSON.stringify({
       decision: 'block',
-      reason: `Ticket ${id} is still yours and not handed over. Finish it and run \`${k} submit ${id}\`. (If you are bringing main in and cannot tell what another ticket meant, you may end with your NEED line instead: the foreman brings you the answer.) A decision only the owner can make does not stop you: record it with \`${k} ask ${id} --blocking "<question; options; your recommendation>"\`, build the option you recommended, and submit. Only if the work is truly impossible, report STOPPED — <reason> in one line.`,
+      reason: `Ticket ${id} is still yours and not handed over. Finish it and run \`${k} submit ${id}\`. (If you are bringing main in and cannot tell what another ticket meant, you may end with your NEED line instead: the foreman brings you the answer.) A decision only the owner can make does not stop you: record it with \`${k} ask ${id} --blocking "<question; options; your recommendation>"\`, build the option you recommended, and submit. Only if the work is truly impossible, or your survey found ORDER (something must land first) or CONFLICT (two \`Done when\` lines, or one and \`Out of scope\`, cannot both hold) and you recorded it with \`${k} decide ${id}\`, report STOPPED — <reason> in one line.`,
     }));
     return;
   }

@@ -1004,6 +1004,29 @@ test('the stop hook sends back a worker that ends before handing over, and lets 
   assert.match(JSON.parse(start).hookSpecificOutput.additionalContext, /1 item\(s\) wait for the owner/);
 });
 
+// The worker surveys before any code; ORDER and CONFLICT stop it through the
+// stopped path that already exists (ticket 261210101301).
+test('a worker surveys first, and one stopped by ORDER waits for the owner without holding the queue', () => {
+  const r = repo();
+  const a = ticket(r, 'Uang sebelum Kontrak');
+  const b = ticket(r, 'Tiket berikutnya');
+  r.k('start', a);
+  const brief = r.k('brief', a, '--role', 'worker').out;
+  assert.match(brief, /1\. Survey before any code, only reading: .*`Done when` and `Decisions`.*the code\s+you will touch.*k2 ls.*k2 show/s);
+  assert.match(brief, /ORDER: something must land first \(evidence\s+`file:line`\)\. CONFLICT: two\s+`Done when` lines, or one and `Out of scope`, cannot both hold\. Write no\s+code: .*decide .*Survey: ORDER\|CONFLICT.*report `STOPPED — <that reason>`, end\./s);
+  assert.match(brief, /STOPPED` only when the work is truly impossible or your survey\s+stops you/);
+  r.k('agent', a, 'worker', 'w-a');
+  const hook = sh(r.dir, K2, ['hook', 'subagent-stop'], JSON.stringify({ cwd: r.dir, agent_id: 'w-a', agent_type: 'kerjaan2:worker' })).out;
+  assert.match(JSON.parse(hook).reason, /or your survey found ORDER .* or CONFLICT .* report STOPPED/);
+  const why = 'Survei: URUTAN — saldo ditahan dihitung dari Kontrak, saldo.mjs:12';
+  r.k('decide', a, why);
+  assert.match(r.k('release', a, 'worker', '--stopped', why).out, /waits for the owner/);
+  const next = r.k('next').out;
+  assert.match(next, new RegExp(`OWNER  ${a} its worker stopped: ${why}`), next);
+  assert.match(next, new RegExp(`START  ${b}`), next);
+  assert.match(r.k('start', b).out, /STARTED/);
+});
+
 // An agent that stops to wait for its own submit or test in the background is
 // not an agent that ended (ticket 261113211001).
 const runFile = (r, id) => {

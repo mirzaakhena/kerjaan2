@@ -39,7 +39,9 @@ memory. What its first line means:
 
 - `SUBMITTED`, `PASSED`, `REJECTED`: the board already moved; `next` says what
   follows.
-- `STOPPED — <reason>`: the work is impossible as asked.
+- `STOPPED — <reason>`: the work is impossible as asked, or the worker's
+  survey found it must wait for another ticket (ORDER) or contradicts
+  itself (CONFLICT).
   `k2 release <id> worker --stopped "<its reason>"`: the ticket then waits for
   the owner and uses no room.
 - `NEED — question for ticket <other>: ...`: a worker bringing main in cannot

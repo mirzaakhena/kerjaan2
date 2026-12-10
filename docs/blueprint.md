@@ -173,7 +173,9 @@ tiket tidak bisa masuk `todo` sebelum semuanya dijawab. (Kasus galat diganti
 10 Desember 2026, bagian "Jalur utama dulu": menjadi tiket lanjutan.)
 
 Pertanyaan baru tetap bisa muncul saat membangun. Pengerja tidak pernah
-berhenti menunggu (keputusan pemilik, 12 November 2026):
+berhenti menunggu (keputusan pemilik, 12 November 2026), ~~tanpa kecuali~~
+kecuali dua hasil survei sebelum kode, URUTAN dan BERTENTANGAN (diubah
+10 Desember 2026, bagian "Survei sebelum kode"):
 
 | Jenis keraguan | Yang dilakukan pengerja | Akibatnya |
 |---|---|---|
@@ -1268,7 +1270,7 @@ tugasnya.
 |---|---|---|
 | Mandor | Ya, langsung kepada pemilik | Tidak; keputusan di pemilik |
 | Planner | Ya, lewat usulannya kepada mandor, diteruskan kepada pemilik | Tidak; paling jauh menyarankan tiket tidak masuk todo |
-| Worker | Tidak soal layak tidaknya tiket; hanya bertanya atau mencatat asumsi untuk hal yang ambigu | Ya, berhenti bila pekerjaan tidak mungkin atau melanggar aturan proyek |
+| Worker | Tidak soal layak tidaknya tiket; hanya bertanya atau mencatat asumsi untuk hal yang ambigu | Ya, berhenti bila pekerjaan tidak mungkin atau melanggar aturan proyek, atau bila surveinya menemukan URUTAN atau BERTENTANGAN (bagian "Survei sebelum kode") |
 | Reviewer | Lewat saran tindak lanjut untuk hal di luar tiket | Ya, menolak hasil kerja |
 
 ### Model per peran
@@ -1746,3 +1748,36 @@ peninjau "a real bug in the changed code" (keputusan 7 di atas); aturan
 planner "an input nobody validated or an error nobody handled needs a `Done
 when` line" dan "an error case nobody described" sebagai celah yang harus
 ditutup.
+
+## Survei sebelum kode: URUTAN dan BERTENTANGAN menghentikan worker (tiket 261210101301)
+
+Asalnya usulan sesi Nukitu (10 Desember 2026): satu planner membuat 31 tiket
+dalam 4 detik, tiket uang dijadwalkan sebelum tiket Kontrak yang menjadi
+sumber angkanya, dan worker tetap membangun karena aturan "jangan berhenti
+menunggu pemilik". Di lab, survei dulu menemukan urutan yang salah dalam
+2 menit tanpa kode. Kata pemilik, 10 Desember 2026, lewat mandor: tiket ini
+"dijalankan sekarang"; pesan Nukitu menyebut usulannya sudah disetujui
+pemilik. Bahwa perubahannya hanya untuk dua hasil di bawah ini adalah asumsi
+A1 tiket ini, belum dilihat pemilik.
+
+- **Langkah pertama worker adalah survei**, hanya membaca: aturan proyek,
+  tiket dengan `Done when` dan `Decisions`-nya, kode yang akan disentuh, dan
+  tiket terkait lewat `k2 ls` / `k2 show`.
+- **Dua hasil menghentikannya.** URUTAN: ada yang harus masuk lebih dulu,
+  dengan bukti `berkas:baris`. BERTENTANGAN: dua butir `Done when`, atau satu
+  dengan `Out of scope`, tidak mungkin terpenuhi bersamaan. Worker tidak
+  menulis kode, mencatat `k2 decide <id> "Survey: ORDER|CONFLICT — <alasan,
+  bukti>"`, lalu melaporkan `STOPPED — <alasan>`. Mandor menjalankan
+  `k2 release <id> worker --stopped` seperti biasa: tiket menunggu pemilik
+  tanpa memakai tempat, dan antrean jalan terus.
+- Selain itu worker bekerja seperti biasa; hasil LANJUT tidak dicatat.
+- Ditunda ke tiket lanjutan: `k2 flag` yang mengembalikan tiket ke planner
+  (261210154102), dan hasil PERTANYAAN, keputusan bisnis yang tak bisa
+  dibatalkan tidak lagi dibangun dengan tebakan (261210154103). Sampai itu
+  dikerjakan, tabel di bagian 5 tetap berlaku untuk keraguan lain.
+
+**Mengubah**: "Pengerja tidak pernah berhenti menunggu" (bagian 5) dan
+baris Worker di tabel keberatan (bagian "Definisi ulang kerjaan2"); aturan
+worker "Report `STOPPED` only when the work is truly impossible" dan pesan
+pengait `SubagentStop` yang sama; langkah 1 worker "Read the project's own
+rules ..., then only as much code as the change needs".
